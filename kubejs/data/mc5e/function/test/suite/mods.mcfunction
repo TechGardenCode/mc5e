@@ -16,4 +16,4 @@ function mc5e:test/assert_eq {holder:"@e[tag=mc5e_test_t,limit=1]",obj:"mc5e.int
 function mc5e:test/assert_eq {holder:"@e[tag=mc5e_test_t,limit=1]",obj:"mc5e.wis_mod",val:5,msg:"score 20 -> mod +5"}
 function mc5e:test/assert_eq {holder:"@e[tag=mc5e_test_t,limit=1]",obj:"mc5e.cha_mod",val:-4,msg:"score 3 -> mod -4"}
 
-kill @e[tag=mc5e_test_t]
+function mc5e:test/subject_end
