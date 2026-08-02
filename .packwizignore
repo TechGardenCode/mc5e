@@ -1,0 +1,10 @@
+docs/
+.github/
+README.md
+.gitignore
+
+# Local test server instance — not part of the pack definition. Excluding it
+# is also required, not just tidy: run/kubejs is a symlink back to kubejs/,
+# and packwiz's indexer follows it and errors ("is a directory") if this
+# directory isn't ignored before the first `packwiz init`/`refresh`.
+run/

@@ -1,0 +1,404 @@
+hash-format = "sha256"
+
+[[files]]
+file = ".superpowers/sdd/2026-08-02-foundation-resolution-layer/progress.md"
+hash = "e9731dbff0799edb7ee99513f64b4fad5506fec9a639fb86c77e22d78b355012"
+
+[[files]]
+file = ".superpowers/sdd/2026-08-02-foundation-resolution-layer/review-0dbaeac..c5e209e.diff"
+hash = "bf85319b4f39677f770a1f364e135d068607ead385561c221b1cf14a079f5c44"
+
+[[files]]
+file = ".superpowers/sdd/2026-08-02-foundation-resolution-layer/review-14dcc8f..0dbaeac.diff"
+hash = "1a37a0e3e35efad2936f3a1e5a702c63373b626f3797df3ad54924aed820429b"
+
+[[files]]
+file = ".superpowers/sdd/2026-08-02-foundation-resolution-layer/review-5729ccc..8dd888f.diff"
+hash = "21c64472ed9a76ff498049263645058da9a6eac587f7aff468837890b64764a4"
+
+[[files]]
+file = ".superpowers/sdd/2026-08-02-foundation-resolution-layer/review-7b97ea4..5729ccc.diff"
+hash = "65a22beddf8c6fa6a74ca987b3dea525ded782f1a371697370ca09d87a50a31b"
+
+[[files]]
+file = ".superpowers/sdd/2026-08-02-foundation-resolution-layer/review-8dd888f..14dcc8f.diff"
+hash = "7f6c99d2842b6083627f39900b8e29ee99ce6e6434814e8a2417210126f5ba1c"
+
+[[files]]
+file = ".superpowers/sdd/2026-08-02-foundation-resolution-layer/review-c3ef9ce..e66f2b1.diff"
+hash = "f5e5a793f982e03ab07972d9c8bf5eb277bff50de4df9991227358c9561edbde"
+
+[[files]]
+file = ".superpowers/sdd/2026-08-02-foundation-resolution-layer/review-c5e209e..c3ef9ce.diff"
+hash = "15f294a70fc479d37430154d3d325cb35dd497648460961b447691ca65f5f893"
+
+[[files]]
+file = ".superpowers/sdd/2026-08-02-foundation-resolution-layer/review-e5fb3f2..16f44e8.diff"
+hash = "ba18ec6ebd908187c2a2acf9b63641c6c52c1b721c33459e7e8b970d01f0dfcb"
+
+[[files]]
+file = ".superpowers/sdd/2026-08-02-foundation-resolution-layer/task-0-report.md"
+hash = "6da3865401505ee8bd3a94f1fdc932c812bc04819212ff7ad4c21dffb32abe43"
+
+[[files]]
+file = ".superpowers/sdd/2026-08-02-foundation-resolution-layer/task-1-brief.md"
+hash = "4f4480e1c6e52256c8d36fa24365139ace600115ed76f63c569ddb2612ec27cd"
+
+[[files]]
+file = ".superpowers/sdd/2026-08-02-foundation-resolution-layer/task-1-report.md"
+hash = "65ddb5d12fb24db8e27012c41b3b7deeae23b8a8d494a831a79f240622d0f465"
+
+[[files]]
+file = ".superpowers/sdd/2026-08-02-foundation-resolution-layer/task-2-brief.md"
+hash = "745d176184ffcfd8b05f363ada01539fa12835caf89bc70d0d0ed74dd768bd81"
+
+[[files]]
+file = ".superpowers/sdd/2026-08-02-foundation-resolution-layer/task-2-report.md"
+hash = "72f297e096ac671f5ed3079f2ce08e74439a56d976b4626eeec7adad5308b858"
+
+[[files]]
+file = ".superpowers/sdd/2026-08-02-foundation-resolution-layer/task-3-brief.md"
+hash = "953a0c7be77b267b8cc76c84e30701aa5209cf29c26b5160082f0a174eea519b"
+
+[[files]]
+file = ".superpowers/sdd/2026-08-02-foundation-resolution-layer/task-3-report.md"
+hash = "38c53fdc88bdd150bb4e7f266d06eb1f016da0d064ceb6995c241e2491fc001c"
+
+[[files]]
+file = ".superpowers/sdd/2026-08-02-foundation-resolution-layer/task-4-brief.md"
+hash = "2e47e6cf6cbf6f02f2568373d57f9516049b15eac6c571c6f4cfde960dcc8530"
+
+[[files]]
+file = ".superpowers/sdd/2026-08-02-foundation-resolution-layer/task-4-report.md"
+hash = "7ec9633ddd45c41815322b2cdff68c78a2990c76ce6b25bdd485d3cc49a9a013"
+
+[[files]]
+file = ".superpowers/sdd/2026-08-02-foundation-resolution-layer/task-5-brief.md"
+hash = "850e23e60c14037ea59d47624347085c1aae67ff59bc0c912e58cb3076f14e9f"
+
+[[files]]
+file = ".superpowers/sdd/2026-08-02-foundation-resolution-layer/task-5-report.md"
+hash = "8f579b0904d3e80b4f86a15d14a9616369bdf6c5dd66bec58319d62d0a539e7c"
+
+[[files]]
+file = ".superpowers/sdd/2026-08-02-foundation-resolution-layer/task-6-brief.md"
+hash = "dd610ec3c800d0c7e23a64f093ae27002928a83da94fd43f0d52644a0b5869c5"
+
+[[files]]
+file = ".superpowers/sdd/2026-08-02-foundation-resolution-layer/task-6-report.md"
+hash = "47ebbb630cbcd8b408935235bcefa32dea7b68efb9faafd8a0500fd961aec243"
+
+[[files]]
+file = ".superpowers/sdd/2026-08-02-foundation-resolution-layer/task-7-brief.md"
+hash = "e115cef7a4fdbb86d8ee044f4a8a4576e83ea17597c5ff68070d8f3344d5864f"
+
+[[files]]
+file = ".superpowers/sdd/2026-08-02-foundation-resolution-layer/task-7-report.md"
+hash = "24cde0e432d2a8cd170ab220562fbc4557fb5cb078554f7a17f2673f5207c7df"
+
+[[files]]
+file = ".superpowers/sdd/2026-08-02-foundation-resolution-layer/task-8-brief.md"
+hash = "604353554064778aedc021a462077295cd57eaf3257651edd9ae850c717e7866"
+
+[[files]]
+file = ".superpowers/sdd/2026-08-02-foundation-resolution-layer/task-8-report.md"
+hash = "d689043b3dd0b6a741c8485ffffb69f92827be240f6d8ee441a0e6b27ca786da"
+
+[[files]]
+file = ".superpowers/sdd/2026-08-02-foundation-resolution-layer/task-9-brief.md"
+hash = "87348c1324aac8be26495cd50cd47ee63f826fea2fcc2cc1daf7cd8e78ecc818"
+
+[[files]]
+file = "kubejs/README.txt"
+hash = "989f3737ae4621b8ff6730bce4cbeeee756921e7e510e0c281c8a350501d98af"
+
+[[files]]
+file = "kubejs/config/common.json"
+hash = "e00a67922942660d77c213379b5128a46c5abc894178b0be04006d325ff5f6b3"
+
+[[files]]
+file = "kubejs/config/web_server.json"
+hash = "76e071c55320135c5b2ee980d977603fbf5501233a4173223edbf825371c4d07"
+
+[[files]]
+file = "kubejs/data/.gitkeep"
+hash = "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+
+[[files]]
+file = "kubejs/data/mc5e/function/ac/apply.mcfunction"
+hash = "42431aaf6ab95f87afc6894d6e9fee9a1fb908b629266c16d0c047e1ed069495"
+
+[[files]]
+file = "kubejs/data/mc5e/function/ac/recalc.mcfunction"
+hash = "48042565991fb8dd7aea89cc374c4de8c2cfdcb6695c92dc66818cfdccbc5da6"
+
+[[files]]
+file = "kubejs/data/mc5e/function/check/resolve.mcfunction"
+hash = "30374ec138c6f14c2f8de078dafda1285ad4be590dd9114e01dfe48497b5cd52"
+
+[[files]]
+file = "kubejs/data/mc5e/function/check/save.mcfunction"
+hash = "6d8fafa9aa6ef07c95c7a901e6fe4faeade7798732d4597a7f079af41a9cb302"
+
+[[files]]
+file = "kubejs/data/mc5e/function/check/skill.mcfunction"
+hash = "b7d74dc7539174a2ebe54f13b73e806f4250df8f7614c28ccd48bd7d4e5eb64a"
+
+[[files]]
+file = "kubejs/data/mc5e/function/core/derive_mods.mcfunction"
+hash = "e8135e1878e72d00d64550497b14af7da07b7155659d9956965f985a10ff918a"
+
+[[files]]
+file = "kubejs/data/mc5e/function/core/derive_prof.mcfunction"
+hash = "7df52fec65d2d83e2797b3faf3a23e52edf8c4dc3e8c49e0cddbb69f76d75620"
+
+[[files]]
+file = "kubejs/data/mc5e/function/creation/cost.mcfunction"
+hash = "da1ff7642b1ae3d086d9b36645f93da0301f7b450c4474b2fa01f4cee6a8eb12"
+
+[[files]]
+file = "kubejs/data/mc5e/function/creation/finish.mcfunction"
+hash = "bc75255de3ef850c7f96901856eb7109060d285ae207c52042515ce1521d318f"
+
+[[files]]
+file = "kubejs/data/mc5e/function/creation/set_score.mcfunction"
+hash = "fa9dedfcbc0eec50747e5ac76d89f78e18b49038f2ddb8fe21188cb547c3529a"
+
+[[files]]
+file = "kubejs/data/mc5e/function/creation/start.mcfunction"
+hash = "301f689207d82f33b2fe5b8674f48c8d6e38c970ce7075f9182c6ddca6fbb91e"
+
+[[files]]
+file = "kubejs/data/mc5e/function/dice/d20.mcfunction"
+hash = "1386a0889fb5ea74f2d2767cb0628c60493aab60ff48c66ddc35ce0b2c6deb18"
+
+[[files]]
+file = "kubejs/data/mc5e/function/dice/d20_adv.mcfunction"
+hash = "0bef633563fa6836895f38f1685f45e78a2c24642381a311d0fc2b5f72a66b0b"
+
+[[files]]
+file = "kubejs/data/mc5e/function/dice/d20_dis.mcfunction"
+hash = "ac18309b8b8df1c0afc9a3e49e8d299b73d2b6a1612860effdba5b108dc0726d"
+
+[[files]]
+file = "kubejs/data/mc5e/function/dice/keep_high.mcfunction"
+hash = "73d06d4766c2fe726d7d4ed54ebc8ffa0d39db04d7d29af01c94bd01d4421520"
+
+[[files]]
+file = "kubejs/data/mc5e/function/dice/keep_low.mcfunction"
+hash = "3a1dba5ef5b19483ea52577c571bc12855bb00b8ba4e3ccd2587933f65081514"
+
+[[files]]
+file = "kubejs/data/mc5e/function/init.mcfunction"
+hash = "011748a7c126e7c5a0d0d9f443015aafe9eddef81e72db3a24827142de0a42d8"
+
+[[files]]
+file = "kubejs/data/mc5e/function/test/assert_eq.mcfunction"
+hash = "e18c082bdbb2580266ece953f70cc1ba0e6ed962ac3f1c7fb8d353e5b952c4b3"
+
+[[files]]
+file = "kubejs/data/mc5e/function/test/begin.mcfunction"
+hash = "69155c2f442b18649b6875f493f8d48c56ab0be4ff6bf7582e355414f5990790"
+
+[[files]]
+file = "kubejs/data/mc5e/function/test/end.mcfunction"
+hash = "63292f5d69aa6737d8077c6e71b5c96901a22c142354087cf689969129ad00bd"
+
+[[files]]
+file = "kubejs/data/mc5e/function/test/fail.mcfunction"
+hash = "6b5335aef61620666449922bd8dc8f1822b729a12b0d7431559b9336636120a1"
+
+[[files]]
+file = "kubejs/data/mc5e/function/test/run_all.mcfunction"
+hash = "a36b0fd7d52a2c4347b07892f893ee0c2fa100f1bb9282ac44afe5ab2a4a6fac"
+
+[[files]]
+file = "kubejs/data/mc5e/function/test/subject.mcfunction"
+hash = "edbdba97f353ac6fc8be1b9e236de0d2db1595539c5ce682e00f7fa3543ecce5"
+
+[[files]]
+file = "kubejs/data/mc5e/function/test/subject_end.mcfunction"
+hash = "22ea5c8b9dc14354bb991ae59ebfc54cf5814e44c24c75ecee16d15d0ac2e2cb"
+
+[[files]]
+file = "kubejs/data/mc5e/function/test/suite/ac.mcfunction"
+hash = "17cd30fbee3c1269e37efd4c8d15da08e814db2ce827c3c88268f3e400c435f9"
+
+[[files]]
+file = "kubejs/data/mc5e/function/test/suite/creation.mcfunction"
+hash = "5d291ccf4c027dc559bc5c95a318dd533dd88c01a2f107023d35e4de1e9d78d8"
+
+[[files]]
+file = "kubejs/data/mc5e/function/test/suite/dice.mcfunction"
+hash = "d0f45deb7dcdcbd4fd716cbe64de19c35907dd093bd1fad05ef8c93c10239086"
+
+[[files]]
+file = "kubejs/data/mc5e/function/test/suite/mods.mcfunction"
+hash = "655f7886b03337268a4135dfa31a9495dd2ccb607ebfef83cf6d87c8f31acd3b"
+
+[[files]]
+file = "kubejs/data/mc5e/function/test/suite/prof.mcfunction"
+hash = "48f7e19c15cd8b8165f798160135524dbd364a4897acade8c257b7fa392a2474"
+
+[[files]]
+file = "kubejs/data/mc5e/function/test/suite/save.mcfunction"
+hash = "0c61faac8ed106d2f41dd4ee194ec398bd66e5b50e83902f857d812441d97785"
+
+[[files]]
+file = "kubejs/data/mc5e/function/test/suite/skill.mcfunction"
+hash = "1718b2d6f1cc20c34ae3db1cab79726c7fb2f1e5826f9167091c07e503cb5ecf"
+
+[[files]]
+file = "kubejs/data/minecraft/tags/function/load.json"
+hash = "2633cc3e09ab8596ab4389abd8e412c26363a63d92913f3809c6164a0bd95cd2"
+
+[[files]]
+file = "kubejs/server_scripts/main.js"
+hash = "dae099ae3be7f033c0c190ee8c3b023b42f6b235d9d0591be5926e8435dbd67f"
+
+[[files]]
+file = "kubejs/startup_scripts/main.js"
+hash = "5c4659e7bb368960801ccfce24ac3493fa14aae88a7e17b2a9cdfe1931985ffe"
+
+[[files]]
+file = "mods/accessories.pw.toml"
+hash = "19cbfb37dc29169b50599dfa328fe12a0ec9caaec8ac02627b5846f3bd9d1425"
+metafile = true
+
+[[files]]
+file = "mods/almanac.pw.toml"
+hash = "19d6b20763edf0247e395db37d6e7e5b012ca063f5820c81a6330baff2218c4e"
+metafile = true
+
+[[files]]
+file = "mods/attributes.pw.toml"
+hash = "7b8b82bf778a7930edbf2ea63c177f07202c519b6982306eee2fe7c9acbd9dc6"
+metafile = true
+
+[[files]]
+file = "mods/better-combat.pw.toml"
+hash = "438170e7e704a1b8ed67bf0521dc5d77cdeeaabf6f729dba9f8dfdad75330acf"
+metafile = true
+
+[[files]]
+file = "mods/bundle-api.pw.toml"
+hash = "a7e46ae0871bb75452fcd2044a7a320beb08b2a691518111c9e4906a9c6fde39"
+metafile = true
+
+[[files]]
+file = "mods/cloth-config.pw.toml"
+hash = "75181b55e0407d1fca1e2f346c6501f919f5109545990ddfb66db9cd1b771f8a"
+metafile = true
+
+[[files]]
+file = "mods/clumps.pw.toml"
+hash = "2acaff560bbda5741538528a2967355ec86a8f7564adba0b2316989c66892374"
+metafile = true
+
+[[files]]
+file = "mods/combat-roll.pw.toml"
+hash = "9bb81c87fca7a6429a10e18ad8665fb9accd758f53737f1a5543787be8308e51"
+metafile = true
+
+[[files]]
+file = "mods/cristel-lib.pw.toml"
+hash = "08a334ae5565e122d26b819cba16ce784776a10fe100ab2b22de72a5a2bac653"
+metafile = true
+
+[[files]]
+file = "mods/critical-strike.pw.toml"
+hash = "8f7ec1d22f09c9a78d88a13763e4e780f6111e45685f8147e7afd6e49aea4a5c"
+metafile = true
+
+[[files]]
+file = "mods/ferrite-core.pw.toml"
+hash = "73360e397134d238ee8fd21d33fd7f9275e9441f74f8f1b6ed92278877c0b9f1"
+metafile = true
+
+[[files]]
+file = "mods/forgified-fabric-api.pw.toml"
+hash = "bdc751ad0e632ae3b25839d12bd5d548f575719baf61767b5ab64aa99d120ccc"
+metafile = true
+
+[[files]]
+file = "mods/kubejs.pw.toml"
+hash = "99bea71046529d65463fc12acb505ab363c91133ebbcc1d976e49a5d33150702"
+metafile = true
+
+[[files]]
+file = "mods/lithium.pw.toml"
+hash = "51e129832b04acd57da470fc41725bad5e101b6a6b1d4901fd8ea7a92b14e13d"
+metafile = true
+
+[[files]]
+file = "mods/lmd.pw.toml"
+hash = "edc75ace846ae34c1cb4cf4a44106e1fb035b1eee0432765a716098c9a4b5823"
+metafile = true
+
+[[files]]
+file = "mods/modernfix.pw.toml"
+hash = "6d3ff3b7bbcc97fa06bdddcf2b3b7646168497ba6d7104bdea376f1bc65f9a93"
+metafile = true
+
+[[files]]
+file = "mods/neo-origins.pw.toml"
+hash = "f405b11c94c202ad44a7e1de9858783c1304b7466e5d8d89df99e55dd85b5902"
+metafile = true
+
+[[files]]
+file = "mods/owo-lib.pw.toml"
+hash = "46831c04077a06df823bcd0f254833a90a9a9ccc78f5069f4b4c27fa301ac0cf"
+metafile = true
+
+[[files]]
+file = "mods/packet-fixer.pw.toml"
+hash = "84cb0dcad9ac46d22adba4fb7924951affa6ac5e46027a3b25fa9a0db8d91b2b"
+metafile = true
+
+[[files]]
+file = "mods/playeranimator.pw.toml"
+hash = "93284ca7f2f23f0bb76d42b797cabf2aea1914ee9825bec82bf6ffe4c60dda0d"
+metafile = true
+
+[[files]]
+file = "mods/rhino.pw.toml"
+hash = "e55ca32b338a0e0540f4fec5170675d860566255ae0f45692a00cb4ebf2eb535"
+metafile = true
+
+[[files]]
+file = "mods/runes.pw.toml"
+hash = "bcae679765144e82a8b181be8173bc088ca431e1573ecb170b9898430a4b67cd"
+metafile = true
+
+[[files]]
+file = "mods/servercore.pw.toml"
+hash = "33454564d216f62d011ac78fc0aa2a49977ac1161f10f4accb1d33a9934969df"
+metafile = true
+
+[[files]]
+file = "mods/skills.pw.toml"
+hash = "87ce844ff87267bc95027b95c970c58298d4a6882bb2b620551c8a309f1c8e81"
+metafile = true
+
+[[files]]
+file = "mods/spark.pw.toml"
+hash = "593fa7b30ab016aa45be07bd6bef3a9f160ed0f24689850d60bf84995d69b843"
+metafile = true
+
+[[files]]
+file = "mods/spell-engine.pw.toml"
+hash = "f92aec321d4988bca7faddb46c0a0d929ff51b307726fb5d8a95fda44ac9bbb5"
+metafile = true
+
+[[files]]
+file = "mods/spell-power.pw.toml"
+hash = "2692737dde2f76fb308177849db90edeb2dd49655daaba4f35adf9106c6c6e10"
+metafile = true
+
+[[files]]
+file = "scripts/mc.sh"
+hash = "4402ca148b89256f8b332dc470082b00b68da4d76cda48eff15dd38542e0f96b"
+
+[[files]]
+file = "scripts/rcon.py"
+hash = "e1a22e80f56d00fc9fbaafb6cba0dc0d849e572295fe86fd5a7600a6e7ef8b28"
