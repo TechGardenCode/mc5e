@@ -273,7 +273,7 @@ Expected: a red `[FAIL] deliberate failure — got 5` line. Then clean up:
 - [ ] **Step 8: Commit**
 
 ```bash
-git add pack/ .gitignore
+git add kubejs/ .gitignore
 git commit -m "feat: datapack skeleton and mcfunction test harness"
 ```
 
@@ -412,7 +412,7 @@ Expected: `[mc5e] PASS 6`.
 - [ ] **Step 6: Commit**
 
 ```bash
-git add pack/
+git add kubejs/ config/
 git commit -m "feat: ability scores and modifier derivation"
 ```
 
@@ -520,7 +520,7 @@ Expected: `[mc5e] PASS 12`.
 - [ ] **Step 6: Commit**
 
 ```bash
-git add pack/
+git add kubejs/ config/
 git commit -m "feat: proficiency bonus derivation"
 ```
 
@@ -673,7 +673,7 @@ Run `/execute as @p run function mc5e:dice/d20` ten times, checking `/scoreboard
 - [ ] **Step 7: Commit**
 
 ```bash
-git add pack/
+git add kubejs/ config/
 git commit -m "feat: d20 rolls with advantage and disadvantage"
 ```
 
@@ -816,7 +816,7 @@ Expected: `[mc5e] PASS 23`.
 - [ ] **Step 6: Commit**
 
 ```bash
-git add pack/
+git add kubejs/ config/
 git commit -m "feat: saving throws with proficiency"
 ```
 
@@ -965,7 +965,7 @@ Expected: `[mc5e] PASS 26`.
 - [ ] **Step 6: Commit**
 
 ```bash
-git add pack/
+git add kubejs/ config/
 git commit -m "feat: skill checks with proficiency and expertise"
 ```
 
@@ -1105,7 +1105,7 @@ Expected: `9` (AC 19 minus the 10 baseline). The armour bar should show 4.5 icon
 - [ ] **Step 7: Commit**
 
 ```bash
-git add pack/
+git add kubejs/ config/
 git commit -m "feat: AC computation mapped to vanilla armor attribute"
 ```
 
@@ -1347,7 +1347,7 @@ Expected: `27 - 9 - 7 - 5 = 6` points remaining. Then `/function mc5e:creation/f
 - [ ] **Step 8: Commit**
 
 ```bash
-git add pack/
+git add kubejs/ config/
 git commit -m "feat: point-buy character creation with 5e cost table"
 ```
 
@@ -1681,7 +1681,7 @@ Then confirm hot-reload works — edit the origin JSON, run `/reload`, and verif
 - [ ] **Step 9: Commit**
 
 ```bash
-git add pack/
+git add kubejs/ config/
 git commit -m "feat: Dwarf race via Neo Origins, proving the race pipeline"
 ```
 
@@ -1829,7 +1829,7 @@ Then relog and re-check both values. **If they changed, a feature function is no
 - [ ] **Step 9: Commit**
 
 ```bash
-git add pack/
+git add kubejs/ config/
 git commit -m "feat: Fighter levels 1-5 via Puffish, proving the class pipeline"
 ```
 
