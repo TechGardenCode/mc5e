@@ -31,4 +31,10 @@ scoreboard objectives add mc5e.prof dummy "Proficiency"
 scoreboard objectives add mc5e.d20 dummy "d20"
 scoreboard objectives add mc5e.d20b dummy "d20 second die"
 
+# Check resolution
+scoreboard objectives add mc5e.total dummy "Check total"
+scoreboard objectives add mc5e.dc dummy "Difficulty class"
+scoreboard objectives add mc5e.result dummy "Check result"
+scoreboard objectives add mc5e.tmp dummy "scratch"
+
 tellraw @a {"text":"[mc5e] datapack loaded","color":"gray"}
