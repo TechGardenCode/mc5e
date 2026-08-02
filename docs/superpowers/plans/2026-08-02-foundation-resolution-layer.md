@@ -33,6 +33,15 @@
   Holders used only with `scoreboard players set` and `assert_eq` — `$band`,
   `$range` — are fine as fake players and need no entity.
 
+- **The expected pass count is the integrity check, not a nicety.** `assert_eq`
+  **silently no-ops when its objective does not exist** — neither pass nor fail
+  increments, so a suite asserting against a misspelled or not-yet-declared
+  objective reports a clean `N passed, 0 failed, exit 0`. A red step can
+  therefore show a **false green**. Two consequences, both mandatory: declare
+  objectives in `init.mcfunction` **before** running the red step, and treat any
+  deviation from a task's stated cumulative total (6, 12, 18, 23, 26, 30, 44, 47,
+  51) as a failure even when 0 failed — a low total means assertions vanished.
+
 ## Blocked work — not in this plan
 
 Two open questions gate later work and are deliberately excluded (see `docs/open-questions.md`):
@@ -568,7 +577,7 @@ git commit -m "feat: proficiency bonus derivation"
 # bounds probe records whether the result fell in range.
 execute as @e[tag=mc5e_test_t] run function mc5e:dice/d20
 scoreboard players set $range mc5e.d20 0
-execute if score $t mc5e.d20 matches 1..20 run scoreboard players set $range mc5e.d20 1
+execute if score @e[tag=mc5e_test_t,limit=1] mc5e.d20 matches 1..20 run scoreboard players set $range mc5e.d20 1
 function mc5e:test/assert_eq {holder:"$range",obj:"mc5e.d20",val:1,msg:"d20 result within 1..20"}
 
 # Advantage keeps the higher die. Pre-seed both, run only the compare step.
@@ -738,13 +747,13 @@ scoreboard players set @e[tag=mc5e_test_t] mc5e.level 1
 execute as @e[tag=mc5e_test_t] run function mc5e:core/derive_prof
 execute as @e[tag=mc5e_test_t] run function mc5e:check/save {mod:"mc5e.dex_mod",dc:15,prof:1}
 scoreboard players set $band mc5e.total 0
-execute if score $t mc5e.total matches 6..25 run scoreboard players set $band mc5e.total 1
+execute if score @e[tag=mc5e_test_t,limit=1] mc5e.total matches 6..25 run scoreboard players set $band mc5e.total 1
 function mc5e:test/assert_eq {holder:"$band",obj:"mc5e.total",val:1,msg:"DEX save total within 6..25"}
 
 # Without proficiency the band drops by 2, to 4..23.
 execute as @e[tag=mc5e_test_t] run function mc5e:check/save {mod:"mc5e.dex_mod",dc:15,prof:0}
 scoreboard players set $band mc5e.total 0
-execute if score $t mc5e.total matches 4..23 run scoreboard players set $band mc5e.total 1
+execute if score @e[tag=mc5e_test_t,limit=1] mc5e.total matches 4..23 run scoreboard players set $band mc5e.total 1
 function mc5e:test/assert_eq {holder:"$band",obj:"mc5e.total",val:1,msg:"non-proficient save total within 4..23"}
 ```
 
@@ -886,21 +895,21 @@ execute as @e[tag=mc5e_test_t] run function mc5e:core/derive_prof
 scoreboard players set @e[tag=mc5e_test_t] mc5e.sk.ste 0
 execute as @e[tag=mc5e_test_t] run function mc5e:check/skill {mod:"mc5e.dex_mod",skill:"mc5e.sk.ste",dc:15}
 scoreboard players set $band mc5e.total 0
-execute if score $t mc5e.total matches 4..23 run scoreboard players set $band mc5e.total 1
+execute if score @e[tag=mc5e_test_t,limit=1] mc5e.total matches 4..23 run scoreboard players set $band mc5e.total 1
 function mc5e:test/assert_eq {holder:"$band",obj:"mc5e.total",val:1,msg:"non-proficient Stealth within 4..23"}
 
 # Proficient: total = d20 + 3 + 3, so 7..26.
 scoreboard players set @e[tag=mc5e_test_t] mc5e.sk.ste 1
 execute as @e[tag=mc5e_test_t] run function mc5e:check/skill {mod:"mc5e.dex_mod",skill:"mc5e.sk.ste",dc:15}
 scoreboard players set $band mc5e.total 0
-execute if score $t mc5e.total matches 7..26 run scoreboard players set $band mc5e.total 1
+execute if score @e[tag=mc5e_test_t,limit=1] mc5e.total matches 7..26 run scoreboard players set $band mc5e.total 1
 function mc5e:test/assert_eq {holder:"$band",obj:"mc5e.total",val:1,msg:"proficient Stealth within 7..26"}
 
 # Expertise doubles proficiency: total = d20 + 3 + 6, so 10..29.
 scoreboard players set @e[tag=mc5e_test_t] mc5e.sk.ste 2
 execute as @e[tag=mc5e_test_t] run function mc5e:check/skill {mod:"mc5e.dex_mod",skill:"mc5e.sk.ste",dc:15}
 scoreboard players set $band mc5e.total 0
-execute if score $t mc5e.total matches 10..29 run scoreboard players set $band mc5e.total 1
+execute if score @e[tag=mc5e_test_t,limit=1] mc5e.total matches 10..29 run scoreboard players set $band mc5e.total 1
 function mc5e:test/assert_eq {holder:"$band",obj:"mc5e.total",val:1,msg:"expertise Stealth within 10..29"}
 ```
 
