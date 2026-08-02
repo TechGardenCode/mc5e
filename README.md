@@ -71,4 +71,5 @@ Design complete, pre-implementation.
 |---|---|
 | `README.md` | This file — the vision |
 | [`docs/superpowers/specs/2026-08-02-mc5e-foundation-design.md`](docs/superpowers/specs/2026-08-02-mc5e-foundation-design.md) | **The design spec** — platform, architecture, mechanics, mod stack |
+| [`docs/open-questions.md`](docs/open-questions.md) | Open questions — each self-contained |
 | [`docs/research/2026-08-02-mod-landscape.md`](docs/research/2026-08-02-mod-landscape.md) | Mod landscape research, all versions API-verified |

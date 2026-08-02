@@ -395,15 +395,21 @@ After auditing the stack, the genuinely custom list is short:
 
 ## 14. Open questions
 
-1. **World and creature content** — deferred by decision. Direction is high fantasy with IceAndFire Community Edition leading. Blocks structure-collision configuration and CR budgeting until settled.
-2. **Death and resurrection** — 5e has death saves and revivify; Minecraft has respawn. Entirely undesigned, and the largest genuine gap in this spec.
-3. **Home qualification for long rest** — what makes a structure count as "your home"? Bed plus enclosure? A claim via Open Parties and Claims? Player-placed banner?
-4. **Inn pricing** — what currency, and does it scale with level?
-5. **Encounter CR budgeting** — how CV is assigned to dungeon rooms in practice. Depends on (1).
-6. **Campaign content** — whether v1 ships an authored questline or relies on emergent delving.
-7. **Apotheosis in or out** — resolve after attempting the §10 tuning pass.
-8. **Sodium or Embeddium** — resolve during client integration testing.
-9. **Mercenaries and Artificers** — inspect for firearms, then include or reject.
+Tracked separately in **[`docs/open-questions.md`](../../open-questions.md)**, where each entry carries enough context to be read on its own.
+
+| ID | Question | Status |
+|---|---|---|
+| OQ-1 | Death and resurrection | 🔴 blocks other work |
+| OQ-2 | World and creature content | 🔴 blocks other work |
+| OQ-3 | Encounter CR budgeting | 🟡 needed before v1 |
+| OQ-4 | Home qualification for long rest | 🟡 needed before v1 |
+| OQ-5 | Inn pricing | 🟡 needed before v1 |
+| OQ-6 | Campaign content | 🟢 can ship without |
+| OQ-7 | Apotheosis: include or cut | 🟢 can ship without |
+| OQ-8 | Mercenaries and Artificers: firearms check | 🟢 can ship without |
+| OQ-9 | Sodium or Embeddium | 🟢 can ship without |
+
+**OQ-1 and OQ-2 are the two that gate real work.** OQ-2 additionally blocks OQ-3 and structure-collision configuration.
 
 ---
 
