@@ -1,12 +1,6 @@
 # Boundary cases across the full range. The naive (score-10)/2 formula
 # breaks below 10 because integer division truncates toward zero.
-#
-# derive_mods operates on @s, which `execute as` can only bind to a real
-# entity — not a fake scoreboard player like $t (`$` is not a legal
-# character in the entity/player-name selector grammar). This suite
-# summons a throwaway marker entity to stand in for @s.
-kill @e[tag=mc5e_test_t]
-summon minecraft:marker ~ ~ ~ {Tags:["mc5e_test_t"]}
+function mc5e:test/subject
 scoreboard players set @e[tag=mc5e_test_t] mc5e.str 10
 scoreboard players set @e[tag=mc5e_test_t] mc5e.dex 9
 scoreboard players set @e[tag=mc5e_test_t] mc5e.con 8
