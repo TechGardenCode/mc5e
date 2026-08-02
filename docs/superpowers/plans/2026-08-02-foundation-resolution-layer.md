@@ -1,0 +1,1787 @@
+# mc5e Foundation & Resolution Layer — Implementation Plan
+
+> **For agentic workers:** REQUIRED SUB-SKILL: Use superpowers:subagent-driven-development (recommended) or superpowers:executing-plans to implement this plan task-by-task. Steps use checkbox (`- [ ]`) syntax for tracking.
+
+**Goal:** Build a bootable NeoForge 1.21.1 modpack with a working D&D 5e resolution layer — ability scores, point-buy creation, d20 rolls, saving throws, skill checks, and AC — proven end-to-end by one playable race and one class.
+
+**Architecture:** The 5e rules live in a vanilla datapack (`pack/datapacks/mc5e/`) built on scoreboards, `/random`, and macro functions. **Tasks 1–8 have zero mod dependencies and run on bare Minecraft 1.21.1** — no mods needed to develop or test them. Tasks 9–11 add the mod stack and prove the datapack integrates with Pufferfish's Skills and Neo Origins. This ordering front-loads fast, deterministic work and defers mod-integration risk to the end.
+
+**Tech Stack:** Minecraft Java 1.21.1 · NeoForge · datapack format 48 · mcfunction with macro functions · Python 3 for the mod fetcher.
+
+## Global Constraints
+
+- **Minecraft version: 1.21.1, pinned.** Never target 1.21.2+, 1.21.11, or 26.x. Verified 2026-08-02: the RPG mod ecosystem exists only on 1.21.1.
+- **Mod loader: NeoForge.** Reject Fabric-only mods.
+- **Datapack format: 48.** Directories are **singular** — `data/mc5e/function/`, not `functions/`. The plural form was renamed in format 48.
+- **Attribute IDs use the `generic.` prefix** — `minecraft:generic.armor`. The prefix was dropped in 1.21.2; do not use the short form.
+- **Setting: medieval high fantasy only.** No electricity, RF/FE energy, oil, chemistry-as-industry, firearms, computers, or space. Mechanical/clockwork is permitted.
+- **Performance budget (hard):** nothing recomputes per tick. Derived values are computed on change only. A check at resolve time costs at most one `/random`, two scoreboard reads, and one comparison. If a check needs more than two cached reads, precompute instead.
+- **Scoreboard objective names stay ≤ 16 characters.**
+- **Portability rule:** 5e logic goes in the datapack, never in mod-specific config, wherever a choice exists. This is what survives the eventual 26.x migration.
+- **Ability score modifier formula:** `mod = (score + 10) / 2 - 10`. Integer division truncates toward zero, so the naive `(score - 10) / 2` is wrong for scores below 10. This form is correct across the full 1–30 range.
+- **Proficiency bonus formula:** `prof = 2 + (level - 1) / 4`.
+
+## Blocked work — not in this plan
+
+Two open questions gate later work and are deliberately excluded (see `docs/open-questions.md`):
+- **OQ-1 (death and resurrection)** — undesigned. Nothing here touches death handling.
+- **OQ-2 (world and creature content)** — undecided. No dungeon, structure, or creature mods are installed in Task 9.
+
+---
+
+## File Structure
+
+```
+pack/
+├── modlist.json                        # Task 9 — mod manifest (slug, version, url, sha)
+├── fetch_mods.py                       # Task 9 — downloads mods into pack/mods/
+├── mods/                               # Task 9 — gitignored, populated by fetch_mods.py
+└── datapacks/mc5e/
+    ├── pack.mcmeta                     # Task 1
+    └── data/
+        ├── minecraft/tags/function/
+        │   └── load.json               # Task 1 — runs init on load
+        └── mc5e/function/
+            ├── init.mcfunction         # Task 1 — objectives + constants
+            ├── core/
+            │   ├── derive_mods.mcfunction   # Task 2
+            │   └── derive_prof.mcfunction   # Task 3
+            ├── dice/
+            │   ├── d20.mcfunction           # Task 4
+            │   ├── d20_adv.mcfunction       # Task 4
+            │   └── d20_dis.mcfunction       # Task 4
+            ├── check/
+            │   ├── save.mcfunction          # Task 5 (macro)
+            │   └── skill.mcfunction         # Task 6 (macro)
+            ├── ac/
+            │   ├── recalc.mcfunction        # Task 7
+            │   └── apply.mcfunction         # Task 7 (macro)
+            ├── creation/
+            │   ├── start.mcfunction         # Task 8
+            │   └── set_score.mcfunction     # Task 8 (macro)
+            └── test/
+                ├── run_all.mcfunction       # Task 1
+                ├── begin.mcfunction         # Task 1
+                ├── end.mcfunction           # Task 1
+                ├── assert_eq.mcfunction     # Task 1 (macro)
+                ├── fail.mcfunction          # Task 1 (macro)
+                └── suite/
+                    ├── mods.mcfunction      # Task 2
+                    ├── prof.mcfunction      # Task 3
+                    ├── dice.mcfunction      # Task 4
+                    ├── save.mcfunction      # Task 5
+                    ├── skill.mcfunction     # Task 6
+                    ├── ac.mcfunction        # Task 7
+                    └── creation.mcfunction  # Task 8
+```
+
+**Responsibility split:** `core/` derives cached values and runs only on change. `dice/` and `check/` are the resolve-time hot path. `creation/` runs once per character. `test/` is the harness plus one suite file per subsystem — suites stay separate so a failing subsystem is obvious from the output.
+
+---
+
+## How to run the tests
+
+Every task is verified the same way. Set up once:
+
+```bash
+# One-time: a 1.21.1 server for testing. No mods needed until Task 9.
+mkdir -p ~/mc5e-test && cd ~/mc5e-test
+# Download the 1.21.1 server jar from https://www.minecraft.net/en-us/download/server
+echo "eula=true" > eula.txt
+java -Xmx2G -jar server.jar nogui
+```
+
+Then symlink the datapack into the world and run tests from the server console:
+
+```bash
+ln -sfn /Users/kianalikhani/Development/Minecraft/mc5e/pack/datapacks/mc5e ~/mc5e-test/world/datapacks/mc5e
+```
+
+In the server console (or in-game as an op):
+
+```
+/reload
+/function mc5e:test/run_all
+```
+
+Expected output on success: `[mc5e] PASS <n>/<n>`. Any failure prints a red `[FAIL] <message>` line before the summary.
+
+---
+
+## Task 1: Datapack skeleton and test harness
+
+Nothing can be test-driven until there is a way to assert. This task builds the harness first, and its own deliverable is a green run with zero tests registered.
+
+**Files:**
+- Create: `pack/datapacks/mc5e/pack.mcmeta`
+- Create: `pack/datapacks/mc5e/data/minecraft/tags/function/load.json`
+- Create: `pack/datapacks/mc5e/data/mc5e/function/init.mcfunction`
+- Create: `pack/datapacks/mc5e/data/mc5e/function/test/run_all.mcfunction`
+- Create: `pack/datapacks/mc5e/data/mc5e/function/test/begin.mcfunction`
+- Create: `pack/datapacks/mc5e/data/mc5e/function/test/end.mcfunction`
+- Create: `pack/datapacks/mc5e/data/mc5e/function/test/assert_eq.mcfunction`
+- Create: `pack/datapacks/mc5e/data/mc5e/function/test/fail.mcfunction`
+- Create: `.gitignore`
+
+**Interfaces:**
+- Consumes: nothing.
+- Produces:
+  - Objective `mc5e.const` holding constants on fake players `$two` (=2) and `$four` (=4).
+  - Objectives `mc5e.test.pass` and `mc5e.test.fail`, counted on fake player `$test`.
+  - `mc5e:test/assert_eq` — macro function. Params: `holder` (string, scoreboard holder name), `obj` (string, objective name), `val` (int, expected value), `msg` (string, failure description). Increments pass or calls fail.
+  - `mc5e:test/run_all` — entry point. Later tasks each append one `function mc5e:test/suite/<name>` line.
+
+- [ ] **Step 1: Create the pack manifest**
+
+`pack/datapacks/mc5e/pack.mcmeta`:
+
+```json
+{
+  "pack": {
+    "pack_format": 48,
+    "description": "mc5e — D&D 5e resolution layer"
+  }
+}
+```
+
+- [ ] **Step 2: Wire init to run on load**
+
+`pack/datapacks/mc5e/data/minecraft/tags/function/load.json`:
+
+```json
+{
+  "values": ["mc5e:init"]
+}
+```
+
+- [ ] **Step 3: Create init with constants**
+
+`pack/datapacks/mc5e/data/mc5e/function/init.mcfunction`:
+
+```mcfunction
+# Constants for integer division. Scoreboard /= requires a score, not a literal.
+scoreboard objectives add mc5e.const dummy "mc5e constants"
+scoreboard players set $two mc5e.const 2
+scoreboard players set $four mc5e.const 4
+
+# Test counters
+scoreboard objectives add mc5e.test.pass dummy "mc5e tests passed"
+scoreboard objectives add mc5e.test.fail dummy "mc5e tests failed"
+
+tellraw @a {"text":"[mc5e] datapack loaded","color":"gray"}
+```
+
+- [ ] **Step 4: Create the assertion helper**
+
+`pack/datapacks/mc5e/data/mc5e/function/test/assert_eq.mcfunction`:
+
+```mcfunction
+$execute if score $(holder) $(obj) matches $(val)..$(val) run scoreboard players add $test mc5e.test.pass 1
+$execute unless score $(holder) $(obj) matches $(val)..$(val) run function mc5e:test/fail {msg:"$(msg)",obj:"$(obj)",holder:"$(holder)"}
+```
+
+`pack/datapacks/mc5e/data/mc5e/function/test/fail.mcfunction`:
+
+```mcfunction
+scoreboard players add $test mc5e.test.fail 1
+$tellraw @a [{"text":"[FAIL] ","color":"red"},{"text":"$(msg) — got ","color":"white"},{"score":{"name":"$(holder)","objective":"$(obj)"},"color":"yellow"}]
+```
+
+- [ ] **Step 5: Create begin, end, and the runner**
+
+`pack/datapacks/mc5e/data/mc5e/function/test/begin.mcfunction`:
+
+```mcfunction
+scoreboard players set $test mc5e.test.pass 0
+scoreboard players set $test mc5e.test.fail 0
+```
+
+`pack/datapacks/mc5e/data/mc5e/function/test/end.mcfunction`:
+
+```mcfunction
+execute if score $test mc5e.test.fail matches 0 run tellraw @a [{"text":"[mc5e] PASS ","color":"green"},{"score":{"name":"$test","objective":"mc5e.test.pass"},"color":"green"}]
+execute unless score $test mc5e.test.fail matches 0 run tellraw @a [{"text":"[mc5e] FAILED ","color":"red"},{"score":{"name":"$test","objective":"mc5e.test.fail"},"color":"red"},{"text":" of ","color":"white"},{"score":{"name":"$test","objective":"mc5e.test.pass"},"color":"white"}]
+```
+
+`pack/datapacks/mc5e/data/mc5e/function/test/run_all.mcfunction`:
+
+```mcfunction
+function mc5e:test/begin
+function mc5e:test/end
+```
+
+- [ ] **Step 6: Create .gitignore**
+
+`.gitignore`:
+
+```
+pack/mods/
+*.jar
+```
+
+- [ ] **Step 7: Verify the harness runs green**
+
+Run in the server console:
+
+```
+/reload
+/function mc5e:test/run_all
+```
+
+Expected: `[mc5e] PASS 0`. Zero tests registered, zero failures — the harness works.
+
+- [ ] **Step 8: Verify the harness can actually fail**
+
+This is the important half. A harness that cannot report failure is worthless. Run:
+
+```
+/scoreboard objectives add mc5e.tmp dummy
+/scoreboard players set $probe mc5e.tmp 5
+/function mc5e:test/assert_eq {holder:"$probe",obj:"mc5e.tmp",val:99,msg:"deliberate failure"}
+```
+
+Expected: a red `[FAIL] deliberate failure — got 5` line. Then clean up:
+
+```
+/scoreboard objectives remove mc5e.tmp
+```
+
+- [ ] **Step 9: Commit**
+
+```bash
+git add pack/ .gitignore
+git commit -m "feat: datapack skeleton and mcfunction test harness"
+```
+
+---
+
+## Task 2: Ability scores and modifier derivation
+
+**Files:**
+- Modify: `pack/datapacks/mc5e/data/mc5e/function/init.mcfunction`
+- Create: `pack/datapacks/mc5e/data/mc5e/function/core/derive_mods.mcfunction`
+- Create: `pack/datapacks/mc5e/data/mc5e/function/test/suite/mods.mcfunction`
+- Modify: `pack/datapacks/mc5e/data/mc5e/function/test/run_all.mcfunction`
+
+**Interfaces:**
+- Consumes: `mc5e.const` `$two` from Task 1; `mc5e:test/assert_eq` from Task 1.
+- Produces:
+  - Score objectives `mc5e.str`, `mc5e.dex`, `mc5e.con`, `mc5e.int`, `mc5e.wis`, `mc5e.cha` (raw scores, 1–30).
+  - Modifier objectives `mc5e.str_mod`, `mc5e.dex_mod`, `mc5e.con_mod`, `mc5e.int_mod`, `mc5e.wis_mod`, `mc5e.cha_mod`.
+  - `mc5e:core/derive_mods` — recomputes all six modifiers for `@s`. **Callers must invoke this after any score change.** Never called per tick.
+
+- [ ] **Step 1: Write the failing test**
+
+`pack/datapacks/mc5e/data/mc5e/function/test/suite/mods.mcfunction`:
+
+```mcfunction
+# Boundary cases across the full range. The naive (score-10)/2 formula
+# breaks below 10 because integer division truncates toward zero.
+scoreboard players set $t mc5e.str 10
+scoreboard players set $t mc5e.dex 9
+scoreboard players set $t mc5e.con 8
+scoreboard players set $t mc5e.int 7
+scoreboard players set $t mc5e.wis 20
+scoreboard players set $t mc5e.cha 3
+execute as $t run function mc5e:core/derive_mods
+
+function mc5e:test/assert_eq {holder:"$t",obj:"mc5e.str_mod",val:0,msg:"score 10 -> mod 0"}
+function mc5e:test/assert_eq {holder:"$t",obj:"mc5e.dex_mod",val:-1,msg:"score 9 -> mod -1"}
+function mc5e:test/assert_eq {holder:"$t",obj:"mc5e.con_mod",val:-1,msg:"score 8 -> mod -1"}
+function mc5e:test/assert_eq {holder:"$t",obj:"mc5e.int_mod",val:-2,msg:"score 7 -> mod -2"}
+function mc5e:test/assert_eq {holder:"$t",obj:"mc5e.wis_mod",val:5,msg:"score 20 -> mod +5"}
+function mc5e:test/assert_eq {holder:"$t",obj:"mc5e.cha_mod",val:-4,msg:"score 3 -> mod -4"}
+```
+
+Register it in `run_all.mcfunction`:
+
+```mcfunction
+function mc5e:test/begin
+function mc5e:test/suite/mods
+function mc5e:test/end
+```
+
+- [ ] **Step 2: Run test to verify it fails**
+
+Run:
+
+```
+/reload
+/function mc5e:test/run_all
+```
+
+Expected: FAIL. The `mc5e.str` objective does not exist yet and `mc5e:core/derive_mods` is undefined, so `/reload` will report an unknown-function error for the suite.
+
+- [ ] **Step 3: Add objectives to init**
+
+Append to `pack/datapacks/mc5e/data/mc5e/function/init.mcfunction`, before the `tellraw` line:
+
+```mcfunction
+# Ability scores (raw, 1-30)
+scoreboard objectives add mc5e.str dummy "Strength"
+scoreboard objectives add mc5e.dex dummy "Dexterity"
+scoreboard objectives add mc5e.con dummy "Constitution"
+scoreboard objectives add mc5e.int dummy "Intelligence"
+scoreboard objectives add mc5e.wis dummy "Wisdom"
+scoreboard objectives add mc5e.cha dummy "Charisma"
+
+# Derived modifiers
+scoreboard objectives add mc5e.str_mod dummy "STR mod"
+scoreboard objectives add mc5e.dex_mod dummy "DEX mod"
+scoreboard objectives add mc5e.con_mod dummy "CON mod"
+scoreboard objectives add mc5e.int_mod dummy "INT mod"
+scoreboard objectives add mc5e.wis_mod dummy "WIS mod"
+scoreboard objectives add mc5e.cha_mod dummy "CHA mod"
+```
+
+- [ ] **Step 4: Implement modifier derivation**
+
+`pack/datapacks/mc5e/data/mc5e/function/core/derive_mods.mcfunction`:
+
+```mcfunction
+# mod = (score + 10) / 2 - 10
+# Adding 10 first keeps the dividend positive across scores 1-30, so
+# integer truncation equals floor and negative modifiers come out right.
+
+scoreboard players operation @s mc5e.str_mod = @s mc5e.str
+scoreboard players add @s mc5e.str_mod 10
+scoreboard players operation @s mc5e.str_mod /= $two mc5e.const
+scoreboard players remove @s mc5e.str_mod 10
+
+scoreboard players operation @s mc5e.dex_mod = @s mc5e.dex
+scoreboard players add @s mc5e.dex_mod 10
+scoreboard players operation @s mc5e.dex_mod /= $two mc5e.const
+scoreboard players remove @s mc5e.dex_mod 10
+
+scoreboard players operation @s mc5e.con_mod = @s mc5e.con
+scoreboard players add @s mc5e.con_mod 10
+scoreboard players operation @s mc5e.con_mod /= $two mc5e.const
+scoreboard players remove @s mc5e.con_mod 10
+
+scoreboard players operation @s mc5e.int_mod = @s mc5e.int
+scoreboard players add @s mc5e.int_mod 10
+scoreboard players operation @s mc5e.int_mod /= $two mc5e.const
+scoreboard players remove @s mc5e.int_mod 10
+
+scoreboard players operation @s mc5e.wis_mod = @s mc5e.wis
+scoreboard players add @s mc5e.wis_mod 10
+scoreboard players operation @s mc5e.wis_mod /= $two mc5e.const
+scoreboard players remove @s mc5e.wis_mod 10
+
+scoreboard players operation @s mc5e.cha_mod = @s mc5e.cha
+scoreboard players add @s mc5e.cha_mod 10
+scoreboard players operation @s mc5e.cha_mod /= $two mc5e.const
+scoreboard players remove @s mc5e.cha_mod 10
+```
+
+- [ ] **Step 5: Run test to verify it passes**
+
+Run:
+
+```
+/reload
+/function mc5e:test/run_all
+```
+
+Expected: `[mc5e] PASS 6`.
+
+- [ ] **Step 6: Commit**
+
+```bash
+git add pack/
+git commit -m "feat: ability scores and modifier derivation"
+```
+
+---
+
+## Task 3: Proficiency bonus derivation
+
+**Files:**
+- Modify: `pack/datapacks/mc5e/data/mc5e/function/init.mcfunction`
+- Create: `pack/datapacks/mc5e/data/mc5e/function/core/derive_prof.mcfunction`
+- Create: `pack/datapacks/mc5e/data/mc5e/function/test/suite/prof.mcfunction`
+- Modify: `pack/datapacks/mc5e/data/mc5e/function/test/run_all.mcfunction`
+
+**Interfaces:**
+- Consumes: `mc5e.const` `$four` from Task 1.
+- Produces:
+  - Objective `mc5e.level` (character level, 1–20).
+  - Objective `mc5e.prof` (proficiency bonus, +2 to +6).
+  - `mc5e:core/derive_prof` — recomputes `mc5e.prof` for `@s` from `mc5e.level`. Call on level change only.
+
+- [ ] **Step 1: Write the failing test**
+
+`pack/datapacks/mc5e/data/mc5e/function/test/suite/prof.mcfunction`:
+
+```mcfunction
+# 5e proficiency tiers: 1-4 = +2, 5-8 = +3, 9-12 = +4, 13-16 = +5, 17-20 = +6
+scoreboard players set $t mc5e.level 1
+execute as $t run function mc5e:core/derive_prof
+function mc5e:test/assert_eq {holder:"$t",obj:"mc5e.prof",val:2,msg:"level 1 -> prof +2"}
+
+scoreboard players set $t mc5e.level 4
+execute as $t run function mc5e:core/derive_prof
+function mc5e:test/assert_eq {holder:"$t",obj:"mc5e.prof",val:2,msg:"level 4 -> prof +2"}
+
+scoreboard players set $t mc5e.level 5
+execute as $t run function mc5e:core/derive_prof
+function mc5e:test/assert_eq {holder:"$t",obj:"mc5e.prof",val:3,msg:"level 5 -> prof +3"}
+
+scoreboard players set $t mc5e.level 9
+execute as $t run function mc5e:core/derive_prof
+function mc5e:test/assert_eq {holder:"$t",obj:"mc5e.prof",val:4,msg:"level 9 -> prof +4"}
+
+scoreboard players set $t mc5e.level 13
+execute as $t run function mc5e:core/derive_prof
+function mc5e:test/assert_eq {holder:"$t",obj:"mc5e.prof",val:5,msg:"level 13 -> prof +5"}
+
+scoreboard players set $t mc5e.level 20
+execute as $t run function mc5e:core/derive_prof
+function mc5e:test/assert_eq {holder:"$t",obj:"mc5e.prof",val:6,msg:"level 20 -> prof +6"}
+```
+
+Register in `run_all.mcfunction`:
+
+```mcfunction
+function mc5e:test/begin
+function mc5e:test/suite/mods
+function mc5e:test/suite/prof
+function mc5e:test/end
+```
+
+- [ ] **Step 2: Run test to verify it fails**
+
+Run:
+
+```
+/reload
+/function mc5e:test/run_all
+```
+
+Expected: FAIL — `mc5e:core/derive_prof` is undefined.
+
+- [ ] **Step 3: Add objectives to init**
+
+Append to `init.mcfunction` before the `tellraw` line:
+
+```mcfunction
+# Character level and proficiency
+scoreboard objectives add mc5e.level dummy "Level"
+scoreboard objectives add mc5e.prof dummy "Proficiency"
+```
+
+- [ ] **Step 4: Implement proficiency derivation**
+
+`pack/datapacks/mc5e/data/mc5e/function/core/derive_prof.mcfunction`:
+
+```mcfunction
+# prof = 2 + (level - 1) / 4
+scoreboard players operation @s mc5e.prof = @s mc5e.level
+scoreboard players remove @s mc5e.prof 1
+scoreboard players operation @s mc5e.prof /= $four mc5e.const
+scoreboard players add @s mc5e.prof 2
+```
+
+- [ ] **Step 5: Run test to verify it passes**
+
+Run:
+
+```
+/reload
+/function mc5e:test/run_all
+```
+
+Expected: `[mc5e] PASS 12`.
+
+- [ ] **Step 6: Commit**
+
+```bash
+git add pack/
+git commit -m "feat: proficiency bonus derivation"
+```
+
+---
+
+## Task 4: d20 rolls with advantage and disadvantage
+
+**Files:**
+- Modify: `pack/datapacks/mc5e/data/mc5e/function/init.mcfunction`
+- Create: `pack/datapacks/mc5e/data/mc5e/function/dice/d20.mcfunction`
+- Create: `pack/datapacks/mc5e/data/mc5e/function/dice/d20_adv.mcfunction`
+- Create: `pack/datapacks/mc5e/data/mc5e/function/dice/d20_dis.mcfunction`
+- Create: `pack/datapacks/mc5e/data/mc5e/function/test/suite/dice.mcfunction`
+- Modify: `pack/datapacks/mc5e/data/mc5e/function/test/run_all.mcfunction`
+
+**Interfaces:**
+- Consumes: nothing beyond Task 1's harness.
+- Produces:
+  - Objective `mc5e.d20` — the roll result for `@s`, always 1–20.
+  - Objective `mc5e.d20b` — scratch space for the second die. Not meaningful after the call.
+  - `mc5e:dice/d20` — rolls once into `mc5e.d20` for `@s`.
+  - `mc5e:dice/d20_adv` — rolls twice, keeps the higher, into `mc5e.d20`.
+  - `mc5e:dice/d20_dis` — rolls twice, keeps the lower, into `mc5e.d20`.
+
+**Note on testing randomness:** we cannot assert an exact roll. Instead we assert the result lies in range, and for advantage/disadvantage we verify the *selection* logic deterministically by pre-seeding both dice and calling only the comparison step. The comparison is the part that can actually be wrong.
+
+- [ ] **Step 1: Write the failing test**
+
+`pack/datapacks/mc5e/data/mc5e/function/test/suite/dice.mcfunction`:
+
+```mcfunction
+# A real roll must land in 1..20. We cannot assert an exact value, so a
+# bounds probe records whether the result fell in range.
+execute as $t run function mc5e:dice/d20
+scoreboard players set $range mc5e.d20 0
+execute if score $t mc5e.d20 matches 1..20 run scoreboard players set $range mc5e.d20 1
+function mc5e:test/assert_eq {holder:"$range",obj:"mc5e.d20",val:1,msg:"d20 result within 1..20"}
+
+# Advantage keeps the higher die. Pre-seed both, run only the compare step.
+scoreboard players set $t mc5e.d20 7
+scoreboard players set $t mc5e.d20b 15
+execute as $t run function mc5e:dice/keep_high
+function mc5e:test/assert_eq {holder:"$t",obj:"mc5e.d20",val:15,msg:"advantage keeps higher (7,15)"}
+
+scoreboard players set $t mc5e.d20 18
+scoreboard players set $t mc5e.d20b 4
+execute as $t run function mc5e:dice/keep_high
+function mc5e:test/assert_eq {holder:"$t",obj:"mc5e.d20",val:18,msg:"advantage keeps higher (18,4)"}
+
+# Disadvantage keeps the lower die.
+scoreboard players set $t mc5e.d20 7
+scoreboard players set $t mc5e.d20b 15
+execute as $t run function mc5e:dice/keep_low
+function mc5e:test/assert_eq {holder:"$t",obj:"mc5e.d20",val:7,msg:"disadvantage keeps lower (7,15)"}
+
+scoreboard players set $t mc5e.d20 18
+scoreboard players set $t mc5e.d20b 4
+execute as $t run function mc5e:dice/keep_low
+function mc5e:test/assert_eq {holder:"$t",obj:"mc5e.d20",val:4,msg:"disadvantage keeps lower (18,4)"}
+
+# Equal dice must be stable under both.
+scoreboard players set $t mc5e.d20 11
+scoreboard players set $t mc5e.d20b 11
+execute as $t run function mc5e:dice/keep_high
+function mc5e:test/assert_eq {holder:"$t",obj:"mc5e.d20",val:11,msg:"advantage with equal dice"}
+```
+
+Register in `run_all.mcfunction`:
+
+```mcfunction
+function mc5e:test/begin
+function mc5e:test/suite/mods
+function mc5e:test/suite/prof
+function mc5e:test/suite/dice
+function mc5e:test/end
+```
+
+- [ ] **Step 2: Run test to verify it fails**
+
+Run:
+
+```
+/reload
+/function mc5e:test/run_all
+```
+
+Expected: FAIL — `mc5e:dice/d20`, `mc5e:dice/keep_high`, and `mc5e:dice/keep_low` are undefined.
+
+- [ ] **Step 3: Add objectives to init**
+
+Append to `init.mcfunction` before the `tellraw` line:
+
+```mcfunction
+# Dice
+scoreboard objectives add mc5e.d20 dummy "d20"
+scoreboard objectives add mc5e.d20b dummy "d20 second die"
+```
+
+- [ ] **Step 4: Implement the dice functions**
+
+`pack/datapacks/mc5e/data/mc5e/function/dice/d20.mcfunction`:
+
+```mcfunction
+execute store result score @s mc5e.d20 run random value 1..20
+```
+
+`pack/datapacks/mc5e/data/mc5e/function/dice/keep_high.mcfunction`:
+
+```mcfunction
+execute if score @s mc5e.d20b > @s mc5e.d20 run scoreboard players operation @s mc5e.d20 = @s mc5e.d20b
+```
+
+`pack/datapacks/mc5e/data/mc5e/function/dice/keep_low.mcfunction`:
+
+```mcfunction
+execute if score @s mc5e.d20b < @s mc5e.d20 run scoreboard players operation @s mc5e.d20 = @s mc5e.d20b
+```
+
+`pack/datapacks/mc5e/data/mc5e/function/dice/d20_adv.mcfunction`:
+
+```mcfunction
+execute store result score @s mc5e.d20 run random value 1..20
+execute store result score @s mc5e.d20b run random value 1..20
+function mc5e:dice/keep_high
+```
+
+`pack/datapacks/mc5e/data/mc5e/function/dice/d20_dis.mcfunction`:
+
+```mcfunction
+execute store result score @s mc5e.d20 run random value 1..20
+execute store result score @s mc5e.d20b run random value 1..20
+function mc5e:dice/keep_low
+```
+
+- [ ] **Step 5: Run test to verify it passes**
+
+Run:
+
+```
+/reload
+/function mc5e:test/run_all
+```
+
+Expected: `[mc5e] PASS 18`.
+
+- [ ] **Step 6: Sanity-check randomness by hand**
+
+Run `/execute as @p run function mc5e:dice/d20` ten times, checking `/scoreboard players get @p mc5e.d20` between runs. Confirm the values vary and stay within 1–20. A stuck value means `execute store result` is misbound.
+
+- [ ] **Step 7: Commit**
+
+```bash
+git add pack/
+git commit -m "feat: d20 rolls with advantage and disadvantage"
+```
+
+---
+
+## Task 5: Saving throws
+
+**Files:**
+- Modify: `pack/datapacks/mc5e/data/mc5e/function/init.mcfunction`
+- Create: `pack/datapacks/mc5e/data/mc5e/function/check/save.mcfunction`
+- Create: `pack/datapacks/mc5e/data/mc5e/function/check/resolve.mcfunction`
+- Create: `pack/datapacks/mc5e/data/mc5e/function/test/suite/save.mcfunction`
+- Modify: `pack/datapacks/mc5e/data/mc5e/function/test/run_all.mcfunction`
+
+**Interfaces:**
+- Consumes: `mc5e.d20` (Task 4), `mc5e.prof` (Task 3), the `*_mod` objectives (Task 2).
+- Produces:
+  - Objective `mc5e.total` — the computed check total (`d20 + mod + prof if proficient`).
+  - Objective `mc5e.dc` — the DC being tested against.
+  - Objective `mc5e.result` — `1` on success, `0` on failure.
+  - `mc5e:check/resolve` — compares `mc5e.total` against `mc5e.dc` for `@s`, writes `mc5e.result`. Deterministic, no dice.
+  - `mc5e:check/save` — macro. Params: `mod` (string, a `*_mod` objective name, e.g. `mc5e.dex_mod`), `dc` (int), `prof` (int, `1` if proficient in this save else `0`). Rolls, totals, resolves.
+
+- [ ] **Step 1: Write the failing test**
+
+`pack/datapacks/mc5e/data/mc5e/function/test/suite/save.mcfunction`:
+
+```mcfunction
+# resolve() is the deterministic core: total >= dc succeeds.
+scoreboard players set $t mc5e.total 15
+scoreboard players set $t mc5e.dc 15
+execute as $t run function mc5e:check/resolve
+function mc5e:test/assert_eq {holder:"$t",obj:"mc5e.result",val:1,msg:"total 15 vs DC 15 succeeds (ties win)"}
+
+scoreboard players set $t mc5e.total 14
+scoreboard players set $t mc5e.dc 15
+execute as $t run function mc5e:check/resolve
+function mc5e:test/assert_eq {holder:"$t",obj:"mc5e.result",val:0,msg:"total 14 vs DC 15 fails"}
+
+scoreboard players set $t mc5e.total 30
+scoreboard players set $t mc5e.dc 10
+execute as $t run function mc5e:check/resolve
+function mc5e:test/assert_eq {holder:"$t",obj:"mc5e.result",val:1,msg:"total 30 vs DC 10 succeeds"}
+
+# A full save always lands in a knowable band. With DEX mod +3, prof +2,
+# and a d20 of 1..20, total must be 6..25.
+scoreboard players set $t mc5e.dex 16
+execute as $t run function mc5e:core/derive_mods
+scoreboard players set $t mc5e.level 1
+execute as $t run function mc5e:core/derive_prof
+execute as $t run function mc5e:check/save {mod:"mc5e.dex_mod",dc:15,prof:1}
+scoreboard players set $band mc5e.total 0
+execute if score $t mc5e.total matches 6..25 run scoreboard players set $band mc5e.total 1
+function mc5e:test/assert_eq {holder:"$band",obj:"mc5e.total",val:1,msg:"DEX save total within 6..25"}
+
+# Without proficiency the band drops by 2, to 4..23.
+execute as $t run function mc5e:check/save {mod:"mc5e.dex_mod",dc:15,prof:0}
+scoreboard players set $band mc5e.total 0
+execute if score $t mc5e.total matches 4..23 run scoreboard players set $band mc5e.total 1
+function mc5e:test/assert_eq {holder:"$band",obj:"mc5e.total",val:1,msg:"non-proficient save total within 4..23"}
+```
+
+Register in `run_all.mcfunction`:
+
+```mcfunction
+function mc5e:test/begin
+function mc5e:test/suite/mods
+function mc5e:test/suite/prof
+function mc5e:test/suite/dice
+function mc5e:test/suite/save
+function mc5e:test/end
+```
+
+- [ ] **Step 2: Run test to verify it fails**
+
+Run:
+
+```
+/reload
+/function mc5e:test/run_all
+```
+
+Expected: FAIL — `mc5e:check/resolve` and `mc5e:check/save` are undefined.
+
+- [ ] **Step 3: Add objectives to init**
+
+Append to `init.mcfunction` before the `tellraw` line:
+
+```mcfunction
+# Check resolution
+scoreboard objectives add mc5e.total dummy "Check total"
+scoreboard objectives add mc5e.dc dummy "Difficulty class"
+scoreboard objectives add mc5e.result dummy "Check result"
+```
+
+- [ ] **Step 4: Implement resolve and save**
+
+`pack/datapacks/mc5e/data/mc5e/function/check/resolve.mcfunction`:
+
+```mcfunction
+# 5e: meeting the DC succeeds. total >= dc.
+scoreboard players set @s mc5e.result 0
+execute if score @s mc5e.total >= @s mc5e.dc run scoreboard players set @s mc5e.result 1
+```
+
+`pack/datapacks/mc5e/data/mc5e/function/check/save.mcfunction`:
+
+```mcfunction
+# d20 + ability modifier, plus proficiency if proficient in this save.
+# The proficiency flag arrives as a macro int, so it is staged through a
+# scratch score rather than a predicate — no predicate file needed.
+$function mc5e:dice/d20
+scoreboard players operation @s mc5e.total = @s mc5e.d20
+$scoreboard players operation @s mc5e.total += @s $(mod)
+$scoreboard players set @s mc5e.tmp $(prof)
+execute if score @s mc5e.tmp matches 1 run scoreboard players operation @s mc5e.total += @s mc5e.prof
+$scoreboard players set @s mc5e.dc $(dc)
+function mc5e:check/resolve
+```
+
+Only lines containing a `$(...)` substitution need the leading `$`. Lines without one are ordinary commands.
+
+Add the scratch objective to `init.mcfunction`:
+
+```mcfunction
+scoreboard objectives add mc5e.tmp dummy "scratch"
+```
+
+- [ ] **Step 5: Run test to verify it passes**
+
+Run:
+
+```
+/reload
+/function mc5e:test/run_all
+```
+
+Expected: `[mc5e] PASS 23`.
+
+- [ ] **Step 6: Commit**
+
+```bash
+git add pack/
+git commit -m "feat: saving throws with proficiency"
+```
+
+---
+
+## Task 6: Skill checks
+
+**Files:**
+- Modify: `pack/datapacks/mc5e/data/mc5e/function/init.mcfunction`
+- Create: `pack/datapacks/mc5e/data/mc5e/function/check/skill.mcfunction`
+- Create: `pack/datapacks/mc5e/data/mc5e/function/test/suite/skill.mcfunction`
+- Modify: `pack/datapacks/mc5e/data/mc5e/function/test/run_all.mcfunction`
+
+**Interfaces:**
+- Consumes: `mc5e:check/save`'s pattern, `mc5e:check/resolve` (Task 5), modifiers (Task 2), `mc5e.prof` (Task 3).
+- Produces:
+  - Eighteen proficiency-flag objectives, one per 5e skill, named `mc5e.sk.<skill>` — values `0` (not proficient), `1` (proficient), `2` (expertise, double proficiency).
+  - `mc5e:check/skill` — macro. Params: `mod` (string, governing ability's `*_mod` objective), `skill` (string, the `mc5e.sk.*` objective), `dc` (int). Rolls, applies proficiency or expertise, resolves.
+
+**The 18 skills and their governing abilities** (author these exactly):
+
+| Skill | Objective | Ability |
+|---|---|---|
+| Athletics | `mc5e.sk.ath` | STR |
+| Acrobatics | `mc5e.sk.acr` | DEX |
+| Sleight of Hand | `mc5e.sk.sle` | DEX |
+| Stealth | `mc5e.sk.ste` | DEX |
+| Arcana | `mc5e.sk.arc` | INT |
+| History | `mc5e.sk.his` | INT |
+| Investigation | `mc5e.sk.inv` | INT |
+| Nature | `mc5e.sk.nat` | INT |
+| Religion | `mc5e.sk.rel` | INT |
+| Animal Handling | `mc5e.sk.ani` | WIS |
+| Insight | `mc5e.sk.ins` | WIS |
+| Medicine | `mc5e.sk.med` | WIS |
+| Perception | `mc5e.sk.per` | WIS |
+| Survival | `mc5e.sk.sur` | WIS |
+| Deception | `mc5e.sk.dec` | CHA |
+| Intimidation | `mc5e.sk.itm` | CHA |
+| Performance | `mc5e.sk.prf` | CHA |
+| Persuasion | `mc5e.sk.psu` | CHA |
+
+- [ ] **Step 1: Write the failing test**
+
+`pack/datapacks/mc5e/data/mc5e/function/test/suite/skill.mcfunction`:
+
+```mcfunction
+# Setup: DEX 16 (+3), level 5 (prof +3).
+scoreboard players set $t mc5e.dex 16
+execute as $t run function mc5e:core/derive_mods
+scoreboard players set $t mc5e.level 5
+execute as $t run function mc5e:core/derive_prof
+
+# Not proficient: total = d20 + 3, so 4..23.
+scoreboard players set $t mc5e.sk.ste 0
+execute as $t run function mc5e:check/skill {mod:"mc5e.dex_mod",skill:"mc5e.sk.ste",dc:15}
+scoreboard players set $band mc5e.total 0
+execute if score $t mc5e.total matches 4..23 run scoreboard players set $band mc5e.total 1
+function mc5e:test/assert_eq {holder:"$band",obj:"mc5e.total",val:1,msg:"non-proficient Stealth within 4..23"}
+
+# Proficient: total = d20 + 3 + 3, so 7..26.
+scoreboard players set $t mc5e.sk.ste 1
+execute as $t run function mc5e:check/skill {mod:"mc5e.dex_mod",skill:"mc5e.sk.ste",dc:15}
+scoreboard players set $band mc5e.total 0
+execute if score $t mc5e.total matches 7..26 run scoreboard players set $band mc5e.total 1
+function mc5e:test/assert_eq {holder:"$band",obj:"mc5e.total",val:1,msg:"proficient Stealth within 7..26"}
+
+# Expertise doubles proficiency: total = d20 + 3 + 6, so 10..29.
+scoreboard players set $t mc5e.sk.ste 2
+execute as $t run function mc5e:check/skill {mod:"mc5e.dex_mod",skill:"mc5e.sk.ste",dc:15}
+scoreboard players set $band mc5e.total 0
+execute if score $t mc5e.total matches 10..29 run scoreboard players set $band mc5e.total 1
+function mc5e:test/assert_eq {holder:"$band",obj:"mc5e.total",val:1,msg:"expertise Stealth within 10..29"}
+```
+
+Register in `run_all.mcfunction` after the `save` suite:
+
+```mcfunction
+function mc5e:test/suite/skill
+```
+
+- [ ] **Step 2: Run test to verify it fails**
+
+Run:
+
+```
+/reload
+/function mc5e:test/run_all
+```
+
+Expected: FAIL — `mc5e:check/skill` is undefined.
+
+- [ ] **Step 3: Add the 18 skill objectives to init**
+
+Append to `init.mcfunction` before the `tellraw` line:
+
+```mcfunction
+# Skill proficiency flags: 0 = none, 1 = proficient, 2 = expertise
+scoreboard objectives add mc5e.sk.ath dummy "Athletics"
+scoreboard objectives add mc5e.sk.acr dummy "Acrobatics"
+scoreboard objectives add mc5e.sk.sle dummy "Sleight of Hand"
+scoreboard objectives add mc5e.sk.ste dummy "Stealth"
+scoreboard objectives add mc5e.sk.arc dummy "Arcana"
+scoreboard objectives add mc5e.sk.his dummy "History"
+scoreboard objectives add mc5e.sk.inv dummy "Investigation"
+scoreboard objectives add mc5e.sk.nat dummy "Nature"
+scoreboard objectives add mc5e.sk.rel dummy "Religion"
+scoreboard objectives add mc5e.sk.ani dummy "Animal Handling"
+scoreboard objectives add mc5e.sk.ins dummy "Insight"
+scoreboard objectives add mc5e.sk.med dummy "Medicine"
+scoreboard objectives add mc5e.sk.per dummy "Perception"
+scoreboard objectives add mc5e.sk.sur dummy "Survival"
+scoreboard objectives add mc5e.sk.dec dummy "Deception"
+scoreboard objectives add mc5e.sk.itm dummy "Intimidation"
+scoreboard objectives add mc5e.sk.prf dummy "Performance"
+scoreboard objectives add mc5e.sk.psu dummy "Persuasion"
+```
+
+- [ ] **Step 4: Implement the skill check**
+
+`pack/datapacks/mc5e/data/mc5e/function/check/skill.mcfunction`:
+
+```mcfunction
+$function mc5e:dice/d20
+$scoreboard players operation @s mc5e.total = @s mc5e.d20
+$scoreboard players operation @s mc5e.total += @s $(mod)
+$execute if score @s $(skill) matches 1.. run scoreboard players operation @s mc5e.total += @s mc5e.prof
+$execute if score @s $(skill) matches 2 run scoreboard players operation @s mc5e.total += @s mc5e.prof
+$scoreboard players set @s mc5e.dc $(dc)
+$function mc5e:check/resolve
+```
+
+The two conditional lines are deliberate: proficiency adds once at value 1 or 2, and expertise adds a second time only at 2. This is how 5e expertise works — double the proficiency bonus, not double the total.
+
+- [ ] **Step 5: Run test to verify it passes**
+
+Run:
+
+```
+/reload
+/function mc5e:test/run_all
+```
+
+Expected: `[mc5e] PASS 26`.
+
+- [ ] **Step 6: Commit**
+
+```bash
+git add pack/
+git commit -m "feat: skill checks with proficiency and expertise"
+```
+
+---
+
+## Task 7: AC as damage reduction
+
+**Files:**
+- Modify: `pack/datapacks/mc5e/data/mc5e/function/init.mcfunction`
+- Create: `pack/datapacks/mc5e/data/mc5e/function/ac/recalc.mcfunction`
+- Create: `pack/datapacks/mc5e/data/mc5e/function/ac/apply.mcfunction`
+- Create: `pack/datapacks/mc5e/data/mc5e/function/test/suite/ac.mcfunction`
+- Modify: `pack/datapacks/mc5e/data/mc5e/function/test/run_all.mcfunction`
+
+**Interfaces:**
+- Consumes: `mc5e.dex_mod` (Task 2).
+- Produces:
+  - Objective `mc5e.ac` — computed armour class.
+  - Objective `mc5e.armor_b` — the armour bonus contributed by worn gear, set by callers before recalc.
+  - `mc5e:ac/recalc` — computes `mc5e.ac = 10 + dex_mod + armor_b` for `@s` and applies it to the vanilla armour attribute. Call on equipment change or DEX change only, never per tick.
+
+**Design note:** the spec chose AC as damage reduction rather than an attack-roll target, so AC maps onto `minecraft:generic.armor`. Vanilla armour points cap at 30 and each point is ~4% reduction. AC 10 (unarmoured, DEX 0) maps to 0 armour points so an unarmoured character takes full damage; each point of AC above 10 grants one armour point.
+
+- [ ] **Step 1: Write the failing test**
+
+`pack/datapacks/mc5e/data/mc5e/function/test/suite/ac.mcfunction`:
+
+```mcfunction
+# Unarmoured, DEX 10 (+0): AC 10
+scoreboard players set $t mc5e.dex 10
+execute as $t run function mc5e:core/derive_mods
+scoreboard players set $t mc5e.armor_b 0
+execute as $t run function mc5e:ac/recalc
+function mc5e:test/assert_eq {holder:"$t",obj:"mc5e.ac",val:10,msg:"unarmoured DEX 10 -> AC 10"}
+
+# Unarmoured, DEX 16 (+3): AC 13
+scoreboard players set $t mc5e.dex 16
+execute as $t run function mc5e:core/derive_mods
+scoreboard players set $t mc5e.armor_b 0
+execute as $t run function mc5e:ac/recalc
+function mc5e:test/assert_eq {holder:"$t",obj:"mc5e.ac",val:13,msg:"unarmoured DEX 16 -> AC 13"}
+
+# Chain mail (armour bonus 6), DEX 16 (+3): AC 19
+scoreboard players set $t mc5e.armor_b 6
+execute as $t run function mc5e:ac/recalc
+function mc5e:test/assert_eq {holder:"$t",obj:"mc5e.ac",val:19,msg:"armour 6 + DEX 16 -> AC 19"}
+
+# Negative DEX reduces AC: DEX 6 (-2), no armour: AC 8
+scoreboard players set $t mc5e.dex 6
+execute as $t run function mc5e:core/derive_mods
+scoreboard players set $t mc5e.armor_b 0
+execute as $t run function mc5e:ac/recalc
+function mc5e:test/assert_eq {holder:"$t",obj:"mc5e.ac",val:8,msg:"DEX 6 -> AC 8"}
+```
+
+Register in `run_all.mcfunction` after the `skill` suite:
+
+```mcfunction
+function mc5e:test/suite/ac
+```
+
+- [ ] **Step 2: Run test to verify it fails**
+
+Run:
+
+```
+/reload
+/function mc5e:test/run_all
+```
+
+Expected: FAIL — `mc5e:ac/recalc` is undefined.
+
+- [ ] **Step 3: Add objectives to init**
+
+Append to `init.mcfunction` before the `tellraw` line:
+
+```mcfunction
+# Armour class
+scoreboard objectives add mc5e.ac dummy "Armor Class"
+scoreboard objectives add mc5e.armor_b dummy "Armor bonus"
+```
+
+- [ ] **Step 4: Implement AC recalculation**
+
+`attribute ... base set` takes a literal value, not a score, so applying AC needs a macro function fed from NBT storage.
+
+`pack/datapacks/mc5e/data/mc5e/function/ac/apply.mcfunction`:
+
+```mcfunction
+$attribute @s minecraft:generic.armor base set $(points)
+```
+
+`pack/datapacks/mc5e/data/mc5e/function/ac/recalc.mcfunction`:
+
+```mcfunction
+# AC = 10 + DEX mod + armour bonus
+scoreboard players set @s mc5e.ac 10
+scoreboard players operation @s mc5e.ac += @s mc5e.dex_mod
+scoreboard players operation @s mc5e.ac += @s mc5e.armor_b
+
+# Map onto vanilla armour points: AC 10 -> 0 points, each AC above 10 -> 1 point.
+# Clamp at 0 so a low-DEX character is never given negative armour.
+scoreboard players operation @s mc5e.tmp = @s mc5e.ac
+scoreboard players remove @s mc5e.tmp 10
+execute if score @s mc5e.tmp matches ..0 run scoreboard players set @s mc5e.tmp 0
+
+# 1.21.1 uses the generic. prefix; it was dropped in 1.21.2.
+execute store result storage mc5e:ac points int 1 run scoreboard players get @s mc5e.tmp
+function mc5e:ac/apply with storage mc5e:ac
+```
+
+- [ ] **Step 5: Run test to verify it passes**
+
+Run:
+
+```
+/reload
+/function mc5e:test/run_all
+```
+
+Expected: `[mc5e] PASS 30`.
+
+- [ ] **Step 6: Verify the attribute actually applies in-game**
+
+The scoreboard tests confirm the arithmetic; this confirms the attribute binding. As an op, in-game:
+
+```
+/scoreboard players set @s mc5e.dex 16
+/execute as @s run function mc5e:core/derive_mods
+/scoreboard players set @s mc5e.armor_b 6
+/execute as @s run function mc5e:ac/recalc
+/attribute @s minecraft:generic.armor get
+```
+
+Expected: `9` (AC 19 minus the 10 baseline). The armour bar should show 4.5 icons.
+
+- [ ] **Step 7: Commit**
+
+```bash
+git add pack/
+git commit -m "feat: AC computation mapped to vanilla armor attribute"
+```
+
+---
+
+## Task 8: Point-buy character creation
+
+**Files:**
+- Modify: `pack/datapacks/mc5e/data/mc5e/function/init.mcfunction`
+- Create: `pack/datapacks/mc5e/data/mc5e/function/creation/start.mcfunction`
+- Create: `pack/datapacks/mc5e/data/mc5e/function/creation/set_score.mcfunction`
+- Create: `pack/datapacks/mc5e/data/mc5e/function/creation/cost.mcfunction`
+- Create: `pack/datapacks/mc5e/data/mc5e/function/creation/finish.mcfunction`
+- Create: `pack/datapacks/mc5e/data/mc5e/function/test/suite/creation.mcfunction`
+- Modify: `pack/datapacks/mc5e/data/mc5e/function/test/run_all.mcfunction`
+
+**Interfaces:**
+- Consumes: ability objectives (Task 2), `mc5e:core/derive_mods` (Task 2), `mc5e:ac/recalc` (Task 7).
+- Produces:
+  - Objective `mc5e.points` — remaining point-buy budget, starts at 27.
+  - Objective `mc5e.made` — `0` before creation, `1` after.
+  - `mc5e:creation/start` — resets all six scores to 8 and the budget to 27 for `@s`.
+  - `mc5e:creation/cost` — macro. Param: `v` (int, target score 8–15). Writes the *cumulative* point cost of that score into `mc5e.tmp` for `@s`.
+  - `mc5e:creation/set_score` — macro. Params: `abil` (string, an ability objective like `mc5e.str`), `v` (int, 8–15). Validates budget, applies, deducts. Rejects out-of-range values and overspend without changing state.
+  - `mc5e:creation/finish` — derives modifiers, recalcs AC, sets `mc5e.made` to 1.
+
+**5e point-buy cost table** (cumulative cost of buying up from 8):
+
+| Score | 8 | 9 | 10 | 11 | 12 | 13 | 14 | 15 |
+|---|---|---|---|---|---|---|---|---|
+| Cost | 0 | 1 | 2 | 3 | 4 | 5 | 7 | 9 |
+
+Costs 14 and 15 break the linear pattern — that is correct RAW, not a typo.
+
+- [ ] **Step 1: Write the failing test**
+
+`pack/datapacks/mc5e/data/mc5e/function/test/suite/creation.mcfunction`:
+
+```mcfunction
+# Fresh start: all 8s, 27 points.
+execute as $t run function mc5e:creation/start
+function mc5e:test/assert_eq {holder:"$t",obj:"mc5e.points",val:27,msg:"creation starts with 27 points"}
+function mc5e:test/assert_eq {holder:"$t",obj:"mc5e.str",val:8,msg:"creation starts STR at 8"}
+
+# Cost table, including the non-linear top end.
+execute as $t run function mc5e:creation/cost {v:8}
+function mc5e:test/assert_eq {holder:"$t",obj:"mc5e.tmp",val:0,msg:"score 8 costs 0"}
+execute as $t run function mc5e:creation/cost {v:13}
+function mc5e:test/assert_eq {holder:"$t",obj:"mc5e.tmp",val:5,msg:"score 13 costs 5"}
+execute as $t run function mc5e:creation/cost {v:14}
+function mc5e:test/assert_eq {holder:"$t",obj:"mc5e.tmp",val:7,msg:"score 14 costs 7 (non-linear)"}
+execute as $t run function mc5e:creation/cost {v:15}
+function mc5e:test/assert_eq {holder:"$t",obj:"mc5e.tmp",val:9,msg:"score 15 costs 9 (non-linear)"}
+
+# Buying STR 15 costs 9, leaving 18.
+execute as $t run function mc5e:creation/start
+execute as $t run function mc5e:creation/set_score {abil:"mc5e.str",v:15}
+function mc5e:test/assert_eq {holder:"$t",obj:"mc5e.str",val:15,msg:"set STR to 15"}
+function mc5e:test/assert_eq {holder:"$t",obj:"mc5e.points",val:18,msg:"27 - 9 = 18 points left"}
+
+# Re-assigning the same ability refunds the previous spend rather than
+# double-charging: STR 15 -> 13 should leave 27 - 5 = 22.
+execute as $t run function mc5e:creation/set_score {abil:"mc5e.str",v:13}
+function mc5e:test/assert_eq {holder:"$t",obj:"mc5e.str",val:13,msg:"re-assign STR to 13"}
+function mc5e:test/assert_eq {holder:"$t",obj:"mc5e.points",val:22,msg:"re-assign refunds prior spend"}
+
+# Overspend is rejected and leaves state untouched.
+execute as $t run function mc5e:creation/start
+execute as $t run function mc5e:creation/set_score {abil:"mc5e.str",v:15}
+execute as $t run function mc5e:creation/set_score {abil:"mc5e.dex",v:15}
+execute as $t run function mc5e:creation/set_score {abil:"mc5e.con",v:15}
+execute as $t run function mc5e:creation/set_score {abil:"mc5e.int",v:15}
+function mc5e:test/assert_eq {holder:"$t",obj:"mc5e.int",val:8,msg:"4th 15 rejected: only 27 points"}
+function mc5e:test/assert_eq {holder:"$t",obj:"mc5e.points",val:0,msg:"budget exactly spent on three 15s"}
+
+# Out-of-range values are rejected.
+execute as $t run function mc5e:creation/start
+execute as $t run function mc5e:creation/set_score {abil:"mc5e.str",v:16}
+function mc5e:test/assert_eq {holder:"$t",obj:"mc5e.str",val:8,msg:"score 16 rejected (max 15)"}
+execute as $t run function mc5e:creation/set_score {abil:"mc5e.str",v:7}
+function mc5e:test/assert_eq {holder:"$t",obj:"mc5e.str",val:8,msg:"score 7 rejected (min 8)"}
+```
+
+Register in `run_all.mcfunction` after the `ac` suite:
+
+```mcfunction
+function mc5e:test/suite/creation
+```
+
+- [ ] **Step 2: Run test to verify it fails**
+
+Run:
+
+```
+/reload
+/function mc5e:test/run_all
+```
+
+Expected: FAIL — the creation functions are undefined.
+
+- [ ] **Step 3: Add objectives to init**
+
+Append to `init.mcfunction` before the `tellraw` line:
+
+```mcfunction
+# Character creation
+scoreboard objectives add mc5e.points dummy "Point buy budget"
+scoreboard objectives add mc5e.made dummy "Character created"
+```
+
+- [ ] **Step 4: Implement the cost table**
+
+`pack/datapacks/mc5e/data/mc5e/function/creation/cost.mcfunction`:
+
+```mcfunction
+# Cumulative point-buy cost. 14 and 15 are non-linear per RAW.
+# mc5e.tmp is left at -1 for out-of-range input, which callers treat as invalid.
+$scoreboard players set @s mc5e.tmp2 $(v)
+scoreboard players set @s mc5e.tmp -1
+execute if score @s mc5e.tmp2 matches 8 run scoreboard players set @s mc5e.tmp 0
+execute if score @s mc5e.tmp2 matches 9 run scoreboard players set @s mc5e.tmp 1
+execute if score @s mc5e.tmp2 matches 10 run scoreboard players set @s mc5e.tmp 2
+execute if score @s mc5e.tmp2 matches 11 run scoreboard players set @s mc5e.tmp 3
+execute if score @s mc5e.tmp2 matches 12 run scoreboard players set @s mc5e.tmp 4
+execute if score @s mc5e.tmp2 matches 13 run scoreboard players set @s mc5e.tmp 5
+execute if score @s mc5e.tmp2 matches 14 run scoreboard players set @s mc5e.tmp 7
+execute if score @s mc5e.tmp2 matches 15 run scoreboard players set @s mc5e.tmp 9
+```
+
+Add `mc5e.tmp2` to `init.mcfunction`:
+
+```mcfunction
+scoreboard objectives add mc5e.tmp2 dummy "scratch 2"
+```
+
+- [ ] **Step 5: Implement start, set_score, and finish**
+
+`pack/datapacks/mc5e/data/mc5e/function/creation/start.mcfunction`:
+
+```mcfunction
+scoreboard players set @s mc5e.str 8
+scoreboard players set @s mc5e.dex 8
+scoreboard players set @s mc5e.con 8
+scoreboard players set @s mc5e.int 8
+scoreboard players set @s mc5e.wis 8
+scoreboard players set @s mc5e.cha 8
+scoreboard players set @s mc5e.points 27
+scoreboard players set @s mc5e.made 0
+tellraw @s [{"text":"[mc5e] ","color":"gold"},{"text":"Point buy: 27 points, all scores at 8. Range 8-15.","color":"white"}]
+```
+
+`pack/datapacks/mc5e/data/mc5e/function/creation/set_score.mcfunction`.
+
+**Design note:** re-assigning an ability must refund its previous spend rather than double-charge. Rather than recompute the old cost, each ability stores what it already cost in a companion `.sp` objective — one read instead of a nested macro call.
+
+```mcfunction
+# Cost of the requested value. -1 means out of range.
+$function mc5e:creation/cost {v:$(v)}
+scoreboard players operation @s mc5e.newcost = @s mc5e.tmp
+
+execute if score @s mc5e.newcost matches ..-1 run tellraw @s [{"text":"[mc5e] Score must be 8-15.","color":"red"}]
+execute if score @s mc5e.newcost matches ..-1 run return 0
+
+# Available = current budget + whatever this ability already cost.
+$scoreboard players operation @s mc5e.avail = @s mc5e.points
+$scoreboard players operation @s mc5e.avail += @s $(abil).sp
+
+execute if score @s mc5e.newcost > @s mc5e.avail run tellraw @s [{"text":"[mc5e] Not enough points.","color":"red"}]
+execute if score @s mc5e.newcost > @s mc5e.avail run return 0
+
+# Apply: set the score, record its cost, deduct from budget.
+$scoreboard players set @s $(abil) $(v)
+$scoreboard players operation @s $(abil).sp = @s mc5e.newcost
+scoreboard players operation @s mc5e.points = @s mc5e.avail
+scoreboard players operation @s mc5e.points -= @s mc5e.newcost
+```
+
+This requires a per-ability spend objective. Add all six to `init.mcfunction`:
+
+```mcfunction
+scoreboard objectives add mc5e.str.sp dummy "STR spend"
+scoreboard objectives add mc5e.dex.sp dummy "DEX spend"
+scoreboard objectives add mc5e.con.sp dummy "CON spend"
+scoreboard objectives add mc5e.int.sp dummy "INT spend"
+scoreboard objectives add mc5e.wis.sp dummy "WIS spend"
+scoreboard objectives add mc5e.cha.sp dummy "CHA spend"
+scoreboard objectives add mc5e.newcost dummy "New cost"
+scoreboard objectives add mc5e.avail dummy "Available points"
+```
+
+And `start.mcfunction` must zero them:
+
+```mcfunction
+scoreboard players set @s mc5e.str.sp 0
+scoreboard players set @s mc5e.dex.sp 0
+scoreboard players set @s mc5e.con.sp 0
+scoreboard players set @s mc5e.int.sp 0
+scoreboard players set @s mc5e.wis.sp 0
+scoreboard players set @s mc5e.cha.sp 0
+```
+
+`pack/datapacks/mc5e/data/mc5e/function/creation/finish.mcfunction`:
+
+```mcfunction
+function mc5e:core/derive_mods
+scoreboard players set @s mc5e.level 1
+function mc5e:core/derive_prof
+scoreboard players set @s mc5e.armor_b 0
+function mc5e:ac/recalc
+scoreboard players set @s mc5e.made 1
+tellraw @s [{"text":"[mc5e] Character created.","color":"green"}]
+```
+
+- [ ] **Step 6: Run test to verify it passes**
+
+Run:
+
+```
+/reload
+/function mc5e:test/run_all
+```
+
+Expected: `[mc5e] PASS 44`.
+
+- [ ] **Step 7: Walk through creation manually**
+
+As an op, in-game:
+
+```
+/function mc5e:creation/start
+/function mc5e:creation/set_score {abil:"mc5e.str",v:15}
+/function mc5e:creation/set_score {abil:"mc5e.con",v:14}
+/function mc5e:creation/set_score {abil:"mc5e.dex",v:13}
+/scoreboard players get @s mc5e.points
+```
+
+Expected: `27 - 9 - 7 - 5 = 6` points remaining. Then `/function mc5e:creation/finish` and confirm `mc5e.str_mod` is `2`.
+
+- [ ] **Step 8: Commit**
+
+```bash
+git add pack/
+git commit -m "feat: point-buy character creation with 5e cost table"
+```
+
+---
+
+## Task 9: Mod stack assembly and boot verification
+
+Everything to this point runs on bare vanilla. This task introduces the mods.
+
+**Files:**
+- Create: `pack/modlist.json`
+- Create: `pack/fetch_mods.py`
+
+**Interfaces:**
+- Consumes: nothing from earlier tasks.
+- Produces: a populated `pack/mods/` directory and a server that boots clean with the datapack loaded.
+
+**Scope note:** per OQ-2, **no dungeon, structure, or creature mods are installed.** This is the core engine only.
+
+- [ ] **Step 1: Write the mod manifest**
+
+`pack/modlist.json`. Every entry must be NeoForge, 1.21.1. Resolve exact version numbers and download URLs from the Modrinth API at implementation time — versions move, and the spec's figures were captured 2026-08-02.
+
+```json
+{
+  "minecraft": "1.21.1",
+  "loader": "neoforge",
+  "mods": [
+    {"slug": "skills",            "role": "class trees / feature engine"},
+    {"slug": "attributes",        "role": "extra attribute pool"},
+    {"slug": "neo-origins",       "role": "race system"},
+    {"slug": "spell-engine",      "role": "spellcasting framework"},
+    {"slug": "spell-power",       "role": "spell-engine dependency"},
+    {"slug": "runes",             "role": "spell-engine dependency"},
+    {"slug": "accessories",       "role": "attunement slots (NOT curios)"},
+    {"slug": "forgified-fabric-api", "role": "hard dependency of RPG Series"},
+    {"slug": "cloth-config",      "role": "spell-engine dependency"},
+    {"slug": "playeranimator",    "role": "spell-engine dependency"},
+    {"slug": "kubejs",            "role": "scripting glue"},
+    {"slug": "better-combat",     "role": "tactical melee"},
+    {"slug": "combat-roll",       "role": "dodge roll"},
+    {"slug": "critical-strike",   "role": "chance-based crits"},
+    {"slug": "ferrite-core",      "role": "perf: memory"},
+    {"slug": "lithium",           "role": "perf: game logic"},
+    {"slug": "modernfix",         "role": "perf: all-in-one"},
+    {"slug": "servercore",        "role": "perf: server tick"},
+    {"slug": "lmd",               "role": "perf: mob despawn"},
+    {"slug": "clumps",            "role": "perf: XP orb merging (required, not optional)"},
+    {"slug": "packet-fixer",      "role": "perf: packets at 50+ players"},
+    {"slug": "spark",             "role": "profiler"},
+    {"slug": "cristel-lib",       "role": "structure spacing config"}
+  ]
+}
+```
+
+- [ ] **Step 2: Write the fetcher**
+
+`pack/fetch_mods.py`:
+
+```python
+#!/usr/bin/env python3
+"""Download the pinned mod set into pack/mods/ from Modrinth."""
+import json, pathlib, sys, urllib.parse, urllib.request
+
+ROOT = pathlib.Path(__file__).parent
+MODS = ROOT / "mods"
+UA = {"User-Agent": "mc5e-modpack"}
+
+
+def get(url):
+    return json.load(urllib.request.urlopen(urllib.request.Request(url, headers=UA)))
+
+
+def main():
+    cfg = json.loads((ROOT / "modlist.json").read_text())
+    mc, loader = cfg["minecraft"], cfg["loader"]
+    MODS.mkdir(exist_ok=True)
+    failed = []
+
+    for mod in cfg["mods"]:
+        slug = mod["slug"]
+        q = urllib.parse.urlencode({
+            "loaders": json.dumps([loader]),
+            "game_versions": json.dumps([mc]),
+        })
+        versions = get(f"https://api.modrinth.com/v2/project/{slug}/version?{q}")
+        if not versions:
+            failed.append(f"{slug}: no {loader} build for {mc}")
+            continue
+
+        file = versions[0]["files"][0]
+        dest = MODS / file["filename"]
+        if dest.exists():
+            print(f"  have  {file['filename']}")
+            continue
+        print(f"  fetch {file['filename']}")
+        urllib.request.urlretrieve(file["url"], dest)
+
+    if failed:
+        print("\nFAILED:", file=sys.stderr)
+        for f in failed:
+            print(f"  {f}", file=sys.stderr)
+        sys.exit(1)
+    print(f"\nOK — {len(cfg['mods'])} mods in {MODS}")
+
+
+if __name__ == "__main__":
+    main()
+```
+
+- [ ] **Step 3: Run the fetcher and verify every mod resolved**
+
+Run:
+
+```bash
+python3 pack/fetch_mods.py
+```
+
+Expected: `OK — 23 mods in .../pack/mods`. **A non-zero exit means a mod has no NeoForge 1.21.1 build** — do not work around it by relaxing the version. Report which mod failed and stop; that is a real finding about the stack, not a script bug.
+
+- [ ] **Step 4: Boot the server with mods**
+
+Install NeoForge for 1.21.1 into the test server, copy `pack/mods/*.jar` into its `mods/` directory, and start it.
+
+Run:
+
+```bash
+cp pack/mods/*.jar ~/mc5e-test/mods/
+cd ~/mc5e-test && java -Xmx4G -jar server.jar nogui
+```
+
+Expected: the server reaches `Done (Ns)!` with no crash. Missing-dependency errors name the missing mod — add it to `modlist.json` and re-run the fetcher.
+
+- [ ] **Step 5: Verify the datapack still works under the mod stack**
+
+In the server console:
+
+```
+/reload
+/function mc5e:test/run_all
+```
+
+Expected: `[mc5e] PASS 44` — the same count as on vanilla. **A drop here means a mod is interfering with scoreboards or attributes**, which is exactly what this step exists to catch.
+
+- [ ] **Step 6: Capture a performance baseline**
+
+With the server running and one player connected:
+
+```
+/spark tps
+/spark healthreport
+```
+
+Record the output in the commit message. This is the baseline every later performance claim is measured against.
+
+- [ ] **Step 7: Commit**
+
+```bash
+git add pack/modlist.json pack/fetch_mods.py
+git commit -m "feat: mod stack manifest and fetcher, NeoForge 1.21.1"
+```
+
+---
+
+## Task 10: Vertical slice — Dwarf race via Neo Origins
+
+**Files:**
+- Create: `pack/datapacks/mc5e/data/mc5e/function/race/dwarf/apply.mcfunction`
+- Create: `pack/config/originpacks/mc5e/` (Neo Origins content pack — exact layout confirmed at implementation time from the mod's own docs)
+
+**Interfaces:**
+- Consumes: `mc5e:core/derive_mods` (Task 2), `mc5e:ac/recalc` (Task 7).
+- Produces:
+  - Objective `mc5e.race` — `0` unset, `1` dwarf. Later races extend this enum.
+  - `mc5e:race/dwarf/apply` — applies Dwarf racial traits to `@s`.
+
+**5e Dwarf traits to implement:**
+
+| Trait | Implementation |
+|---|---|
+| +2 Constitution | `mc5e.con += 2`, then re-derive modifiers |
+| Darkvision 60ft | Permanent night vision effect, no particles |
+| Dwarven Resilience | Poison resistance |
+| Speed 25ft (slower) | Movement speed attribute reduced ~10% |
+
+- [ ] **Step 1: Read Neo Origins' content pack format**
+
+Before writing anything, confirm the expected directory layout and power JSON schema. Neo Origins loads packs from `config/originpacks/`. Consult the mod's documentation and its 21 built-in origins as worked examples.
+
+Record the confirmed layout as a comment at the top of the origin JSON so the next 8 races don't require re-derivation.
+
+- [ ] **Step 2: Write the failing test**
+
+`pack/datapacks/mc5e/data/mc5e/function/test/suite/race.mcfunction`:
+
+```mcfunction
+# Dwarf grants +2 CON. Starting from CON 12 (+1), expect CON 14 (+2).
+execute as $t run function mc5e:creation/start
+execute as $t run function mc5e:creation/set_score {abil:"mc5e.con",v:12}
+execute as $t run function mc5e:race/dwarf/apply
+function mc5e:test/assert_eq {holder:"$t",obj:"mc5e.con",val:14,msg:"dwarf grants +2 CON"}
+function mc5e:test/assert_eq {holder:"$t",obj:"mc5e.con_mod",val:2,msg:"CON 14 -> mod +2 after racial bonus"}
+function mc5e:test/assert_eq {holder:"$t",obj:"mc5e.race",val:1,msg:"race set to dwarf"}
+```
+
+Register in `run_all.mcfunction`:
+
+```mcfunction
+function mc5e:test/suite/race
+```
+
+- [ ] **Step 3: Run test to verify it fails**
+
+Run:
+
+```
+/reload
+/function mc5e:test/run_all
+```
+
+Expected: FAIL — `mc5e:race/dwarf/apply` is undefined.
+
+- [ ] **Step 4: Add the race objective to init**
+
+Append to `init.mcfunction`:
+
+```mcfunction
+scoreboard objectives add mc5e.race dummy "Race"
+```
+
+- [ ] **Step 5: Implement the Dwarf trait function**
+
+`pack/datapacks/mc5e/data/mc5e/function/race/dwarf/apply.mcfunction`:
+
+```mcfunction
+scoreboard players set @s mc5e.race 1
+
+# +2 Constitution
+scoreboard players add @s mc5e.con 2
+function mc5e:core/derive_mods
+
+# Darkvision 60ft — hidden, ambient, effectively permanent
+effect give @s minecraft:night_vision infinite 0 true
+
+# Dwarven Resilience — advantage vs poison, modelled as resistance
+effect give @s minecraft:poison_resistance infinite 0 true
+
+# Speed 25ft vs the standard 30ft
+attribute @s minecraft:generic.movement_speed base set 0.09
+
+# CON change affects nothing in AC, but keep derived state consistent
+function mc5e:ac/recalc
+```
+
+**Verify at implementation time:** `minecraft:poison_resistance` is not a vanilla effect ID. Vanilla has no poison-immunity effect, so this trait must be implemented either as a Neo Origins power (preferred — it is exactly what the power system is for) or by clearing the poison effect on application. Resolve this before writing the line, and prefer the Origins power.
+
+- [ ] **Step 6: Author the Dwarf origin for Neo Origins**
+
+Create the origin in `pack/config/originpacks/mc5e/` using the layout confirmed in Step 1. It should grant the darkvision, poison resistance, and movement-speed traits as Origins powers, and call `mc5e:race/dwarf/apply` for the ability-score change that the datapack owns.
+
+**Boundary rule:** Origins owns *continuous* traits (vision, resistances, speed). The datapack owns *numeric character state* (ability scores). Do not implement the same trait in both.
+
+- [ ] **Step 7: Run test to verify it passes**
+
+Run:
+
+```
+/reload
+/function mc5e:test/run_all
+```
+
+Expected: `[mc5e] PASS 47`.
+
+- [ ] **Step 8: Verify in-game**
+
+Join the server, select the Dwarf origin, and confirm: night vision is active, movement is visibly slower than a Human origin, and `/scoreboard players get @s mc5e.con_mod` reflects the +2.
+
+Then confirm hot-reload works — edit the origin JSON, run `/reload`, and verify the change applies without a server restart. This is the workflow every remaining race will be authored with, so it is worth proving now.
+
+- [ ] **Step 9: Commit**
+
+```bash
+git add pack/
+git commit -m "feat: Dwarf race via Neo Origins, proving the race pipeline"
+```
+
+---
+
+## Task 11: Vertical slice — Fighter levels 1–5 via Pufferfish's Skills
+
+This is the task that proves the spec's core architectural claim: that a 5e class feature table can be expressed as Puffish JSON calling datapack functions, with no Java.
+
+**Files:**
+- Create: `pack/config/puffish_skills/categories/fighter/` (category, definitions, skills — exact layout confirmed at implementation time)
+- Create: `pack/datapacks/mc5e/data/mc5e/function/class/fighter/l1_style.mcfunction`
+- Create: `pack/datapacks/mc5e/data/mc5e/function/class/fighter/l2_surge.mcfunction`
+- Create: `pack/datapacks/mc5e/data/mc5e/function/class/fighter/l5_extra.mcfunction`
+- Create: `pack/datapacks/mc5e/data/mc5e/function/test/suite/fighter.mcfunction`
+
+**Interfaces:**
+- Consumes: `mc5e.level` (Task 3), `mc5e:core/derive_prof` (Task 3).
+- Produces:
+  - Objective `mc5e.class` — `0` unset, `1` fighter.
+  - Objective `mc5e.surge` — Action Surge uses remaining.
+  - Objective `mc5e.attacks` — number of attacks per Attack action.
+
+**Fighter features, levels 1–5** (5e):
+
+| Level | Feature | Implementation |
+|---|---|---|
+| 1 | Fighting Style | Player picks one; grants a passive |
+| 1 | Second Wind | Self-heal, 1 use, short rest |
+| 2 | Action Surge | 1 extra action, 1 use, short rest |
+| 3 | Martial Archetype | Subclass choice — a Puffish branch point |
+| 4 | ASI or Feat | Puffish branch point |
+| 5 | Extra Attack | `mc5e.attacks` = 2 |
+
+- [ ] **Step 1: Read the Puffish Skills config format**
+
+Before writing anything, confirm the category/definition/skill JSON schema and the exact syntax of the `command` reward type and `required_spent_points` gating. Two sources: the mod's [online editor](https://puffish.net/skillsmod/editor/), and **Skill Tree (RPG Series)** — a shipped 1.2M-download tree built on Puffish that is the closest available reference implementation.
+
+- [ ] **Step 2: Write the failing test**
+
+`pack/datapacks/mc5e/data/mc5e/function/test/suite/fighter.mcfunction`:
+
+```mcfunction
+# Extra Attack at level 5 sets attacks to 2.
+scoreboard players set $t mc5e.attacks 1
+execute as $t run function mc5e:class/fighter/l5_extra
+function mc5e:test/assert_eq {holder:"$t",obj:"mc5e.attacks",val:2,msg:"Extra Attack grants 2 attacks"}
+
+# Action Surge grants one use.
+scoreboard players set $t mc5e.surge 0
+execute as $t run function mc5e:class/fighter/l2_surge
+function mc5e:test/assert_eq {holder:"$t",obj:"mc5e.surge",val:1,msg:"Action Surge grants 1 use"}
+
+# Applying a feature twice must not stack — Puffish can re-fire a reward
+# on relog or respec, so features must be idempotent.
+execute as $t run function mc5e:class/fighter/l5_extra
+function mc5e:test/assert_eq {holder:"$t",obj:"mc5e.attacks",val:2,msg:"Extra Attack is idempotent"}
+execute as $t run function mc5e:class/fighter/l2_surge
+function mc5e:test/assert_eq {holder:"$t",obj:"mc5e.surge",val:1,msg:"Action Surge is idempotent"}
+```
+
+Register in `run_all.mcfunction`:
+
+```mcfunction
+function mc5e:test/suite/fighter
+```
+
+- [ ] **Step 3: Run test to verify it fails**
+
+Run:
+
+```
+/reload
+/function mc5e:test/run_all
+```
+
+Expected: FAIL — the fighter functions are undefined.
+
+- [ ] **Step 4: Add objectives to init**
+
+Append to `init.mcfunction`:
+
+```mcfunction
+scoreboard objectives add mc5e.class dummy "Class"
+scoreboard objectives add mc5e.surge dummy "Action Surge uses"
+scoreboard objectives add mc5e.attacks dummy "Attacks per action"
+```
+
+- [ ] **Step 5: Implement the feature functions**
+
+All feature functions must be **idempotent** — set values, never increment — because Puffish may re-fire a reward on relog or respec.
+
+`pack/datapacks/mc5e/data/mc5e/function/class/fighter/l5_extra.mcfunction`:
+
+```mcfunction
+# Extra Attack: 2 attacks per Attack action. Set, never add — this may re-fire.
+scoreboard players set @s mc5e.attacks 2
+```
+
+`pack/datapacks/mc5e/data/mc5e/function/class/fighter/l2_surge.mcfunction`:
+
+```mcfunction
+# Action Surge: 1 use, restored on a short rest.
+scoreboard players set @s mc5e.surge 1
+```
+
+`pack/datapacks/mc5e/data/mc5e/function/class/fighter/l1_style.mcfunction`:
+
+```mcfunction
+scoreboard players set @s mc5e.class 1
+scoreboard players set @s mc5e.attacks 1
+tellraw @s [{"text":"[mc5e] ","color":"gold"},{"text":"Fighter: choose a Fighting Style in the skill tree.","color":"white"}]
+```
+
+- [ ] **Step 6: Author the Fighter tree in Puffish**
+
+Build the category with the spine-and-branches structure from the spec:
+- **Spine (auto-granted):** level 1 Fighting Style entry, level 2 Action Surge, level 5 Extra Attack — each gated by `required_spent_points` matching its level and firing a `command` reward calling the matching `mc5e:class/fighter/*` function.
+- **Branches (real choice):** Martial Archetype at 3, ASI-or-feat at 4.
+
+- [ ] **Step 7: Run test to verify it passes**
+
+Run:
+
+```
+/reload
+/function mc5e:test/run_all
+```
+
+Expected: `[mc5e] PASS 51`.
+
+- [ ] **Step 8: Verify the full pipeline in-game**
+
+This is the architectural proof. Join the server as a Dwarf, open the Fighter tree, and spend points to level 5. Confirm:
+
+```
+/scoreboard players get @s mc5e.attacks
+/scoreboard players get @s mc5e.surge
+```
+
+Expected: `2` and `1`, set by Puffish firing datapack functions with no Java involved.
+
+Then relog and re-check both values. **If they changed, a feature function is not idempotent** — fix it before committing, because the same bug would affect all 12 classes.
+
+- [ ] **Step 9: Commit**
+
+```bash
+git add pack/
+git commit -m "feat: Fighter levels 1-5 via Puffish, proving the class pipeline"
+```
+
+---
+
+## Definition of Done
+
+- [ ] `/function mc5e:test/run_all` reports `[mc5e] PASS 51` with zero failures, on the full mod stack
+- [ ] The server boots clean on NeoForge 1.21.1 with all 23 mods
+- [ ] A player can create a character with point buy, pick Dwarf, level a Fighter to 5, and see every derived value correct
+- [ ] Feature functions are idempotent across a relog
+- [ ] A `/spark healthreport` baseline is recorded
+
+---
+
+## What this plan deliberately excludes
+
+Each of these is a follow-on plan, not an omission:
+
+| Excluded | Why | Next plan |
+|---|---|---|
+| CV-weighted XP and decay | Independent subsystem, needs its own test surface | Plan 2 — Progression |
+| Skill proficiency gain from deeds | Depends on Plan 2's event hooks | Plan 2 |
+| Short and long rest cycle | Needs OQ-4 and OQ-5 answered | Plan 3 |
+| The other 11 classes | Repeats Task 11's pattern at volume | Plans 4+ |
+| The other 8 races | Repeats Task 10's pattern | Plan 5 |
+| Death and resurrection | **OQ-1 unresolved** | Blocked |
+| Dungeons, structures, creatures | **OQ-2 unresolved** | Blocked |
+| Apotheosis and loot tuning | Depends on OQ-7 | Plan 6 |
+| Spell Engine 5e spell authoring | Large content job, needs the class layer first | Plan 7 |
