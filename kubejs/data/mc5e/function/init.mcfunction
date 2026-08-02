@@ -27,4 +27,8 @@ scoreboard objectives add mc5e.cha_mod dummy "CHA mod"
 scoreboard objectives add mc5e.level dummy "Level"
 scoreboard objectives add mc5e.prof dummy "Proficiency"
 
+# Dice
+scoreboard objectives add mc5e.d20 dummy "d20"
+scoreboard objectives add mc5e.d20b dummy "d20 second die"
+
 tellraw @a {"text":"[mc5e] datapack loaded","color":"gray"}
