@@ -1,0 +1,2 @@
+execute if score $test mc5e.test.fail matches 0 run tellraw @a [{"text":"[mc5e] PASS ","color":"green"},{"score":{"name":"$test","objective":"mc5e.test.pass"},"color":"green"}]
+execute unless score $test mc5e.test.fail matches 0 run tellraw @a [{"text":"[mc5e] FAILED ","color":"red"},{"score":{"name":"$test","objective":"mc5e.test.fail"},"color":"red"},{"text":" of ","color":"white"},{"score":{"name":"$test","objective":"mc5e.test.pass"},"color":"white"}]

@@ -1,2 +1,7 @@
-run/
+# Resolved jars are never committed — packwiz fetches them from mods/*.pw.toml,
+# and those .pw.toml files ARE tracked. Only the binaries are ignored.
 *.jar
+*.mrpack
+
+# Local test server
+/run/
