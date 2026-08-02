@@ -57,4 +57,8 @@ scoreboard objectives add mc5e.sk.itm dummy "Intimidation"
 scoreboard objectives add mc5e.sk.prf dummy "Performance"
 scoreboard objectives add mc5e.sk.psu dummy "Persuasion"
 
+# Armour class
+scoreboard objectives add mc5e.ac dummy "Armor Class"
+scoreboard objectives add mc5e.armor_b dummy "Armor bonus"
+
 tellraw @a {"text":"[mc5e] datapack loaded","color":"gray"}
