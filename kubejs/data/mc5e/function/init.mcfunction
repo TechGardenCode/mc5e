@@ -61,4 +61,17 @@ scoreboard objectives add mc5e.sk.psu dummy "Persuasion"
 scoreboard objectives add mc5e.ac dummy "Armor Class"
 scoreboard objectives add mc5e.armor_b dummy "Armor bonus"
 
+# Character creation
+scoreboard objectives add mc5e.points dummy "Point buy budget"
+scoreboard objectives add mc5e.made dummy "Character created"
+scoreboard objectives add mc5e.tmp2 dummy "scratch 2"
+scoreboard objectives add mc5e.newcost dummy "New cost"
+scoreboard objectives add mc5e.avail dummy "Available points"
+scoreboard objectives add mc5e.str.sp dummy "STR spend"
+scoreboard objectives add mc5e.dex.sp dummy "DEX spend"
+scoreboard objectives add mc5e.con.sp dummy "CON spend"
+scoreboard objectives add mc5e.int.sp dummy "INT spend"
+scoreboard objectives add mc5e.wis.sp dummy "WIS spend"
+scoreboard objectives add mc5e.cha.sp dummy "CHA spend"
+
 tellraw @a {"text":"[mc5e] datapack loaded","color":"gray"}
