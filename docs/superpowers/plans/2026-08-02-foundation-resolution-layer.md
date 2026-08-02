@@ -21,6 +21,14 @@
 - **Ability score modifier formula:** `mod = (score + 10) / 2 - 10`. Integer division truncates toward zero, so the naive `(score - 10) / 2` is wrong for scores below 10. This form is correct across the full 1–30 range.
 - **Proficiency bonus formula:** `prof = 2 + (level - 1) / 4`.
 
+- **Macro-function `$` prefix is per-line, and a wrong one is fatal at load time.**
+  A line gets the leading `$` **only if it contains a `$(...)` substitution**. A
+  `$`-prefixed line with no substitution throws
+  `IllegalArgumentException: Macro without variables`, which fails the whole
+  function at **load** — so its assertions silently vanish and the suite reports a
+  misleadingly clean total. Lines without a substitution are ordinary commands and
+  must have no prefix.
+
 - **Test suites operate on a marker entity, never a fake player.** `execute as $t` is
   invalid Minecraft syntax — `$` is not legal in the entity-selector grammar, so
   `execute as` cannot bind `@s` to a fake scoreboard player. Every function under
@@ -806,7 +814,7 @@ execute if score @s mc5e.total >= @s mc5e.dc run scoreboard players set @s mc5e.
 # d20 + ability modifier, plus proficiency if proficient in this save.
 # The proficiency flag arrives as a macro int, so it is staged through a
 # scratch score rather than a predicate — no predicate file needed.
-$function mc5e:dice/d20
+function mc5e:dice/d20
 scoreboard players operation @s mc5e.total = @s mc5e.d20
 $scoreboard players operation @s mc5e.total += @s $(mod)
 $scoreboard players set @s mc5e.tmp $(prof)
@@ -961,13 +969,13 @@ scoreboard objectives add mc5e.sk.psu dummy "Persuasion"
 `kubejs/data/mc5e/function/check/skill.mcfunction`:
 
 ```mcfunction
-$function mc5e:dice/d20
-$scoreboard players operation @s mc5e.total = @s mc5e.d20
+function mc5e:dice/d20
+scoreboard players operation @s mc5e.total = @s mc5e.d20
 $scoreboard players operation @s mc5e.total += @s $(mod)
 $execute if score @s $(skill) matches 1.. run scoreboard players operation @s mc5e.total += @s mc5e.prof
 $execute if score @s $(skill) matches 2 run scoreboard players operation @s mc5e.total += @s mc5e.prof
 $scoreboard players set @s mc5e.dc $(dc)
-$function mc5e:check/resolve
+function mc5e:check/resolve
 ```
 
 The two conditional lines are deliberate: proficiency adds once at value 1 or 2, and expertise adds a second time only at 2. This is how 5e expertise works — double the proficiency bonus, not double the total.
@@ -1291,7 +1299,7 @@ execute if score @s mc5e.newcost matches ..-1 run tellraw @s [{"text":"[mc5e] Sc
 execute if score @s mc5e.newcost matches ..-1 run return 0
 
 # Available = current budget + whatever this ability already cost.
-$scoreboard players operation @s mc5e.avail = @s mc5e.points
+scoreboard players operation @s mc5e.avail = @s mc5e.points
 $scoreboard players operation @s mc5e.avail += @s $(abil).sp
 
 execute if score @s mc5e.newcost > @s mc5e.avail run tellraw @s [{"text":"[mc5e] Not enough points.","color":"red"}]
