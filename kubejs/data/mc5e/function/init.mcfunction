@@ -23,4 +23,8 @@ scoreboard objectives add mc5e.int_mod dummy "INT mod"
 scoreboard objectives add mc5e.wis_mod dummy "WIS mod"
 scoreboard objectives add mc5e.cha_mod dummy "CHA mod"
 
+# Character level and proficiency
+scoreboard objectives add mc5e.level dummy "Level"
+scoreboard objectives add mc5e.prof dummy "Proficiency"
+
 tellraw @a {"text":"[mc5e] datapack loaded","color":"gray"}
