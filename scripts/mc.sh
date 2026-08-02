@@ -5,9 +5,14 @@
 #   scripts/mc.sh start          start the server in the background, wait for RCON
 #   scripts/mc.sh stop           stop the server cleanly (via RCON "stop")
 #   scripts/mc.sh cmd "<command>"  send one command via RCON, print the response
-#   scripts/mc.sh test           run `reload` then `function mc5e:test/run_all`
+#   scripts/mc.sh test           reload, run mc5e:test/run_all, print
+#                                 "mc5e: N passed, M failed" and exit 0 iff M == 0
 #
 # Commands sent via `cmd`/`test` do NOT take a leading slash (RCON convention).
+#
+# `test`'s exit code is the authoritative pass/fail signal (read from the
+# mc5e.test.pass/mc5e.test.fail scoreboards) — not the in-game chat output,
+# which goes nowhere on a headless server with no players connected.
 
 set -euo pipefail
 
@@ -135,6 +140,24 @@ cmd_test() {
     rcon_cmd "reload"
     echo "--- function mc5e:test/run_all ---"
     rcon_cmd "function mc5e:test/run_all"
+
+    # The scoreboards, not the tellraw chat output, are the authoritative
+    # result: tellraw @a goes nowhere when no player is connected, but the
+    # scores are always real. Parse the first integer out of each response
+    # line (format: "$test has <n> [<display name>]").
+    local pass_out fail_out passed failed
+    pass_out="$(rcon_cmd "scoreboard players get \$test mc5e.test.pass")"
+    fail_out="$(rcon_cmd "scoreboard players get \$test mc5e.test.fail")"
+    passed="$(grep -oE '[0-9]+' <<<"$pass_out" | head -n1)"
+    failed="$(grep -oE '[0-9]+' <<<"$fail_out" | head -n1)"
+
+    if [[ -z "$passed" || -z "$failed" ]]; then
+        echo "mc5e: could not parse test results — pass=\"$pass_out\" fail=\"$fail_out\"" >&2
+        exit 1
+    fi
+
+    echo "mc5e: $passed passed, $failed failed"
+    [[ "$failed" -eq 0 ]]
 }
 
 case "${1:-}" in

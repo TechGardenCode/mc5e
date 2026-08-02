@@ -32,7 +32,7 @@ runs tests installs it locally:
 ```
 scripts/mc.sh start              # boot the server, block until RCON is up
 scripts/mc.sh cmd "<command>"    # run one command via RCON, print the response
-scripts/mc.sh test                # convenience: reload, then function mc5e:test/run_all
+scripts/mc.sh test                # reload, run the mc5e suite, report pass/fail
 scripts/mc.sh stop                # stop the server cleanly
 ```
 
@@ -43,6 +43,29 @@ RCON convention (`scripts/mc.sh cmd "function mc5e:ping"`, not
 `scripts/mc.sh start` waits for the server to boot and RCON to accept
 connections, up to `START_TIMEOUT` seconds (default 300). If it doesn't come
 up in time it exits non-zero and prints the tail of the server log.
+
+### `scripts/mc.sh test` is the interface every task verifies against
+
+It runs `reload`, then `function mc5e:test/run_all`, then reads back
+`$test mc5e.test.pass` / `$test mc5e.test.fail` over RCON and prints:
+
+```
+mc5e: <N> passed, <M> failed
+```
+
+**The exit code is authoritative, not the printed text or in-game chat:**
+exit 0 when `M == 0`, non-zero when `M > 0`. Scripts and agents should check
+`$?`, e.g.:
+
+```
+scripts/mc.sh test && echo "suite green" || echo "suite red"
+```
+
+This exists because `test/end.mcfunction`'s `tellraw @a` (kept as-is for real
+players) delivers to zero recipients on a headless server with no client
+connected — there's no chat output to read on this path. The scoreboards are
+the real, always-populated result; the exit code surfaces them as something
+checkable without parsing chat text or game logs.
 
 RCON itself is implemented in `scripts/rcon.py`, a small stdlib-only Python 3
 client for the Source RCON protocol used by `rcon.password`/`rcon.port`. It's
