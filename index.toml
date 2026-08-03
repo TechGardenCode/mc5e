@@ -2,7 +2,7 @@ hash-format = "sha256"
 
 [[files]]
 file = "CLAUDE.md"
-hash = "21c873d1a357e48e9b39ab0fa7b6dbe2fd077fe76f5ea310deaa1bc2afe5874b"
+hash = "cb5ec077507f9690d684f6ca888650875db780463cf6f90bb5c40d8aba5456d7"
 
 [[files]]
 file = "config/originpacks/mc5e/data/mc5e/origins/origin_layers/origin.json"

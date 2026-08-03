@@ -22,7 +22,7 @@ Usage:
 Defaults to every category listed in config/puffish_skills/config.json's
 "categories" array if none given (that is the same list Puffish itself
 loads — see config.json's own `categories` field), so adding class #2
-without also registering it there gets caught here too, not just at
+without also registering it there gets skipped, not caught — an unregistered category directory is invisible to both this check and Puffish, not just at
 runtime. Previously hardcoded to fighter alone, which meant this check
 would have silently stopped covering classes 2-12 (final review, Harness
 finding).

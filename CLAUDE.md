@@ -57,6 +57,7 @@ scripts/mc.sh stop
 6. **Attribute IDs keep the `generic.` prefix** on 1.21.1 — `minecraft:generic.armor`. Dropped in 1.21.2, so most current examples are wrong here.
 7. **Mod `side` values come from Modrinth metadata and are sometimes wrong.** A server-only marking on something client mods depend on breaks every client install and is invisible to a headless server.
 8. **Run `packwiz refresh` after adding files** or CI fails on a stale `index.toml`.
+9. **`execute store result score … run <cmd that can fail>` silently stores 0** rather than skipping the write. Combined with traps 1 and 2, note the pattern: Minecraft's command layer fails quietly in several places, and every one of them looks like success. Assume silence is failure until proven otherwise.
 
 ## Where to read more
 

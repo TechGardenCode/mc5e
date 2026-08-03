@@ -93,7 +93,7 @@ Selected over Origins (NeoForge) — the research's original recommendation — 
 | 5e trait | Implementation |
 |---|---|
 | Darkvision | Night vision power |
-| Dwarven Resilience | Poison resistance |
+| Dwarven Resilience | Poison immunity — **stronger than RAW, see §11** |
 | Elf Trance | Long rest completes faster |
 | Halfling Lucky | Reroll a natural 1 — calls into Layer 2's d20 |
 | Race speed | Movement attribute |
