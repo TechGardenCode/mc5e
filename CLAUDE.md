@@ -1,0 +1,69 @@
+# CLAUDE.md — mc5e
+
+A Minecraft modpack implementing D&D 5th Edition as faithfully as the engine allows. Medieval high fantasy, no technology.
+
+## Working agreements — these are not optional
+
+**1. Always use a git worktree for implementation work.** Invoke `superpowers:using-git-worktrees` before touching code. Never implement on `main`. Design, research, and planning can happen in the main checkout; anything that writes code gets an isolated workspace.
+
+**2. Always use the superpowers skills.** `brainstorming` before any creative work, `writing-plans` before implementation, `subagent-driven-development` or `executing-plans` to execute, `systematic-debugging` for bugs. If a skill plausibly applies, use it — don't reason your way past it.
+
+**3. Ask questions one at a time.** One question per message, wait for the answer. Several architectural decisions in this project came directly out of that back-and-forth — dropping spell slots in favour of Spell Engine's native cost system, the challenge-value XP decay model, catching a silently truncated mod list. A session that batches questions or assumes answers loses that, and the assumptions are usually wrong in ways that only surface much later.
+
+## Hard constraints — never violate
+
+- **Minecraft 1.21.1, pinned.** Not 1.21.2+, not 26.x. The current Minecraft release is 26.2 and has essentially none of the RPG mod ecosystem; 1.21.1 is where it lives.
+- **NeoForge.** Reject Fabric-only mods — several important ones ship 1.21.1 for Fabric only.
+- **Medieval high fantasy only.** No electricity, RF/FE energy, oil, chemistry-as-industry, firearms, computers, space. Mechanical and clockwork are fine.
+- **Nothing recomputes per tick.** Derived values compute on change. A resolve-time check costs at most one `/random`, two scoreboard reads, one comparison.
+- **Scoreboard objective names ≤ 16 characters.**
+- **5e logic lives in datapacks/KubeJS, never mod-specific config**, wherever there's a choice. That's what survives the eventual 26.x migration.
+- **Diverge from 5e deliberately, never silently.** Every departure gets a row in the spec's §11 divergence register with its rationale.
+
+## Layout
+
+The repo root **is** the Minecraft instance root (packwiz convention).
+
+```
+pack.toml · index.toml · mods/*.pw.toml    packwiz — jars are NEVER committed
+kubejs/data/mc5e/                          our 5e datapack (KubeJS data/ always loads)
+config/puffish_skills/categories/          class trees
+config/originpacks/mc5e/                   race definitions (Neo Origins)
+scripts/mc.sh                              test server control
+run/                                       gitignored local server
+docs/                                      spec, plans, open questions, handoff
+```
+
+## Testing
+
+```
+scripts/mc.sh start           # boot headless server, wait for RCON
+scripts/mc.sh test            # reload + suite; prints "mc5e: N passed, M failed"; exits non-zero on failure
+scripts/mc.sh cmd "<cmd>"     # one command, NO leading slash
+scripts/mc.sh stop
+```
+
+`kubejs/` is symlinked into the server, so edits apply on `/reload`.
+
+**The suite verifies functions, not seams.** It calls datapack functions directly, so it cannot exercise mod event dispatch, client-side jar delivery, loot grants, or attribute application. Four of this project's real bugs were found only by a human playing the game, every one against a green suite. **Plan a human verification step for anything touching a mod boundary — ask, don't assume.** Never claim in-game verification you couldn't perform.
+
+## Traps that have already cost time
+
+1. **`execute as <offline player>`** matches nothing, runs zero times, returns **empty output with no error** — identical to a missing function. Run `scripts/mc.sh cmd "list"` first.
+2. **`assert_eq` silently no-ops on an unknown objective.** Declare objectives before the red step, or it reports a false green. **The cumulative assertion total is the integrity check** — a low total at 0 failures means assertions vanished.
+3. **Macro `$` prefix is per-line and fatal.** `$` only on lines containing `$(...)`. A prefixed line without one throws `Macro without variables` at *load* time, so the function never loads and its assertions disappear silently.
+4. **`execute as $t` is invalid** — `$` isn't legal in the entity-selector grammar. Tests use a marker entity: `function mc5e:test/subject`, address `@e[tag=mc5e_test_t]`, close with `subject_end`.
+5. **Scoreboard `/=` is `Mth.floorDiv`, not truncation.**
+6. **Attribute IDs keep the `generic.` prefix** on 1.21.1 — `minecraft:generic.armor`. Dropped in 1.21.2, so most current examples are wrong here.
+7. **Mod `side` values come from Modrinth metadata and are sometimes wrong.** A server-only marking on something client mods depend on breaks every client install and is invisible to a headless server.
+8. **Run `packwiz refresh` after adding files** or CI fails on a stale `index.toml`.
+
+## Where to read more
+
+| Doc | For |
+|---|---|
+| `docs/superpowers/specs/2026-08-02-mc5e-foundation-design.md` | The design. §11 is the divergence register. |
+| `docs/open-questions.md` | Nine open questions, each self-contained |
+| `docs/NEXT-SESSION.md` | Handoff: what's proven, what's next |
+| `docs/testing.md` | Test harness detail |
+| `docs/research/2026-08-02-mod-landscape.md` | Mod landscape. Long, partly superseded — header says where. |
