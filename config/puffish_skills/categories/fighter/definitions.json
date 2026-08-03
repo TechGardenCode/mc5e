@@ -1,0 +1,110 @@
+{
+	"l1_style": {
+		"title": "Fighting Style",
+		"description": "Choose a Fighting Style. Grants the Fighter class and the base Attack action.",
+		"icon": { "type": "item", "data": { "item": "minecraft:iron_sword" } },
+		"cost": 1,
+		"required_spent_points": 0,
+		"rewards": [
+			{
+				"type": "puffish_skills:command",
+				"data": { "unlock_command": "function mc5e:class/fighter/l1_style" }
+			}
+		]
+	},
+	"l2_surge": {
+		"title": "Action Surge",
+		"description": "Take one additional action on your turn. Usable once, restored on a short rest.",
+		"icon": { "type": "item", "data": { "item": "minecraft:sugar" } },
+		"cost": 1,
+		"required_spent_points": 1,
+		"rewards": [
+			{
+				"type": "puffish_skills:command",
+				"data": { "unlock_command": "function mc5e:class/fighter/l2_surge" }
+			}
+		]
+	},
+	"l3_champion": {
+		"title": "Martial Archetype: Champion",
+		"description": "Improved Critical, and a weapon bearing a real Rogues & Warriors combat ability drawn from the installed RPG Series content — proof that tree rewards can harvest that content, not just call our own functions.",
+		"icon": { "type": "item", "data": { "item": "minecraft:diamond_sword" } },
+		"cost": 1,
+		"required_spent_points": 2,
+		"rewards": [
+			{
+				"type": "puffish_skills:command",
+				"data": { "command": "tellraw @s [{\"text\":\"[mc5e] \",\"color\":\"gold\"},{\"text\":\"Martial Archetype: Champion.\",\"color\":\"white\"}]" }
+			},
+			{
+				"type": "puffish_skills:command",
+				"data": { "command": "loot give @s loot mc5e:class/fighter/champion_strike" }
+			}
+		]
+	},
+	"l3_battlemaster": {
+		"title": "Martial Archetype: Battle Master",
+		"description": "Learn maneuvers fueled by superiority dice to control the battlefield.",
+		"icon": { "type": "item", "data": { "item": "minecraft:book" } },
+		"cost": 1,
+		"required_spent_points": 2,
+		"rewards": [
+			{
+				"type": "puffish_skills:command",
+				"data": { "command": "tellraw @s [{\"text\":\"[mc5e] \",\"color\":\"gold\"},{\"text\":\"Martial Archetype: Battle Master.\",\"color\":\"white\"}]" }
+			}
+		]
+	},
+	"l3_eldritch_knight": {
+		"title": "Martial Archetype: Eldritch Knight",
+		"description": "Supplement your combat prowess with a careful study of magic.",
+		"icon": { "type": "item", "data": { "item": "minecraft:blaze_rod" } },
+		"cost": 1,
+		"required_spent_points": 2,
+		"rewards": [
+			{
+				"type": "puffish_skills:command",
+				"data": { "command": "tellraw @s [{\"text\":\"[mc5e] \",\"color\":\"gold\"},{\"text\":\"Martial Archetype: Eldritch Knight.\",\"color\":\"white\"}]" }
+			}
+		]
+	},
+	"l4_asi": {
+		"title": "Ability Score Improvement",
+		"description": "Increase one ability score by 2, or two ability scores by 1 each.",
+		"icon": { "type": "item", "data": { "item": "minecraft:experience_bottle" } },
+		"cost": 1,
+		"required_spent_points": 3,
+		"rewards": [
+			{
+				"type": "puffish_skills:command",
+				"data": { "command": "tellraw @s [{\"text\":\"[mc5e] \",\"color\":\"gold\"},{\"text\":\"Ability Score Improvement chosen.\",\"color\":\"white\"}]" }
+			}
+		]
+	},
+	"l4_feat": {
+		"title": "Feat",
+		"description": "Take a feat instead of an Ability Score Improvement.",
+		"icon": { "type": "item", "data": { "item": "minecraft:nether_star" } },
+		"cost": 1,
+		"required_spent_points": 3,
+		"rewards": [
+			{
+				"type": "puffish_skills:command",
+				"data": { "command": "tellraw @s [{\"text\":\"[mc5e] \",\"color\":\"gold\"},{\"text\":\"Feat chosen.\",\"color\":\"white\"}]" }
+			}
+		]
+	},
+	"l5_extra": {
+		"title": "Extra Attack",
+		"description": "You can attack twice, instead of once, whenever you take the Attack action.",
+		"icon": { "type": "item", "data": { "item": "minecraft:netherite_sword" } },
+		"cost": 1,
+		"required_spent_points": 4,
+		"rewards": [
+			{
+				"type": "puffish_skills:command",
+				"data": { "unlock_command": "function mc5e:class/fighter/l5_extra" }
+			}
+		]
+	}
+}

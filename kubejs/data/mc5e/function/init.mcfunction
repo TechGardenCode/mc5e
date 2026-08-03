@@ -77,4 +77,9 @@ scoreboard objectives add mc5e.cha.sp dummy "CHA spend"
 # Race: 0 unset, 1 dwarf. Later races extend this enum.
 scoreboard objectives add mc5e.race dummy "Race"
 
+# Class: 0 unset, 1 fighter. Later classes extend this enum.
+scoreboard objectives add mc5e.class dummy "Class"
+scoreboard objectives add mc5e.surge dummy "Action Surge uses"
+scoreboard objectives add mc5e.attacks dummy "Attacks per action"
+
 tellraw @a {"text":"[mc5e] datapack loaded","color":"gray"}
