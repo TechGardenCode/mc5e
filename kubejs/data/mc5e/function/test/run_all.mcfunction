@@ -6,4 +6,5 @@ function mc5e:test/suite/save
 function mc5e:test/suite/skill
 function mc5e:test/suite/ac
 function mc5e:test/suite/creation
+function mc5e:test/suite/race
 function mc5e:test/end
