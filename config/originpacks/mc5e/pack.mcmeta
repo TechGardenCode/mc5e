@@ -1,0 +1,7 @@
+{
+  "pack": {
+    "pack_format": 48,
+    "description": "mc5e — D&D 5e race/class content for the Neo Origins mod (1.21.1 data pack_format 48; dropped to a bare int post-1.21.1)."
+  },
+  "_see_also": "Full Neo Origins content-pack schema notes (pack discovery, origin/power file formats, the GAINED/LOST revocation contract, the origin-layer fold-in trick) moved to docs/neo-origins-schema.md per the final review's Reusability finding — read that before authoring race #2."
+}

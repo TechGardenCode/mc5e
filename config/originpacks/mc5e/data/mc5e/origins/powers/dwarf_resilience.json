@@ -1,0 +1,4 @@
+{
+  "type": "neoorigins:effect_immunity",
+  "effects": ["minecraft:poison"]
+}

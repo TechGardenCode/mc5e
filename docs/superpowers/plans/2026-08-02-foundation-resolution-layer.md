@@ -21,6 +21,35 @@
 - **Ability score modifier formula:** `mod = (score + 10) / 2 - 10`. Integer division truncates toward zero, so the naive `(score - 10) / 2` is wrong for scores below 10. This form is correct across the full 1–30 range.
 - **Proficiency bonus formula:** `prof = 2 + (level - 1) / 4`.
 
+- **Macro-function `$` prefix is per-line, and a wrong one is fatal at load time.**
+  A line gets the leading `$` **only if it contains a `$(...)` substitution**. A
+  `$`-prefixed line with no substitution throws
+  `IllegalArgumentException: Macro without variables`, which fails the whole
+  function at **load** — so its assertions silently vanish and the suite reports a
+  misleadingly clean total. Lines without a substitution are ordinary commands and
+  must have no prefix.
+
+- **Test suites operate on a marker entity, never a fake player.** `execute as $t` is
+  invalid Minecraft syntax — `$` is not legal in the entity-selector grammar, so
+  `execute as` cannot bind `@s` to a fake scoreboard player. Every function under
+  `core/`, `dice/`, `check/`, `ac/`, `creation/`, `race/` and `class/` operates on
+  `@s`, so its tests need a real entity. **Every test suite must open with
+  `function mc5e:test/subject` and close with `function mc5e:test/subject_end`**,
+  and address the subject as `@e[tag=mc5e_test_t]` (or
+  `@e[tag=mc5e_test_t,limit=1]` as an `assert_eq` holder). Worked example:
+  `kubejs/data/mc5e/function/test/suite/mods.mcfunction`, committed in Task 2.
+  Holders used only with `scoreboard players set` and `assert_eq` — `$band`,
+  `$range` — are fine as fake players and need no entity.
+
+- **The expected pass count is the integrity check, not a nicety.** `assert_eq`
+  **silently no-ops when its objective does not exist** — neither pass nor fail
+  increments, so a suite asserting against a misspelled or not-yet-declared
+  objective reports a clean `N passed, 0 failed, exit 0`. A red step can
+  therefore show a **false green**. Two consequences, both mandatory: declare
+  objectives in `init.mcfunction` **before** running the red step, and treat any
+  deviation from a task's stated cumulative total (6, 12, 18, 23, 26, 30, 44, 47,
+  51) as a failure even when 0 failed — a low total means assertions vanished.
+
 ## Blocked work — not in this plan
 
 Two open questions gate later work and are deliberately excluded (see `docs/open-questions.md`):
@@ -273,7 +302,7 @@ Expected: a red `[FAIL] deliberate failure — got 5` line. Then clean up:
 - [ ] **Step 8: Commit**
 
 ```bash
-git add pack/ .gitignore
+git add kubejs/ .gitignore
 git commit -m "feat: datapack skeleton and mcfunction test harness"
 ```
 
@@ -301,20 +330,20 @@ git commit -m "feat: datapack skeleton and mcfunction test harness"
 ```mcfunction
 # Boundary cases across the full range. The naive (score-10)/2 formula
 # breaks below 10 because integer division truncates toward zero.
-scoreboard players set $t mc5e.str 10
-scoreboard players set $t mc5e.dex 9
-scoreboard players set $t mc5e.con 8
-scoreboard players set $t mc5e.int 7
-scoreboard players set $t mc5e.wis 20
-scoreboard players set $t mc5e.cha 3
-execute as $t run function mc5e:core/derive_mods
+scoreboard players set @e[tag=mc5e_test_t] mc5e.str 10
+scoreboard players set @e[tag=mc5e_test_t] mc5e.dex 9
+scoreboard players set @e[tag=mc5e_test_t] mc5e.con 8
+scoreboard players set @e[tag=mc5e_test_t] mc5e.int 7
+scoreboard players set @e[tag=mc5e_test_t] mc5e.wis 20
+scoreboard players set @e[tag=mc5e_test_t] mc5e.cha 3
+execute as @e[tag=mc5e_test_t] run function mc5e:core/derive_mods
 
-function mc5e:test/assert_eq {holder:"$t",obj:"mc5e.str_mod",val:0,msg:"score 10 -> mod 0"}
-function mc5e:test/assert_eq {holder:"$t",obj:"mc5e.dex_mod",val:-1,msg:"score 9 -> mod -1"}
-function mc5e:test/assert_eq {holder:"$t",obj:"mc5e.con_mod",val:-1,msg:"score 8 -> mod -1"}
-function mc5e:test/assert_eq {holder:"$t",obj:"mc5e.int_mod",val:-2,msg:"score 7 -> mod -2"}
-function mc5e:test/assert_eq {holder:"$t",obj:"mc5e.wis_mod",val:5,msg:"score 20 -> mod +5"}
-function mc5e:test/assert_eq {holder:"$t",obj:"mc5e.cha_mod",val:-4,msg:"score 3 -> mod -4"}
+function mc5e:test/assert_eq {holder:"@e[tag=mc5e_test_t,limit=1]",obj:"mc5e.str_mod",val:0,msg:"score 10 -> mod 0"}
+function mc5e:test/assert_eq {holder:"@e[tag=mc5e_test_t,limit=1]",obj:"mc5e.dex_mod",val:-1,msg:"score 9 -> mod -1"}
+function mc5e:test/assert_eq {holder:"@e[tag=mc5e_test_t,limit=1]",obj:"mc5e.con_mod",val:-1,msg:"score 8 -> mod -1"}
+function mc5e:test/assert_eq {holder:"@e[tag=mc5e_test_t,limit=1]",obj:"mc5e.int_mod",val:-2,msg:"score 7 -> mod -2"}
+function mc5e:test/assert_eq {holder:"@e[tag=mc5e_test_t,limit=1]",obj:"mc5e.wis_mod",val:5,msg:"score 20 -> mod +5"}
+function mc5e:test/assert_eq {holder:"@e[tag=mc5e_test_t,limit=1]",obj:"mc5e.cha_mod",val:-4,msg:"score 3 -> mod -4"}
 ```
 
 Register it in `run_all.mcfunction`:
@@ -412,7 +441,7 @@ Expected: `[mc5e] PASS 6`.
 - [ ] **Step 6: Commit**
 
 ```bash
-git add pack/
+git add kubejs/ config/
 git commit -m "feat: ability scores and modifier derivation"
 ```
 
@@ -439,29 +468,29 @@ git commit -m "feat: ability scores and modifier derivation"
 
 ```mcfunction
 # 5e proficiency tiers: 1-4 = +2, 5-8 = +3, 9-12 = +4, 13-16 = +5, 17-20 = +6
-scoreboard players set $t mc5e.level 1
-execute as $t run function mc5e:core/derive_prof
-function mc5e:test/assert_eq {holder:"$t",obj:"mc5e.prof",val:2,msg:"level 1 -> prof +2"}
+scoreboard players set @e[tag=mc5e_test_t] mc5e.level 1
+execute as @e[tag=mc5e_test_t] run function mc5e:core/derive_prof
+function mc5e:test/assert_eq {holder:"@e[tag=mc5e_test_t,limit=1]",obj:"mc5e.prof",val:2,msg:"level 1 -> prof +2"}
 
-scoreboard players set $t mc5e.level 4
-execute as $t run function mc5e:core/derive_prof
-function mc5e:test/assert_eq {holder:"$t",obj:"mc5e.prof",val:2,msg:"level 4 -> prof +2"}
+scoreboard players set @e[tag=mc5e_test_t] mc5e.level 4
+execute as @e[tag=mc5e_test_t] run function mc5e:core/derive_prof
+function mc5e:test/assert_eq {holder:"@e[tag=mc5e_test_t,limit=1]",obj:"mc5e.prof",val:2,msg:"level 4 -> prof +2"}
 
-scoreboard players set $t mc5e.level 5
-execute as $t run function mc5e:core/derive_prof
-function mc5e:test/assert_eq {holder:"$t",obj:"mc5e.prof",val:3,msg:"level 5 -> prof +3"}
+scoreboard players set @e[tag=mc5e_test_t] mc5e.level 5
+execute as @e[tag=mc5e_test_t] run function mc5e:core/derive_prof
+function mc5e:test/assert_eq {holder:"@e[tag=mc5e_test_t,limit=1]",obj:"mc5e.prof",val:3,msg:"level 5 -> prof +3"}
 
-scoreboard players set $t mc5e.level 9
-execute as $t run function mc5e:core/derive_prof
-function mc5e:test/assert_eq {holder:"$t",obj:"mc5e.prof",val:4,msg:"level 9 -> prof +4"}
+scoreboard players set @e[tag=mc5e_test_t] mc5e.level 9
+execute as @e[tag=mc5e_test_t] run function mc5e:core/derive_prof
+function mc5e:test/assert_eq {holder:"@e[tag=mc5e_test_t,limit=1]",obj:"mc5e.prof",val:4,msg:"level 9 -> prof +4"}
 
-scoreboard players set $t mc5e.level 13
-execute as $t run function mc5e:core/derive_prof
-function mc5e:test/assert_eq {holder:"$t",obj:"mc5e.prof",val:5,msg:"level 13 -> prof +5"}
+scoreboard players set @e[tag=mc5e_test_t] mc5e.level 13
+execute as @e[tag=mc5e_test_t] run function mc5e:core/derive_prof
+function mc5e:test/assert_eq {holder:"@e[tag=mc5e_test_t,limit=1]",obj:"mc5e.prof",val:5,msg:"level 13 -> prof +5"}
 
-scoreboard players set $t mc5e.level 20
-execute as $t run function mc5e:core/derive_prof
-function mc5e:test/assert_eq {holder:"$t",obj:"mc5e.prof",val:6,msg:"level 20 -> prof +6"}
+scoreboard players set @e[tag=mc5e_test_t] mc5e.level 20
+execute as @e[tag=mc5e_test_t] run function mc5e:core/derive_prof
+function mc5e:test/assert_eq {holder:"@e[tag=mc5e_test_t,limit=1]",obj:"mc5e.prof",val:6,msg:"level 20 -> prof +6"}
 ```
 
 Register in `run_all.mcfunction`:
@@ -520,7 +549,7 @@ Expected: `[mc5e] PASS 12`.
 - [ ] **Step 6: Commit**
 
 ```bash
-git add pack/
+git add kubejs/ config/
 git commit -m "feat: proficiency bonus derivation"
 ```
 
@@ -554,38 +583,38 @@ git commit -m "feat: proficiency bonus derivation"
 ```mcfunction
 # A real roll must land in 1..20. We cannot assert an exact value, so a
 # bounds probe records whether the result fell in range.
-execute as $t run function mc5e:dice/d20
+execute as @e[tag=mc5e_test_t] run function mc5e:dice/d20
 scoreboard players set $range mc5e.d20 0
-execute if score $t mc5e.d20 matches 1..20 run scoreboard players set $range mc5e.d20 1
+execute if score @e[tag=mc5e_test_t,limit=1] mc5e.d20 matches 1..20 run scoreboard players set $range mc5e.d20 1
 function mc5e:test/assert_eq {holder:"$range",obj:"mc5e.d20",val:1,msg:"d20 result within 1..20"}
 
 # Advantage keeps the higher die. Pre-seed both, run only the compare step.
-scoreboard players set $t mc5e.d20 7
-scoreboard players set $t mc5e.d20b 15
-execute as $t run function mc5e:dice/keep_high
-function mc5e:test/assert_eq {holder:"$t",obj:"mc5e.d20",val:15,msg:"advantage keeps higher (7,15)"}
+scoreboard players set @e[tag=mc5e_test_t] mc5e.d20 7
+scoreboard players set @e[tag=mc5e_test_t] mc5e.d20b 15
+execute as @e[tag=mc5e_test_t] run function mc5e:dice/keep_high
+function mc5e:test/assert_eq {holder:"@e[tag=mc5e_test_t,limit=1]",obj:"mc5e.d20",val:15,msg:"advantage keeps higher (7,15)"}
 
-scoreboard players set $t mc5e.d20 18
-scoreboard players set $t mc5e.d20b 4
-execute as $t run function mc5e:dice/keep_high
-function mc5e:test/assert_eq {holder:"$t",obj:"mc5e.d20",val:18,msg:"advantage keeps higher (18,4)"}
+scoreboard players set @e[tag=mc5e_test_t] mc5e.d20 18
+scoreboard players set @e[tag=mc5e_test_t] mc5e.d20b 4
+execute as @e[tag=mc5e_test_t] run function mc5e:dice/keep_high
+function mc5e:test/assert_eq {holder:"@e[tag=mc5e_test_t,limit=1]",obj:"mc5e.d20",val:18,msg:"advantage keeps higher (18,4)"}
 
 # Disadvantage keeps the lower die.
-scoreboard players set $t mc5e.d20 7
-scoreboard players set $t mc5e.d20b 15
-execute as $t run function mc5e:dice/keep_low
-function mc5e:test/assert_eq {holder:"$t",obj:"mc5e.d20",val:7,msg:"disadvantage keeps lower (7,15)"}
+scoreboard players set @e[tag=mc5e_test_t] mc5e.d20 7
+scoreboard players set @e[tag=mc5e_test_t] mc5e.d20b 15
+execute as @e[tag=mc5e_test_t] run function mc5e:dice/keep_low
+function mc5e:test/assert_eq {holder:"@e[tag=mc5e_test_t,limit=1]",obj:"mc5e.d20",val:7,msg:"disadvantage keeps lower (7,15)"}
 
-scoreboard players set $t mc5e.d20 18
-scoreboard players set $t mc5e.d20b 4
-execute as $t run function mc5e:dice/keep_low
-function mc5e:test/assert_eq {holder:"$t",obj:"mc5e.d20",val:4,msg:"disadvantage keeps lower (18,4)"}
+scoreboard players set @e[tag=mc5e_test_t] mc5e.d20 18
+scoreboard players set @e[tag=mc5e_test_t] mc5e.d20b 4
+execute as @e[tag=mc5e_test_t] run function mc5e:dice/keep_low
+function mc5e:test/assert_eq {holder:"@e[tag=mc5e_test_t,limit=1]",obj:"mc5e.d20",val:4,msg:"disadvantage keeps lower (18,4)"}
 
 # Equal dice must be stable under both.
-scoreboard players set $t mc5e.d20 11
-scoreboard players set $t mc5e.d20b 11
-execute as $t run function mc5e:dice/keep_high
-function mc5e:test/assert_eq {holder:"$t",obj:"mc5e.d20",val:11,msg:"advantage with equal dice"}
+scoreboard players set @e[tag=mc5e_test_t] mc5e.d20 11
+scoreboard players set @e[tag=mc5e_test_t] mc5e.d20b 11
+execute as @e[tag=mc5e_test_t] run function mc5e:dice/keep_high
+function mc5e:test/assert_eq {holder:"@e[tag=mc5e_test_t,limit=1]",obj:"mc5e.d20",val:11,msg:"advantage with equal dice"}
 ```
 
 Register in `run_all.mcfunction`:
@@ -673,7 +702,7 @@ Run `/execute as @p run function mc5e:dice/d20` ten times, checking `/scoreboard
 - [ ] **Step 7: Commit**
 
 ```bash
-git add pack/
+git add kubejs/ config/
 git commit -m "feat: d20 rolls with advantage and disadvantage"
 ```
 
@@ -703,36 +732,36 @@ git commit -m "feat: d20 rolls with advantage and disadvantage"
 
 ```mcfunction
 # resolve() is the deterministic core: total >= dc succeeds.
-scoreboard players set $t mc5e.total 15
-scoreboard players set $t mc5e.dc 15
-execute as $t run function mc5e:check/resolve
-function mc5e:test/assert_eq {holder:"$t",obj:"mc5e.result",val:1,msg:"total 15 vs DC 15 succeeds (ties win)"}
+scoreboard players set @e[tag=mc5e_test_t] mc5e.total 15
+scoreboard players set @e[tag=mc5e_test_t] mc5e.dc 15
+execute as @e[tag=mc5e_test_t] run function mc5e:check/resolve
+function mc5e:test/assert_eq {holder:"@e[tag=mc5e_test_t,limit=1]",obj:"mc5e.result",val:1,msg:"total 15 vs DC 15 succeeds (ties win)"}
 
-scoreboard players set $t mc5e.total 14
-scoreboard players set $t mc5e.dc 15
-execute as $t run function mc5e:check/resolve
-function mc5e:test/assert_eq {holder:"$t",obj:"mc5e.result",val:0,msg:"total 14 vs DC 15 fails"}
+scoreboard players set @e[tag=mc5e_test_t] mc5e.total 14
+scoreboard players set @e[tag=mc5e_test_t] mc5e.dc 15
+execute as @e[tag=mc5e_test_t] run function mc5e:check/resolve
+function mc5e:test/assert_eq {holder:"@e[tag=mc5e_test_t,limit=1]",obj:"mc5e.result",val:0,msg:"total 14 vs DC 15 fails"}
 
-scoreboard players set $t mc5e.total 30
-scoreboard players set $t mc5e.dc 10
-execute as $t run function mc5e:check/resolve
-function mc5e:test/assert_eq {holder:"$t",obj:"mc5e.result",val:1,msg:"total 30 vs DC 10 succeeds"}
+scoreboard players set @e[tag=mc5e_test_t] mc5e.total 30
+scoreboard players set @e[tag=mc5e_test_t] mc5e.dc 10
+execute as @e[tag=mc5e_test_t] run function mc5e:check/resolve
+function mc5e:test/assert_eq {holder:"@e[tag=mc5e_test_t,limit=1]",obj:"mc5e.result",val:1,msg:"total 30 vs DC 10 succeeds"}
 
 # A full save always lands in a knowable band. With DEX mod +3, prof +2,
 # and a d20 of 1..20, total must be 6..25.
-scoreboard players set $t mc5e.dex 16
-execute as $t run function mc5e:core/derive_mods
-scoreboard players set $t mc5e.level 1
-execute as $t run function mc5e:core/derive_prof
-execute as $t run function mc5e:check/save {mod:"mc5e.dex_mod",dc:15,prof:1}
+scoreboard players set @e[tag=mc5e_test_t] mc5e.dex 16
+execute as @e[tag=mc5e_test_t] run function mc5e:core/derive_mods
+scoreboard players set @e[tag=mc5e_test_t] mc5e.level 1
+execute as @e[tag=mc5e_test_t] run function mc5e:core/derive_prof
+execute as @e[tag=mc5e_test_t] run function mc5e:check/save {mod:"mc5e.dex_mod",dc:15,prof:1}
 scoreboard players set $band mc5e.total 0
-execute if score $t mc5e.total matches 6..25 run scoreboard players set $band mc5e.total 1
+execute if score @e[tag=mc5e_test_t,limit=1] mc5e.total matches 6..25 run scoreboard players set $band mc5e.total 1
 function mc5e:test/assert_eq {holder:"$band",obj:"mc5e.total",val:1,msg:"DEX save total within 6..25"}
 
 # Without proficiency the band drops by 2, to 4..23.
-execute as $t run function mc5e:check/save {mod:"mc5e.dex_mod",dc:15,prof:0}
+execute as @e[tag=mc5e_test_t] run function mc5e:check/save {mod:"mc5e.dex_mod",dc:15,prof:0}
 scoreboard players set $band mc5e.total 0
-execute if score $t mc5e.total matches 4..23 run scoreboard players set $band mc5e.total 1
+execute if score @e[tag=mc5e_test_t,limit=1] mc5e.total matches 4..23 run scoreboard players set $band mc5e.total 1
 function mc5e:test/assert_eq {holder:"$band",obj:"mc5e.total",val:1,msg:"non-proficient save total within 4..23"}
 ```
 
@@ -785,7 +814,7 @@ execute if score @s mc5e.total >= @s mc5e.dc run scoreboard players set @s mc5e.
 # d20 + ability modifier, plus proficiency if proficient in this save.
 # The proficiency flag arrives as a macro int, so it is staged through a
 # scratch score rather than a predicate — no predicate file needed.
-$function mc5e:dice/d20
+function mc5e:dice/d20
 scoreboard players operation @s mc5e.total = @s mc5e.d20
 $scoreboard players operation @s mc5e.total += @s $(mod)
 $scoreboard players set @s mc5e.tmp $(prof)
@@ -816,7 +845,7 @@ Expected: `[mc5e] PASS 23`.
 - [ ] **Step 6: Commit**
 
 ```bash
-git add pack/
+git add kubejs/ config/
 git commit -m "feat: saving throws with proficiency"
 ```
 
@@ -865,30 +894,30 @@ git commit -m "feat: saving throws with proficiency"
 
 ```mcfunction
 # Setup: DEX 16 (+3), level 5 (prof +3).
-scoreboard players set $t mc5e.dex 16
-execute as $t run function mc5e:core/derive_mods
-scoreboard players set $t mc5e.level 5
-execute as $t run function mc5e:core/derive_prof
+scoreboard players set @e[tag=mc5e_test_t] mc5e.dex 16
+execute as @e[tag=mc5e_test_t] run function mc5e:core/derive_mods
+scoreboard players set @e[tag=mc5e_test_t] mc5e.level 5
+execute as @e[tag=mc5e_test_t] run function mc5e:core/derive_prof
 
 # Not proficient: total = d20 + 3, so 4..23.
-scoreboard players set $t mc5e.sk.ste 0
-execute as $t run function mc5e:check/skill {mod:"mc5e.dex_mod",skill:"mc5e.sk.ste",dc:15}
+scoreboard players set @e[tag=mc5e_test_t] mc5e.sk.ste 0
+execute as @e[tag=mc5e_test_t] run function mc5e:check/skill {mod:"mc5e.dex_mod",skill:"mc5e.sk.ste",dc:15}
 scoreboard players set $band mc5e.total 0
-execute if score $t mc5e.total matches 4..23 run scoreboard players set $band mc5e.total 1
+execute if score @e[tag=mc5e_test_t,limit=1] mc5e.total matches 4..23 run scoreboard players set $band mc5e.total 1
 function mc5e:test/assert_eq {holder:"$band",obj:"mc5e.total",val:1,msg:"non-proficient Stealth within 4..23"}
 
 # Proficient: total = d20 + 3 + 3, so 7..26.
-scoreboard players set $t mc5e.sk.ste 1
-execute as $t run function mc5e:check/skill {mod:"mc5e.dex_mod",skill:"mc5e.sk.ste",dc:15}
+scoreboard players set @e[tag=mc5e_test_t] mc5e.sk.ste 1
+execute as @e[tag=mc5e_test_t] run function mc5e:check/skill {mod:"mc5e.dex_mod",skill:"mc5e.sk.ste",dc:15}
 scoreboard players set $band mc5e.total 0
-execute if score $t mc5e.total matches 7..26 run scoreboard players set $band mc5e.total 1
+execute if score @e[tag=mc5e_test_t,limit=1] mc5e.total matches 7..26 run scoreboard players set $band mc5e.total 1
 function mc5e:test/assert_eq {holder:"$band",obj:"mc5e.total",val:1,msg:"proficient Stealth within 7..26"}
 
 # Expertise doubles proficiency: total = d20 + 3 + 6, so 10..29.
-scoreboard players set $t mc5e.sk.ste 2
-execute as $t run function mc5e:check/skill {mod:"mc5e.dex_mod",skill:"mc5e.sk.ste",dc:15}
+scoreboard players set @e[tag=mc5e_test_t] mc5e.sk.ste 2
+execute as @e[tag=mc5e_test_t] run function mc5e:check/skill {mod:"mc5e.dex_mod",skill:"mc5e.sk.ste",dc:15}
 scoreboard players set $band mc5e.total 0
-execute if score $t mc5e.total matches 10..29 run scoreboard players set $band mc5e.total 1
+execute if score @e[tag=mc5e_test_t,limit=1] mc5e.total matches 10..29 run scoreboard players set $band mc5e.total 1
 function mc5e:test/assert_eq {holder:"$band",obj:"mc5e.total",val:1,msg:"expertise Stealth within 10..29"}
 ```
 
@@ -940,13 +969,13 @@ scoreboard objectives add mc5e.sk.psu dummy "Persuasion"
 `kubejs/data/mc5e/function/check/skill.mcfunction`:
 
 ```mcfunction
-$function mc5e:dice/d20
-$scoreboard players operation @s mc5e.total = @s mc5e.d20
+function mc5e:dice/d20
+scoreboard players operation @s mc5e.total = @s mc5e.d20
 $scoreboard players operation @s mc5e.total += @s $(mod)
 $execute if score @s $(skill) matches 1.. run scoreboard players operation @s mc5e.total += @s mc5e.prof
 $execute if score @s $(skill) matches 2 run scoreboard players operation @s mc5e.total += @s mc5e.prof
 $scoreboard players set @s mc5e.dc $(dc)
-$function mc5e:check/resolve
+function mc5e:check/resolve
 ```
 
 The two conditional lines are deliberate: proficiency adds once at value 1 or 2, and expertise adds a second time only at 2. This is how 5e expertise works — double the proficiency bonus, not double the total.
@@ -965,7 +994,7 @@ Expected: `[mc5e] PASS 26`.
 - [ ] **Step 6: Commit**
 
 ```bash
-git add pack/
+git add kubejs/ config/
 git commit -m "feat: skill checks with proficiency and expertise"
 ```
 
@@ -995,30 +1024,30 @@ git commit -m "feat: skill checks with proficiency and expertise"
 
 ```mcfunction
 # Unarmoured, DEX 10 (+0): AC 10
-scoreboard players set $t mc5e.dex 10
-execute as $t run function mc5e:core/derive_mods
-scoreboard players set $t mc5e.armor_b 0
-execute as $t run function mc5e:ac/recalc
-function mc5e:test/assert_eq {holder:"$t",obj:"mc5e.ac",val:10,msg:"unarmoured DEX 10 -> AC 10"}
+scoreboard players set @e[tag=mc5e_test_t] mc5e.dex 10
+execute as @e[tag=mc5e_test_t] run function mc5e:core/derive_mods
+scoreboard players set @e[tag=mc5e_test_t] mc5e.armor_b 0
+execute as @e[tag=mc5e_test_t] run function mc5e:ac/recalc
+function mc5e:test/assert_eq {holder:"@e[tag=mc5e_test_t,limit=1]",obj:"mc5e.ac",val:10,msg:"unarmoured DEX 10 -> AC 10"}
 
 # Unarmoured, DEX 16 (+3): AC 13
-scoreboard players set $t mc5e.dex 16
-execute as $t run function mc5e:core/derive_mods
-scoreboard players set $t mc5e.armor_b 0
-execute as $t run function mc5e:ac/recalc
-function mc5e:test/assert_eq {holder:"$t",obj:"mc5e.ac",val:13,msg:"unarmoured DEX 16 -> AC 13"}
+scoreboard players set @e[tag=mc5e_test_t] mc5e.dex 16
+execute as @e[tag=mc5e_test_t] run function mc5e:core/derive_mods
+scoreboard players set @e[tag=mc5e_test_t] mc5e.armor_b 0
+execute as @e[tag=mc5e_test_t] run function mc5e:ac/recalc
+function mc5e:test/assert_eq {holder:"@e[tag=mc5e_test_t,limit=1]",obj:"mc5e.ac",val:13,msg:"unarmoured DEX 16 -> AC 13"}
 
 # Chain mail (armour bonus 6), DEX 16 (+3): AC 19
-scoreboard players set $t mc5e.armor_b 6
-execute as $t run function mc5e:ac/recalc
-function mc5e:test/assert_eq {holder:"$t",obj:"mc5e.ac",val:19,msg:"armour 6 + DEX 16 -> AC 19"}
+scoreboard players set @e[tag=mc5e_test_t] mc5e.armor_b 6
+execute as @e[tag=mc5e_test_t] run function mc5e:ac/recalc
+function mc5e:test/assert_eq {holder:"@e[tag=mc5e_test_t,limit=1]",obj:"mc5e.ac",val:19,msg:"armour 6 + DEX 16 -> AC 19"}
 
 # Negative DEX reduces AC: DEX 6 (-2), no armour: AC 8
-scoreboard players set $t mc5e.dex 6
-execute as $t run function mc5e:core/derive_mods
-scoreboard players set $t mc5e.armor_b 0
-execute as $t run function mc5e:ac/recalc
-function mc5e:test/assert_eq {holder:"$t",obj:"mc5e.ac",val:8,msg:"DEX 6 -> AC 8"}
+scoreboard players set @e[tag=mc5e_test_t] mc5e.dex 6
+execute as @e[tag=mc5e_test_t] run function mc5e:core/derive_mods
+scoreboard players set @e[tag=mc5e_test_t] mc5e.armor_b 0
+execute as @e[tag=mc5e_test_t] run function mc5e:ac/recalc
+function mc5e:test/assert_eq {holder:"@e[tag=mc5e_test_t,limit=1]",obj:"mc5e.ac",val:8,msg:"DEX 6 -> AC 8"}
 ```
 
 Register in `run_all.mcfunction` after the `skill` suite:
@@ -1105,7 +1134,7 @@ Expected: `9` (AC 19 minus the 10 baseline). The armour bar should show 4.5 icon
 - [ ] **Step 7: Commit**
 
 ```bash
-git add pack/
+git add kubejs/ config/
 git commit -m "feat: AC computation mapped to vanilla armor attribute"
 ```
 
@@ -1146,47 +1175,47 @@ Costs 14 and 15 break the linear pattern — that is correct RAW, not a typo.
 
 ```mcfunction
 # Fresh start: all 8s, 27 points.
-execute as $t run function mc5e:creation/start
-function mc5e:test/assert_eq {holder:"$t",obj:"mc5e.points",val:27,msg:"creation starts with 27 points"}
-function mc5e:test/assert_eq {holder:"$t",obj:"mc5e.str",val:8,msg:"creation starts STR at 8"}
+execute as @e[tag=mc5e_test_t] run function mc5e:creation/start
+function mc5e:test/assert_eq {holder:"@e[tag=mc5e_test_t,limit=1]",obj:"mc5e.points",val:27,msg:"creation starts with 27 points"}
+function mc5e:test/assert_eq {holder:"@e[tag=mc5e_test_t,limit=1]",obj:"mc5e.str",val:8,msg:"creation starts STR at 8"}
 
 # Cost table, including the non-linear top end.
-execute as $t run function mc5e:creation/cost {v:8}
-function mc5e:test/assert_eq {holder:"$t",obj:"mc5e.tmp",val:0,msg:"score 8 costs 0"}
-execute as $t run function mc5e:creation/cost {v:13}
-function mc5e:test/assert_eq {holder:"$t",obj:"mc5e.tmp",val:5,msg:"score 13 costs 5"}
-execute as $t run function mc5e:creation/cost {v:14}
-function mc5e:test/assert_eq {holder:"$t",obj:"mc5e.tmp",val:7,msg:"score 14 costs 7 (non-linear)"}
-execute as $t run function mc5e:creation/cost {v:15}
-function mc5e:test/assert_eq {holder:"$t",obj:"mc5e.tmp",val:9,msg:"score 15 costs 9 (non-linear)"}
+execute as @e[tag=mc5e_test_t] run function mc5e:creation/cost {v:8}
+function mc5e:test/assert_eq {holder:"@e[tag=mc5e_test_t,limit=1]",obj:"mc5e.tmp",val:0,msg:"score 8 costs 0"}
+execute as @e[tag=mc5e_test_t] run function mc5e:creation/cost {v:13}
+function mc5e:test/assert_eq {holder:"@e[tag=mc5e_test_t,limit=1]",obj:"mc5e.tmp",val:5,msg:"score 13 costs 5"}
+execute as @e[tag=mc5e_test_t] run function mc5e:creation/cost {v:14}
+function mc5e:test/assert_eq {holder:"@e[tag=mc5e_test_t,limit=1]",obj:"mc5e.tmp",val:7,msg:"score 14 costs 7 (non-linear)"}
+execute as @e[tag=mc5e_test_t] run function mc5e:creation/cost {v:15}
+function mc5e:test/assert_eq {holder:"@e[tag=mc5e_test_t,limit=1]",obj:"mc5e.tmp",val:9,msg:"score 15 costs 9 (non-linear)"}
 
 # Buying STR 15 costs 9, leaving 18.
-execute as $t run function mc5e:creation/start
-execute as $t run function mc5e:creation/set_score {abil:"mc5e.str",v:15}
-function mc5e:test/assert_eq {holder:"$t",obj:"mc5e.str",val:15,msg:"set STR to 15"}
-function mc5e:test/assert_eq {holder:"$t",obj:"mc5e.points",val:18,msg:"27 - 9 = 18 points left"}
+execute as @e[tag=mc5e_test_t] run function mc5e:creation/start
+execute as @e[tag=mc5e_test_t] run function mc5e:creation/set_score {abil:"mc5e.str",v:15}
+function mc5e:test/assert_eq {holder:"@e[tag=mc5e_test_t,limit=1]",obj:"mc5e.str",val:15,msg:"set STR to 15"}
+function mc5e:test/assert_eq {holder:"@e[tag=mc5e_test_t,limit=1]",obj:"mc5e.points",val:18,msg:"27 - 9 = 18 points left"}
 
 # Re-assigning the same ability refunds the previous spend rather than
 # double-charging: STR 15 -> 13 should leave 27 - 5 = 22.
-execute as $t run function mc5e:creation/set_score {abil:"mc5e.str",v:13}
-function mc5e:test/assert_eq {holder:"$t",obj:"mc5e.str",val:13,msg:"re-assign STR to 13"}
-function mc5e:test/assert_eq {holder:"$t",obj:"mc5e.points",val:22,msg:"re-assign refunds prior spend"}
+execute as @e[tag=mc5e_test_t] run function mc5e:creation/set_score {abil:"mc5e.str",v:13}
+function mc5e:test/assert_eq {holder:"@e[tag=mc5e_test_t,limit=1]",obj:"mc5e.str",val:13,msg:"re-assign STR to 13"}
+function mc5e:test/assert_eq {holder:"@e[tag=mc5e_test_t,limit=1]",obj:"mc5e.points",val:22,msg:"re-assign refunds prior spend"}
 
 # Overspend is rejected and leaves state untouched.
-execute as $t run function mc5e:creation/start
-execute as $t run function mc5e:creation/set_score {abil:"mc5e.str",v:15}
-execute as $t run function mc5e:creation/set_score {abil:"mc5e.dex",v:15}
-execute as $t run function mc5e:creation/set_score {abil:"mc5e.con",v:15}
-execute as $t run function mc5e:creation/set_score {abil:"mc5e.int",v:15}
-function mc5e:test/assert_eq {holder:"$t",obj:"mc5e.int",val:8,msg:"4th 15 rejected: only 27 points"}
-function mc5e:test/assert_eq {holder:"$t",obj:"mc5e.points",val:0,msg:"budget exactly spent on three 15s"}
+execute as @e[tag=mc5e_test_t] run function mc5e:creation/start
+execute as @e[tag=mc5e_test_t] run function mc5e:creation/set_score {abil:"mc5e.str",v:15}
+execute as @e[tag=mc5e_test_t] run function mc5e:creation/set_score {abil:"mc5e.dex",v:15}
+execute as @e[tag=mc5e_test_t] run function mc5e:creation/set_score {abil:"mc5e.con",v:15}
+execute as @e[tag=mc5e_test_t] run function mc5e:creation/set_score {abil:"mc5e.int",v:15}
+function mc5e:test/assert_eq {holder:"@e[tag=mc5e_test_t,limit=1]",obj:"mc5e.int",val:8,msg:"4th 15 rejected: only 27 points"}
+function mc5e:test/assert_eq {holder:"@e[tag=mc5e_test_t,limit=1]",obj:"mc5e.points",val:0,msg:"budget exactly spent on three 15s"}
 
 # Out-of-range values are rejected.
-execute as $t run function mc5e:creation/start
-execute as $t run function mc5e:creation/set_score {abil:"mc5e.str",v:16}
-function mc5e:test/assert_eq {holder:"$t",obj:"mc5e.str",val:8,msg:"score 16 rejected (max 15)"}
-execute as $t run function mc5e:creation/set_score {abil:"mc5e.str",v:7}
-function mc5e:test/assert_eq {holder:"$t",obj:"mc5e.str",val:8,msg:"score 7 rejected (min 8)"}
+execute as @e[tag=mc5e_test_t] run function mc5e:creation/start
+execute as @e[tag=mc5e_test_t] run function mc5e:creation/set_score {abil:"mc5e.str",v:16}
+function mc5e:test/assert_eq {holder:"@e[tag=mc5e_test_t,limit=1]",obj:"mc5e.str",val:8,msg:"score 16 rejected (max 15)"}
+execute as @e[tag=mc5e_test_t] run function mc5e:creation/set_score {abil:"mc5e.str",v:7}
+function mc5e:test/assert_eq {holder:"@e[tag=mc5e_test_t,limit=1]",obj:"mc5e.str",val:8,msg:"score 7 rejected (min 8)"}
 ```
 
 Register in `run_all.mcfunction` after the `ac` suite:
@@ -1270,7 +1299,7 @@ execute if score @s mc5e.newcost matches ..-1 run tellraw @s [{"text":"[mc5e] Sc
 execute if score @s mc5e.newcost matches ..-1 run return 0
 
 # Available = current budget + whatever this ability already cost.
-$scoreboard players operation @s mc5e.avail = @s mc5e.points
+scoreboard players operation @s mc5e.avail = @s mc5e.points
 $scoreboard players operation @s mc5e.avail += @s $(abil).sp
 
 execute if score @s mc5e.newcost > @s mc5e.avail run tellraw @s [{"text":"[mc5e] Not enough points.","color":"red"}]
@@ -1347,7 +1376,7 @@ Expected: `27 - 9 - 7 - 5 = 6` points remaining. Then `/function mc5e:creation/f
 - [ ] **Step 8: Commit**
 
 ```bash
-git add pack/
+git add kubejs/ config/
 git commit -m "feat: point-buy character creation with 5e cost table"
 ```
 
@@ -1596,12 +1625,12 @@ Record the confirmed layout as a comment at the top of the origin JSON so the ne
 
 ```mcfunction
 # Dwarf grants +2 CON. Starting from CON 12 (+1), expect CON 14 (+2).
-execute as $t run function mc5e:creation/start
-execute as $t run function mc5e:creation/set_score {abil:"mc5e.con",v:12}
-execute as $t run function mc5e:race/dwarf/apply
-function mc5e:test/assert_eq {holder:"$t",obj:"mc5e.con",val:14,msg:"dwarf grants +2 CON"}
-function mc5e:test/assert_eq {holder:"$t",obj:"mc5e.con_mod",val:2,msg:"CON 14 -> mod +2 after racial bonus"}
-function mc5e:test/assert_eq {holder:"$t",obj:"mc5e.race",val:1,msg:"race set to dwarf"}
+execute as @e[tag=mc5e_test_t] run function mc5e:creation/start
+execute as @e[tag=mc5e_test_t] run function mc5e:creation/set_score {abil:"mc5e.con",v:12}
+execute as @e[tag=mc5e_test_t] run function mc5e:race/dwarf/apply
+function mc5e:test/assert_eq {holder:"@e[tag=mc5e_test_t,limit=1]",obj:"mc5e.con",val:14,msg:"dwarf grants +2 CON"}
+function mc5e:test/assert_eq {holder:"@e[tag=mc5e_test_t,limit=1]",obj:"mc5e.con_mod",val:2,msg:"CON 14 -> mod +2 after racial bonus"}
+function mc5e:test/assert_eq {holder:"@e[tag=mc5e_test_t,limit=1]",obj:"mc5e.race",val:1,msg:"race set to dwarf"}
 ```
 
 Register in `run_all.mcfunction`:
@@ -1681,7 +1710,7 @@ Then confirm hot-reload works — edit the origin JSON, run `/reload`, and verif
 - [ ] **Step 9: Commit**
 
 ```bash
-git add pack/
+git add kubejs/ config/
 git commit -m "feat: Dwarf race via Neo Origins, proving the race pipeline"
 ```
 
@@ -1726,21 +1755,21 @@ Before writing anything, confirm the category/definition/skill JSON schema and t
 
 ```mcfunction
 # Extra Attack at level 5 sets attacks to 2.
-scoreboard players set $t mc5e.attacks 1
-execute as $t run function mc5e:class/fighter/l5_extra
-function mc5e:test/assert_eq {holder:"$t",obj:"mc5e.attacks",val:2,msg:"Extra Attack grants 2 attacks"}
+scoreboard players set @e[tag=mc5e_test_t] mc5e.attacks 1
+execute as @e[tag=mc5e_test_t] run function mc5e:class/fighter/l5_extra
+function mc5e:test/assert_eq {holder:"@e[tag=mc5e_test_t,limit=1]",obj:"mc5e.attacks",val:2,msg:"Extra Attack grants 2 attacks"}
 
 # Action Surge grants one use.
-scoreboard players set $t mc5e.surge 0
-execute as $t run function mc5e:class/fighter/l2_surge
-function mc5e:test/assert_eq {holder:"$t",obj:"mc5e.surge",val:1,msg:"Action Surge grants 1 use"}
+scoreboard players set @e[tag=mc5e_test_t] mc5e.surge 0
+execute as @e[tag=mc5e_test_t] run function mc5e:class/fighter/l2_surge
+function mc5e:test/assert_eq {holder:"@e[tag=mc5e_test_t,limit=1]",obj:"mc5e.surge",val:1,msg:"Action Surge grants 1 use"}
 
 # Applying a feature twice must not stack — Puffish can re-fire a reward
 # on relog or respec, so features must be idempotent.
-execute as $t run function mc5e:class/fighter/l5_extra
-function mc5e:test/assert_eq {holder:"$t",obj:"mc5e.attacks",val:2,msg:"Extra Attack is idempotent"}
-execute as $t run function mc5e:class/fighter/l2_surge
-function mc5e:test/assert_eq {holder:"$t",obj:"mc5e.surge",val:1,msg:"Action Surge is idempotent"}
+execute as @e[tag=mc5e_test_t] run function mc5e:class/fighter/l5_extra
+function mc5e:test/assert_eq {holder:"@e[tag=mc5e_test_t,limit=1]",obj:"mc5e.attacks",val:2,msg:"Extra Attack is idempotent"}
+execute as @e[tag=mc5e_test_t] run function mc5e:class/fighter/l2_surge
+function mc5e:test/assert_eq {holder:"@e[tag=mc5e_test_t,limit=1]",obj:"mc5e.surge",val:1,msg:"Action Surge is idempotent"}
 ```
 
 Register in `run_all.mcfunction`:
@@ -1829,7 +1858,7 @@ Then relog and re-check both values. **If they changed, a feature function is no
 - [ ] **Step 9: Commit**
 
 ```bash
-git add pack/
+git add kubejs/ config/
 git commit -m "feat: Fighter levels 1-5 via Puffish, proving the class pipeline"
 ```
 

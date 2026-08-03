@@ -1,0 +1,13 @@
+name = "Mob Dice Attributes"
+filename = "mobdiceattribs-neoforge-1.21.1-2.0.0.jar"
+side = "both"
+
+[download]
+url = "https://cdn.modrinth.com/data/i2ECuAXT/versions/O7ensZbR/mobdiceattribs-neoforge-1.21.1-2.0.0.jar"
+hash-format = "sha512"
+hash = "6611ed19bb47cea79cb05a9d30409f918bfa867c99d327136afefc8a89fe2a0e0e953141f3d8f36fe4214e6431c996c8e23b6493a35a9fae1ab2def24dff2882"
+
+[update]
+[update.modrinth]
+mod-id = "i2ECuAXT"
+version = "O7ensZbR"

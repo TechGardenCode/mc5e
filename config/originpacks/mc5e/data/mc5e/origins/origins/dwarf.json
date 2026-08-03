@@ -1,0 +1,15 @@
+{
+  "name": { "text": "Dwarf" },
+  "description": { "text": "Stout and hardy. +2 Constitution, darkvision, resistance to poison, and a slower but steadier pace (25ft)." },
+  "icon": "minecraft:shield",
+  "impact": "medium",
+  "order": 200,
+  "powers": [
+    "mc5e:dwarf_darkvision",
+    "mc5e:dwarf_resilience",
+    "mc5e:dwarf_speed",
+    "mc5e:dwarf_ability_scores",
+    "mc5e:dwarf_ability_scores_lost"
+  ],
+  "upgrades": []
+}

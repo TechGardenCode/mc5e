@@ -1,0 +1,11 @@
+{
+	"title": "Fighter",
+	"description": "Martial prowess and battlefield mastery.",
+	"icon": {
+		"type": "item",
+		"data": { "item": "minecraft:iron_sword" }
+	},
+	"background": "minecraft:textures/block/gray_concrete.png",
+	"unlocked_by_default": true,
+	"starting_points": 1
+}

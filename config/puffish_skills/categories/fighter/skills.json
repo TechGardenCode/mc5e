@@ -1,0 +1,13 @@
+{
+	"l1_style": { "x": 0, "y": 0, "definition": "l1_style", "root": true },
+	"l2_surge": { "x": 0, "y": 32, "definition": "l2_surge" },
+
+	"l3_champion": { "x": -48, "y": 64, "definition": "l3_champion" },
+	"l3_battlemaster": { "x": 0, "y": 64, "definition": "l3_battlemaster" },
+	"l3_eldritch_knight": { "x": 48, "y": 64, "definition": "l3_eldritch_knight" },
+
+	"l4_asi": { "x": -24, "y": 96, "definition": "l4_asi" },
+	"l4_feat": { "x": 24, "y": 96, "definition": "l4_feat" },
+
+	"l5_extra": { "x": 0, "y": 128, "definition": "l5_extra" }
+}

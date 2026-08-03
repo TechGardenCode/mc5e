@@ -1,0 +1,119 @@
+{
+	"l1_style": {
+		"title": "Fighting Style",
+		"description": "Choose a Fighting Style, and gain Second Wind (1 self-heal use, restored on a short rest). Grants the Fighter class and the base Attack action.",
+		"icon": { "type": "item", "data": { "item": "minecraft:iron_sword" } },
+		"cost": 1,
+		"required_spent_points": 0,
+		"rewards": [
+			{
+				"type": "puffish_skills:command",
+				"data": {
+					"unlock_command": "function mc5e:class/fighter/l1_style",
+					"lock_command": "function mc5e:class/fighter/l1_style_lock"
+				}
+			}
+		]
+	},
+	"l2_surge": {
+		"title": "Action Surge",
+		"description": "Take one additional action on your turn. Usable once, restored on a short rest.",
+		"icon": { "type": "item", "data": { "item": "minecraft:sugar" } },
+		"cost": 1,
+		"required_spent_points": 1,
+		"rewards": [
+			{
+				"type": "puffish_skills:command",
+				"data": {
+					"unlock_command": "function mc5e:class/fighter/l2_surge",
+					"lock_command": "function mc5e:class/fighter/l2_surge_lock"
+				}
+			}
+		]
+	},
+	"l3_champion": {
+		"title": "Martial Archetype: Champion",
+		"description": "Improved Critical, and a weapon bearing a real Rogues & Warriors combat ability drawn from the installed RPG Series content — proof that tree rewards can harvest that content, not just call our own functions.",
+		"icon": { "type": "item", "data": { "item": "minecraft:diamond_sword" } },
+		"cost": 1,
+		"required_spent_points": 2,
+		"rewards": [
+			{
+				"type": "puffish_skills:command",
+				"data": { "command": "tellraw @s [{\"text\":\"[mc5e] \",\"color\":\"gold\"},{\"text\":\"Martial Archetype: Champion.\",\"color\":\"white\"}]" }
+			},
+			{
+				"type": "puffish_skills:command",
+				"data": { "command": "function mc5e:class/fighter/l3_champion" }
+			}
+		]
+	},
+	"l3_battlemaster": {
+		"title": "Martial Archetype: Battle Master",
+		"description": "Not yet implemented — placeholder branch node, subclass content is out of scope for this vertical slice. Learn maneuvers fueled by superiority dice to control the battlefield.",
+		"icon": { "type": "item", "data": { "item": "minecraft:book" } },
+		"cost": 1,
+		"required_spent_points": 2,
+		"rewards": [
+			{
+				"type": "puffish_skills:command",
+				"data": { "command": "tellraw @s [{\"text\":\"[mc5e] \",\"color\":\"gold\"},{\"text\":\"Martial Archetype: Battle Master. (not yet implemented — flavor only)\",\"color\":\"white\"}]" }
+			}
+		]
+	},
+	"l3_eldritch_knight": {
+		"title": "Martial Archetype: Eldritch Knight",
+		"description": "Not yet implemented — placeholder branch node, subclass content is out of scope for this vertical slice. Supplement your combat prowess with a careful study of magic.",
+		"icon": { "type": "item", "data": { "item": "minecraft:blaze_rod" } },
+		"cost": 1,
+		"required_spent_points": 2,
+		"rewards": [
+			{
+				"type": "puffish_skills:command",
+				"data": { "command": "tellraw @s [{\"text\":\"[mc5e] \",\"color\":\"gold\"},{\"text\":\"Martial Archetype: Eldritch Knight. (not yet implemented — flavor only)\",\"color\":\"white\"}]" }
+			}
+		]
+	},
+	"l4_asi": {
+		"title": "Ability Score Improvement",
+		"description": "Grants 2 points to allocate: +2 to one ability score, or +1 to two. Real, not a stub — increases the actual score and recomputes modifiers/AC. No in-game chooser yet: spend via /function mc5e:class/fighter/asi_spend {abil:\"mc5e.str\"} (or dex/con/int/wis/cha), once per point.",
+		"icon": { "type": "item", "data": { "item": "minecraft:experience_bottle" } },
+		"cost": 1,
+		"required_spent_points": 3,
+		"rewards": [
+			{
+				"type": "puffish_skills:command",
+				"data": { "command": "function mc5e:class/fighter/l4_asi" }
+			}
+		]
+	},
+	"l4_feat": {
+		"title": "Feat",
+		"description": "Not yet implemented — placeholder branch node. Unlike Ability Score Improvement, there is no existing feat subsystem in this codebase to build on, so this is flavor text only. Take a feat instead of an Ability Score Improvement.",
+		"icon": { "type": "item", "data": { "item": "minecraft:nether_star" } },
+		"cost": 1,
+		"required_spent_points": 3,
+		"rewards": [
+			{
+				"type": "puffish_skills:command",
+				"data": { "command": "tellraw @s [{\"text\":\"[mc5e] \",\"color\":\"gold\"},{\"text\":\"Feat chosen. (not yet implemented — flavor only)\",\"color\":\"white\"}]" }
+			}
+		]
+	},
+	"l5_extra": {
+		"title": "Extra Attack",
+		"description": "You can attack twice, instead of once, whenever you take the Attack action.",
+		"icon": { "type": "item", "data": { "item": "minecraft:netherite_sword" } },
+		"cost": 1,
+		"required_spent_points": 4,
+		"rewards": [
+			{
+				"type": "puffish_skills:command",
+				"data": {
+					"unlock_command": "function mc5e:class/fighter/l5_extra",
+					"lock_command": "function mc5e:class/fighter/l5_extra_lock"
+				}
+			}
+		]
+	}
+}

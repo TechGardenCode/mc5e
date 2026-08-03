@@ -1,0 +1,13 @@
+name = "mc5e"
+author = "Tech Garden"
+version = "0.1.0"
+pack-format = "packwiz:1.1.0"
+
+[index]
+file = "index.toml"
+hash-format = "sha256"
+hash = "2104fef5fab9bcf9a7031984b943141c6b094fb724722e19b7f1a2f74cc5e312"
+
+[versions]
+minecraft = "1.21.1"
+neoforge = "21.1.248"

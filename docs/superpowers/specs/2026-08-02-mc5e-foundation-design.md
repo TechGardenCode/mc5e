@@ -93,7 +93,7 @@ Selected over Origins (NeoForge) — the research's original recommendation — 
 | 5e trait | Implementation |
 |---|---|
 | Darkvision | Night vision power |
-| Dwarven Resilience | Poison resistance |
+| Dwarven Resilience | Poison immunity — **stronger than RAW, see §11** |
 | Elf Trance | Long rest completes faster |
 | Halfling Lucky | Reroll a natural 1 — calls into Layer 2's d20 |
 | Race speed | Movement attribute |
@@ -363,6 +363,7 @@ Deliberate departures from 5e, with rationale. Nothing here is accidental.
 | Long rest = 8 hours | Once per MC day, three routes, resets at sunrise | World clock cannot be coupled to 50 independent players |
 | Short rest = 1 hour | 5 seconds at a campfire | Idle time is unacceptable friction in action combat |
 | Levelling from any XP source | Challenges only; crafting feeds skills | Matches 5e intent and removes exploit surface by construction |
+| Dwarven Resilience: advantage on saves vs poison + resistance to poison damage | Full immunity to the poison status effect (`neoorigins:effect_immunity`) | Vanilla has no damage-type-resistance hook independent of the poison status effect itself, and Origins content packs have no "advantage on a saving throw type" primitive either — `effect_immunity` is the closest native mechanism. Strictly stronger than RAW (immunity vs. a 50% shrug + half damage); flagged here rather than left as a silent upgrade. Found during final review (config/originpacks/mc5e/data/mc5e/origins/powers/dwarf_resilience.json); already explained in that pack's own pack.mcmeta, moved here per this section's own rule. |
 
 ---
 

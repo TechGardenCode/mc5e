@@ -1,0 +1,21 @@
+{
+	"normal": {
+		"bidirectional": [
+			["l1_style", "l2_surge"],
+			["l2_surge", "l3_champion"],
+			["l2_surge", "l3_battlemaster"],
+			["l2_surge", "l3_eldritch_knight"],
+			["l2_surge", "l4_asi"],
+			["l2_surge", "l4_feat"],
+			["l2_surge", "l5_extra"]
+		]
+	},
+	"exclusive": {
+		"bidirectional": [
+			["l3_champion", "l3_battlemaster"],
+			["l3_champion", "l3_eldritch_knight"],
+			["l3_battlemaster", "l3_eldritch_knight"],
+			["l4_asi", "l4_feat"]
+		]
+	}
+}
