@@ -11,6 +11,16 @@
 # That is not provably a strict pick-once signal (e.g. login reconciliation
 # could in principle re-grant already-active powers) — root-cause fix is to
 # make the +2 CON idempotent here, once, rather than trust every caller.
+#
+# REVOCATION CONTRACT (read this before switching race — or copying this
+# file for the next race): this apply is only half of a pair. Switching a
+# player off Dwarf gives them a completely unrelated origin's powers — Neo
+# Origins has no "any origin change" hook, only per-power GAINED/LOST — so
+# nothing else on earth knows to undo this +2 unless this specific origin
+# reacts to losing its own power. See revoke.mcfunction (mirror-image of
+# this file, triggered by dwarf_ability_scores_lost on the LOST event) —
+# it must exist and must exactly undo what this file applies, or the bonus
+# is stranded forever the moment the player leaves Dwarf for anything else.
 execute if score @s mc5e.race matches 1 run return 0
 
 scoreboard players set @s mc5e.race 1

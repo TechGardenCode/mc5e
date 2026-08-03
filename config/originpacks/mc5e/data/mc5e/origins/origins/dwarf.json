@@ -8,7 +8,8 @@
     "mc5e:dwarf_darkvision",
     "mc5e:dwarf_resilience",
     "mc5e:dwarf_speed",
-    "mc5e:dwarf_ability_scores"
+    "mc5e:dwarf_ability_scores",
+    "mc5e:dwarf_ability_scores_lost"
   ],
   "upgrades": []
 }
