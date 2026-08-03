@@ -1,6 +1,10 @@
 hash-format = "sha256"
 
 [[files]]
+file = "CLAUDE.md"
+hash = "21c873d1a357e48e9b39ab0fa7b6dbe2fd077fe76f5ea310deaa1bc2afe5874b"
+
+[[files]]
 file = "config/originpacks/mc5e/data/mc5e/origins/origin_layers/origin.json"
 hash = "6588836e03a40918ca964ee440ac06040f695d2f24a57ad6203bf47ee7861b15"
 
@@ -30,11 +34,11 @@ hash = "9899b8f0dd98262f658c5cbd8792dd55766dc580547871ec3cdef1722e8d2d58"
 
 [[files]]
 file = "config/originpacks/mc5e/pack.mcmeta"
-hash = "1dc4cedefe7168345d00a0c9c400f712c079d34661090eccd7e7138bf3c6c131"
+hash = "ca73bedf16d002403f9700dcf057bc687990bc049780cea6aa0a4e7985567b66"
 
 [[files]]
 file = "config/puffish_skills/categories/fighter/category.json"
-hash = "afc0ba05e66e8813b288cea1a0dd33df08d74e3256bb3a9d006bf5c63c74fb36"
+hash = "55e05692c240bca5a00ab705f3aee5e62758c6a902031bce6cb6823a9b3a5c8d"
 
 [[files]]
 file = "config/puffish_skills/categories/fighter/connections.json"
@@ -42,7 +46,7 @@ hash = "2e9860a81e9cc4853cc7136b297f7284cdb17588d6b219a847cc426c255a068e"
 
 [[files]]
 file = "config/puffish_skills/categories/fighter/definitions.json"
-hash = "98759d45927dfdf16e96b0d14958b11326011e8d6f0939ac5bfe228c7e5c4fbc"
+hash = "c002cace6c012414093165d49baaf9a059946156b8ec654b8ef7c8bc56eb350b"
 
 [[files]]
 file = "config/puffish_skills/categories/fighter/skills.json"
@@ -82,27 +86,51 @@ hash = "30374ec138c6f14c2f8de078dafda1285ad4be590dd9114e01dfe48497b5cd52"
 
 [[files]]
 file = "kubejs/data/mc5e/function/check/save.mcfunction"
-hash = "6d8fafa9aa6ef07c95c7a901e6fe4faeade7798732d4597a7f079af41a9cb302"
+hash = "63ad7541e40b91f3065652cffcee8bad67831e0ec8006e70f9ba32813d1204f8"
 
 [[files]]
 file = "kubejs/data/mc5e/function/check/skill.mcfunction"
-hash = "b7d74dc7539174a2ebe54f13b73e806f4250df8f7614c28ccd48bd7d4e5eb64a"
+hash = "933ef5b15445d258d616d900eb1378e5a1fb173f5f258472c6d0e5ef6ad5288c"
+
+[[files]]
+file = "kubejs/data/mc5e/function/class/fighter/asi_spend.mcfunction"
+hash = "98ff22672e2e9232a42d73a2075e35628f4149a0588d17aa9e4da44408730657"
 
 [[files]]
 file = "kubejs/data/mc5e/function/class/fighter/l1_style.mcfunction"
-hash = "4518cc1e307f5d9450fdd0e9fb2f742ca8b2164dbbe00571c477ca2460f208d0"
+hash = "a78e47becaa983db99650034d7972c9a5fbaa8ba8261d4c09a96aa2d1c011dd4"
+
+[[files]]
+file = "kubejs/data/mc5e/function/class/fighter/l1_style_lock.mcfunction"
+hash = "04f8e47837bb797b93f7c041587e1c5fe0ed8128c10351fe2b87df8ba4cae524"
 
 [[files]]
 file = "kubejs/data/mc5e/function/class/fighter/l2_surge.mcfunction"
-hash = "e24431aac8ec4c802da8819e0ac9d01fbf1bf2321be959c3d1211cd81fd31b57"
+hash = "15899c4d2cd6ce80c1b9fc72550ff58b791d97f8c5f8a086c0325afdddfcd5c5"
+
+[[files]]
+file = "kubejs/data/mc5e/function/class/fighter/l2_surge_lock.mcfunction"
+hash = "27936b204ec25f993400131cf65a8c956789615cb51fbaa4104557999e007a6a"
+
+[[files]]
+file = "kubejs/data/mc5e/function/class/fighter/l3_champion.mcfunction"
+hash = "561c262eed7e3d424867176bc4e80d6ada0f61be9621c0cacd42314f3c83a5aa"
+
+[[files]]
+file = "kubejs/data/mc5e/function/class/fighter/l4_asi.mcfunction"
+hash = "923107fd1296a6345b35298fa06c466296346b71f67f0de8cc5109f349651f6e"
 
 [[files]]
 file = "kubejs/data/mc5e/function/class/fighter/l5_extra.mcfunction"
-hash = "743f20b741033cd7e098562dfb5d9f02c9f79d81d61daf555f8a23034da5dfe4"
+hash = "3a8c441047f1a1cef724518d6f1489b267d4591c5366564601d4ef520759b2a3"
+
+[[files]]
+file = "kubejs/data/mc5e/function/class/fighter/l5_extra_lock.mcfunction"
+hash = "391bb6f9219ab4cf4518f3e3053e368deae8b3a6949d47b36344ed4fd4d5de45"
 
 [[files]]
 file = "kubejs/data/mc5e/function/core/derive_mods.mcfunction"
-hash = "e8135e1878e72d00d64550497b14af7da07b7155659d9956965f985a10ff918a"
+hash = "22b34902ee0e3036ba68b16ef18461bb05ca59a248cbe30e3660d4eee5623364"
 
 [[files]]
 file = "kubejs/data/mc5e/function/core/derive_prof.mcfunction"
@@ -110,7 +138,7 @@ hash = "7df52fec65d2d83e2797b3faf3a23e52edf8c4dc3e8c49e0cddbb69f76d75620"
 
 [[files]]
 file = "kubejs/data/mc5e/function/creation/cost.mcfunction"
-hash = "da1ff7642b1ae3d086d9b36645f93da0301f7b450c4474b2fa01f4cee6a8eb12"
+hash = "038bb3cd48b11098e0c48e1c79c45faea835b283b6b6bda6dd5b78a599f69abd"
 
 [[files]]
 file = "kubejs/data/mc5e/function/creation/finish.mcfunction"
@@ -118,7 +146,7 @@ hash = "bc75255de3ef850c7f96901856eb7109060d285ae207c52042515ce1521d318f"
 
 [[files]]
 file = "kubejs/data/mc5e/function/creation/set_score.mcfunction"
-hash = "fa9dedfcbc0eec50747e5ac76d89f78e18b49038f2ddb8fe21188cb547c3529a"
+hash = "e5f03f2a6a15f6ba7d381c5f2df8d7f45b8098271fbde1eebaea31b730573cf9"
 
 [[files]]
 file = "kubejs/data/mc5e/function/creation/start.mcfunction"
@@ -146,15 +174,15 @@ hash = "3a1dba5ef5b19483ea52577c571bc12855bb00b8ba4e3ccd2587933f65081514"
 
 [[files]]
 file = "kubejs/data/mc5e/function/init.mcfunction"
-hash = "1028efdbab904eb71c3f75000aaf8b88866c3472ee71fb366984ef0545c521c1"
+hash = "5d7773770edb142d093dfbb2dc3bda36d75c899893c09574ec0b0a7c03119921"
 
 [[files]]
 file = "kubejs/data/mc5e/function/race/dwarf/apply.mcfunction"
-hash = "f52760ef504f86c7dd6425d7f375f824f94d91c527393bc304659d132d532805"
+hash = "7439b2be9678099dab579333fbc80dbb3cdf6d22bfcdb6c08da6f815662b2467"
 
 [[files]]
 file = "kubejs/data/mc5e/function/race/dwarf/revoke.mcfunction"
-hash = "b8c1ea35b70f8db2d72953b77a799ab3ec736cc79a063c520cb9abe72ba13dc7"
+hash = "6776e3ea58e201e483d8044e49df2358843911aa2c5f8a42bd2b812995f47aa3"
 
 [[files]]
 file = "kubejs/data/mc5e/function/test/assert_eq.mcfunction"
@@ -190,7 +218,7 @@ hash = "17cd30fbee3c1269e37efd4c8d15da08e814db2ce827c3c88268f3e400c435f9"
 
 [[files]]
 file = "kubejs/data/mc5e/function/test/suite/creation.mcfunction"
-hash = "5d291ccf4c027dc559bc5c95a318dd533dd88c01a2f107023d35e4de1e9d78d8"
+hash = "831e5dca5164bb6a15b075f9ebfc90949604bf2b193594725fca84de726966fa"
 
 [[files]]
 file = "kubejs/data/mc5e/function/test/suite/dice.mcfunction"
@@ -198,11 +226,11 @@ hash = "d0f45deb7dcdcbd4fd716cbe64de19c35907dd093bd1fad05ef8c93c10239086"
 
 [[files]]
 file = "kubejs/data/mc5e/function/test/suite/fighter.mcfunction"
-hash = "e3faef1e9f4fed8daf9b863dbc05b058410d6cc8ce4c97a75d6c457caed7c7d9"
+hash = "918938838f90633cf1c5adc4d813641d4cf98535bf83946b625ceb59c98cbe2f"
 
 [[files]]
 file = "kubejs/data/mc5e/function/test/suite/mods.mcfunction"
-hash = "655f7886b03337268a4135dfa31a9495dd2ccb607ebfef83cf6d87c8f31acd3b"
+hash = "b6ecf9d7cde33c49ffe220cf14d52a63d8913eb9a79f8f576db7528e259a25b3"
 
 [[files]]
 file = "kubejs/data/mc5e/function/test/suite/prof.mcfunction"
@@ -210,15 +238,15 @@ hash = "48f7e19c15cd8b8165f798160135524dbd364a4897acade8c257b7fa392a2474"
 
 [[files]]
 file = "kubejs/data/mc5e/function/test/suite/race.mcfunction"
-hash = "6c2e7bd030dc1f25c9c31365f72e83751cfcb3c4c18bab1b106280e316c48b73"
+hash = "54bfb5efefe537439d42c858f8bf5b8bb32f3b82a4da2b483f5a531bc1f32fc3"
 
 [[files]]
 file = "kubejs/data/mc5e/function/test/suite/save.mcfunction"
-hash = "0c61faac8ed106d2f41dd4ee194ec398bd66e5b50e83902f857d812441d97785"
+hash = "c23b5e324911087cab516290061972009355471fd781f141c94962461efaa354"
 
 [[files]]
 file = "kubejs/data/mc5e/function/test/suite/skill.mcfunction"
-hash = "1718b2d6f1cc20c34ae3db1cab79726c7fb2f1e5826f9167091c07e503cb5ecf"
+hash = "07d1e713b49794c2fceadac62d298a05bb903170ab904b62569d3487c843e20c"
 
 [[files]]
 file = "kubejs/data/mc5e/loot_table/class/fighter/champion_strike.json"
