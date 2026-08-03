@@ -1,112 +1,32 @@
 hash-format = "sha256"
 
 [[files]]
-file = ".superpowers/sdd/2026-08-02-foundation-resolution-layer/progress.md"
-hash = "e9731dbff0799edb7ee99513f64b4fad5506fec9a639fb86c77e22d78b355012"
+file = "config/originpacks/mc5e/data/mc5e/origins/origin_layers/origin.json"
+hash = "6588836e03a40918ca964ee440ac06040f695d2f24a57ad6203bf47ee7861b15"
 
 [[files]]
-file = ".superpowers/sdd/2026-08-02-foundation-resolution-layer/review-0dbaeac..c5e209e.diff"
-hash = "bf85319b4f39677f770a1f364e135d068607ead385561c221b1cf14a079f5c44"
+file = "config/originpacks/mc5e/data/mc5e/origins/origins/dwarf.json"
+hash = "bf39733106f59424f5be7483dbad267647b603b3083201bb8d751648318692a5"
 
 [[files]]
-file = ".superpowers/sdd/2026-08-02-foundation-resolution-layer/review-14dcc8f..0dbaeac.diff"
-hash = "1a37a0e3e35efad2936f3a1e5a702c63373b626f3797df3ad54924aed820429b"
+file = "config/originpacks/mc5e/data/mc5e/origins/powers/dwarf_ability_scores.json"
+hash = "71eea107fad28fc23f03b6268e6562220b655af66893a3b150c584b4fb4603f0"
 
 [[files]]
-file = ".superpowers/sdd/2026-08-02-foundation-resolution-layer/review-5729ccc..8dd888f.diff"
-hash = "21c64472ed9a76ff498049263645058da9a6eac587f7aff468837890b64764a4"
+file = "config/originpacks/mc5e/data/mc5e/origins/powers/dwarf_darkvision.json"
+hash = "3c74b072af66970da6e83b75e5e4df38ababa719392038369c400c51cde482a9"
 
 [[files]]
-file = ".superpowers/sdd/2026-08-02-foundation-resolution-layer/review-7b97ea4..5729ccc.diff"
-hash = "65a22beddf8c6fa6a74ca987b3dea525ded782f1a371697370ca09d87a50a31b"
+file = "config/originpacks/mc5e/data/mc5e/origins/powers/dwarf_resilience.json"
+hash = "f270d1b47d7f3a9e2b2ba1e26bc9a89a527dd00959383a3e90d6d328e8353eaa"
 
 [[files]]
-file = ".superpowers/sdd/2026-08-02-foundation-resolution-layer/review-8dd888f..14dcc8f.diff"
-hash = "7f6c99d2842b6083627f39900b8e29ee99ce6e6434814e8a2417210126f5ba1c"
+file = "config/originpacks/mc5e/data/mc5e/origins/powers/dwarf_speed.json"
+hash = "9899b8f0dd98262f658c5cbd8792dd55766dc580547871ec3cdef1722e8d2d58"
 
 [[files]]
-file = ".superpowers/sdd/2026-08-02-foundation-resolution-layer/review-c3ef9ce..e66f2b1.diff"
-hash = "f5e5a793f982e03ab07972d9c8bf5eb277bff50de4df9991227358c9561edbde"
-
-[[files]]
-file = ".superpowers/sdd/2026-08-02-foundation-resolution-layer/review-c5e209e..c3ef9ce.diff"
-hash = "15f294a70fc479d37430154d3d325cb35dd497648460961b447691ca65f5f893"
-
-[[files]]
-file = ".superpowers/sdd/2026-08-02-foundation-resolution-layer/review-e5fb3f2..16f44e8.diff"
-hash = "ba18ec6ebd908187c2a2acf9b63641c6c52c1b721c33459e7e8b970d01f0dfcb"
-
-[[files]]
-file = ".superpowers/sdd/2026-08-02-foundation-resolution-layer/task-0-report.md"
-hash = "6da3865401505ee8bd3a94f1fdc932c812bc04819212ff7ad4c21dffb32abe43"
-
-[[files]]
-file = ".superpowers/sdd/2026-08-02-foundation-resolution-layer/task-1-brief.md"
-hash = "4f4480e1c6e52256c8d36fa24365139ace600115ed76f63c569ddb2612ec27cd"
-
-[[files]]
-file = ".superpowers/sdd/2026-08-02-foundation-resolution-layer/task-1-report.md"
-hash = "65ddb5d12fb24db8e27012c41b3b7deeae23b8a8d494a831a79f240622d0f465"
-
-[[files]]
-file = ".superpowers/sdd/2026-08-02-foundation-resolution-layer/task-2-brief.md"
-hash = "745d176184ffcfd8b05f363ada01539fa12835caf89bc70d0d0ed74dd768bd81"
-
-[[files]]
-file = ".superpowers/sdd/2026-08-02-foundation-resolution-layer/task-2-report.md"
-hash = "72f297e096ac671f5ed3079f2ce08e74439a56d976b4626eeec7adad5308b858"
-
-[[files]]
-file = ".superpowers/sdd/2026-08-02-foundation-resolution-layer/task-3-brief.md"
-hash = "953a0c7be77b267b8cc76c84e30701aa5209cf29c26b5160082f0a174eea519b"
-
-[[files]]
-file = ".superpowers/sdd/2026-08-02-foundation-resolution-layer/task-3-report.md"
-hash = "38c53fdc88bdd150bb4e7f266d06eb1f016da0d064ceb6995c241e2491fc001c"
-
-[[files]]
-file = ".superpowers/sdd/2026-08-02-foundation-resolution-layer/task-4-brief.md"
-hash = "2e47e6cf6cbf6f02f2568373d57f9516049b15eac6c571c6f4cfde960dcc8530"
-
-[[files]]
-file = ".superpowers/sdd/2026-08-02-foundation-resolution-layer/task-4-report.md"
-hash = "7ec9633ddd45c41815322b2cdff68c78a2990c76ce6b25bdd485d3cc49a9a013"
-
-[[files]]
-file = ".superpowers/sdd/2026-08-02-foundation-resolution-layer/task-5-brief.md"
-hash = "850e23e60c14037ea59d47624347085c1aae67ff59bc0c912e58cb3076f14e9f"
-
-[[files]]
-file = ".superpowers/sdd/2026-08-02-foundation-resolution-layer/task-5-report.md"
-hash = "8f579b0904d3e80b4f86a15d14a9616369bdf6c5dd66bec58319d62d0a539e7c"
-
-[[files]]
-file = ".superpowers/sdd/2026-08-02-foundation-resolution-layer/task-6-brief.md"
-hash = "dd610ec3c800d0c7e23a64f093ae27002928a83da94fd43f0d52644a0b5869c5"
-
-[[files]]
-file = ".superpowers/sdd/2026-08-02-foundation-resolution-layer/task-6-report.md"
-hash = "47ebbb630cbcd8b408935235bcefa32dea7b68efb9faafd8a0500fd961aec243"
-
-[[files]]
-file = ".superpowers/sdd/2026-08-02-foundation-resolution-layer/task-7-brief.md"
-hash = "e115cef7a4fdbb86d8ee044f4a8a4576e83ea17597c5ff68070d8f3344d5864f"
-
-[[files]]
-file = ".superpowers/sdd/2026-08-02-foundation-resolution-layer/task-7-report.md"
-hash = "24cde0e432d2a8cd170ab220562fbc4557fb5cb078554f7a17f2673f5207c7df"
-
-[[files]]
-file = ".superpowers/sdd/2026-08-02-foundation-resolution-layer/task-8-brief.md"
-hash = "604353554064778aedc021a462077295cd57eaf3257651edd9ae850c717e7866"
-
-[[files]]
-file = ".superpowers/sdd/2026-08-02-foundation-resolution-layer/task-8-report.md"
-hash = "d689043b3dd0b6a741c8485ffffb69f92827be240f6d8ee441a0e6b27ca786da"
-
-[[files]]
-file = ".superpowers/sdd/2026-08-02-foundation-resolution-layer/task-9-brief.md"
-hash = "87348c1324aac8be26495cd50cd47ee63f826fea2fcc2cc1daf7cd8e78ecc818"
+file = "config/originpacks/mc5e/pack.mcmeta"
+hash = "e3229d47570c8b0b339b077b030e0e25014a6dcaa526d3e80eaa116b50e6abf2"
 
 [[files]]
 file = "kubejs/README.txt"
@@ -190,7 +110,11 @@ hash = "3a1dba5ef5b19483ea52577c571bc12855bb00b8ba4e3ccd2587933f65081514"
 
 [[files]]
 file = "kubejs/data/mc5e/function/init.mcfunction"
-hash = "011748a7c126e7c5a0d0d9f443015aafe9eddef81e72db3a24827142de0a42d8"
+hash = "807deaa714cc8a14306845c4826cd9dbef8aa54e3a7fb3fa96371001f6339d85"
+
+[[files]]
+file = "kubejs/data/mc5e/function/race/dwarf/apply.mcfunction"
+hash = "750ddac0c1cc50ce8be25c2c9f5c3cfee47a8b52672e3682304937ff4037d949"
 
 [[files]]
 file = "kubejs/data/mc5e/function/test/assert_eq.mcfunction"
@@ -210,7 +134,7 @@ hash = "6b5335aef61620666449922bd8dc8f1822b729a12b0d7431559b9336636120a1"
 
 [[files]]
 file = "kubejs/data/mc5e/function/test/run_all.mcfunction"
-hash = "a36b0fd7d52a2c4347b07892f893ee0c2fa100f1bb9282ac44afe5ab2a4a6fac"
+hash = "0116c0dedba21218a3f2c64220eb8f8a244f4dd49e4a18dee892dd5442b7aba1"
 
 [[files]]
 file = "kubejs/data/mc5e/function/test/subject.mcfunction"
@@ -239,6 +163,10 @@ hash = "655f7886b03337268a4135dfa31a9495dd2ccb607ebfef83cf6d87c8f31acd3b"
 [[files]]
 file = "kubejs/data/mc5e/function/test/suite/prof.mcfunction"
 hash = "48f7e19c15cd8b8165f798160135524dbd364a4897acade8c257b7fa392a2474"
+
+[[files]]
+file = "kubejs/data/mc5e/function/test/suite/race.mcfunction"
+hash = "42b0af3f9e7e78f6d8a34b537dee96e918c31c95c1c10cfe46e84de9f6988baa"
 
 [[files]]
 file = "kubejs/data/mc5e/function/test/suite/save.mcfunction"
@@ -271,8 +199,48 @@ hash = "19d6b20763edf0247e395db37d6e7e5b012ca063f5820c81a6330baff2218c4e"
 metafile = true
 
 [[files]]
+file = "mods/archers-expansion.pw.toml"
+hash = "da13585272fb79d71a7d7665066593aba7c8a3ab40e45f0c18ac945bf92e8f1c"
+metafile = true
+
+[[files]]
+file = "mods/archers.pw.toml"
+hash = "741c0856c461e745d7d9d691e0e246b51f5728bd0b471543b5ac58df09c9dd7a"
+metafile = true
+
+[[files]]
+file = "mods/architectury-api.pw.toml"
+hash = "187eafde5974beee1263538b462b7b8fe2fc8948c5d413980d9796d55928580b"
+metafile = true
+
+[[files]]
+file = "mods/armory-rpg-series.pw.toml"
+hash = "0d5ca5045facab29bf95975f893e0b8e2e854d63291ccf6394951f62ff056bdc"
+metafile = true
+
+[[files]]
+file = "mods/arsenal-rpg-series.pw.toml"
+hash = "3c2bb175a3b3b9d1e5d33c447a49843a4994a51d247eb595687522489648c8f1"
+metafile = true
+
+[[files]]
+file = "mods/artifacts.pw.toml"
+hash = "5a21b57951f08465ee9a49e5a7650655291dd441e8ee114c6a7c7caf0a180527"
+metafile = true
+
+[[files]]
 file = "mods/attributes.pw.toml"
 hash = "7b8b82bf778a7930edbf2ea63c177f07202c519b6982306eee2fe7c9acbd9dc6"
+metafile = true
+
+[[files]]
+file = "mods/azurelib-armor.pw.toml"
+hash = "86cd6395d41e52dccd3a428f5c1ee72b000ff202a818a9b34e55d2f9d8d66419"
+metafile = true
+
+[[files]]
+file = "mods/berserker-rpg-class.pw.toml"
+hash = "d29e43039161cac96cee76f0b4bda1f14d93513de0f9a3fd2074e75006e45837"
 metafile = true
 
 [[files]]
@@ -311,13 +279,53 @@ hash = "8f7ec1d22f09c9a78d88a13763e4e780f6111e45685f8147e7afd6e49aea4a5c"
 metafile = true
 
 [[files]]
+file = "mods/dungeon-difficulty.pw.toml"
+hash = "84b3111094c93f095e1cfece1aea308f005e91a3e90d4f044202108cabefec6f"
+metafile = true
+
+[[files]]
+file = "mods/elemental-wizards-rpg.pw.toml"
+hash = "61086e61aa5ff7968b71c1e49f367672818c9b98eea2ef44f149ed07d4eb5327"
+metafile = true
+
+[[files]]
+file = "mods/epic-knights-shields-armor-and-weapons.pw.toml"
+hash = "276a01bd8812a9bd3619952524c976829e4fc93c2824e0af963cdfa2c407b331"
+metafile = true
+
+[[files]]
 file = "mods/ferrite-core.pw.toml"
 hash = "73360e397134d238ee8fd21d33fd7f9275e9441f74f8f1b6ed92278877c0b9f1"
 metafile = true
 
 [[files]]
+file = "mods/forcemaster-rpg-class.pw.toml"
+hash = "d515d85273888d7a3d8f8a0941781d2546f58067233a69b64a0c73868a6c4229"
+metafile = true
+
+[[files]]
 file = "mods/forgified-fabric-api.pw.toml"
 hash = "bdc751ad0e632ae3b25839d12bd5d548f575719baf61767b5ab64aa99d120ccc"
+metafile = true
+
+[[files]]
+file = "mods/fzzy-config.pw.toml"
+hash = "f9c118b7a66238a7f9e052705e82402e57c7a5b753d62d679b94701ede479752"
+metafile = true
+
+[[files]]
+file = "mods/gottschcore.pw.toml"
+hash = "f2eaa0dfdd927ba931c9c80a7af71982a61054f3dd88de097cd4db89da20fa23"
+metafile = true
+
+[[files]]
+file = "mods/jewelry.pw.toml"
+hash = "b6f82ff4751fbc4be720a8da551b6853eea0611dfd50d10d9b2414833d6ea49f"
+metafile = true
+
+[[files]]
+file = "mods/kotlin-for-forge.pw.toml"
+hash = "712a69b3569a8055979de6eea262068535fe182dffb3833e53e5833e9cbf9766"
 metafile = true
 
 [[files]]
@@ -336,13 +344,28 @@ hash = "edc75ace846ae34c1cb4cf4a44106e1fb035b1eee0432765a716098c9a4b5823"
 metafile = true
 
 [[files]]
+file = "mods/mob-dice-attributes.pw.toml"
+hash = "18f48149f69a9b62a8655bc4497ea8fde4c54efb15acc5f330b9fc4d0bace0af"
+metafile = true
+
+[[files]]
 file = "mods/modernfix.pw.toml"
 hash = "6d3ff3b7bbcc97fa06bdddcf2b3b7646168497ba6d7104bdea376f1bc65f9a93"
 metafile = true
 
 [[files]]
+file = "mods/more-rpg-library.pw.toml"
+hash = "db57f8afe58c206e7516e147a572393ef283cf06056bda9f07102e27d47ac2e7"
+metafile = true
+
+[[files]]
 file = "mods/neo-origins.pw.toml"
 hash = "f405b11c94c202ad44a7e1de9858783c1304b7466e5d8d89df99e55dd85b5902"
+metafile = true
+
+[[files]]
+file = "mods/open-parties-and-claims.pw.toml"
+hash = "2dc5bf4118f932f3d328b163e1b97972964ac33e82c4eb89f2f122ef0661de7e"
 metafile = true
 
 [[files]]
@@ -356,13 +379,33 @@ hash = "84cb0dcad9ac46d22adba4fb7924951affa6ac5e46027a3b25fa9a0db8d91b2b"
 metafile = true
 
 [[files]]
+file = "mods/paladins-and-priests.pw.toml"
+hash = "af65b5acfaf21be51010310df60c8bc2209d834239a81fb85a13cea8732a8eef"
+metafile = true
+
+[[files]]
 file = "mods/playeranimator.pw.toml"
 hash = "93284ca7f2f23f0bb76d42b797cabf2aea1914ee9825bec82bf6ffe4c60dda0d"
 metafile = true
 
 [[files]]
+file = "mods/ranged-weapon-api.pw.toml"
+hash = "c0014740246a7e9427afe968d43e129f4d21b899e0e04fa036bab758bc11f713"
+metafile = true
+
+[[files]]
+file = "mods/relics-rpg.pw.toml"
+hash = "10d3e32162d601eef892f9cecde6028ec48881999b063138b3674a45e2200b2b"
+metafile = true
+
+[[files]]
 file = "mods/rhino.pw.toml"
 hash = "e55ca32b338a0e0540f4fec5170675d860566255ae0f45692a00cb4ebf2eb535"
+metafile = true
+
+[[files]]
+file = "mods/rogues-and-warriors.pw.toml"
+hash = "5c937bc2d1c48f2c9af5962fe83ad55b78cdeb00e8c5b801cc609c66d980f2f8"
 metafile = true
 
 [[files]]
@@ -373,6 +416,21 @@ metafile = true
 [[files]]
 file = "mods/servercore.pw.toml"
 hash = "33454564d216f62d011ac78fc0aa2a49977ac1161f10f4accb1d33a9934969df"
+metafile = true
+
+[[files]]
+file = "mods/shield-api.pw.toml"
+hash = "08f35f067c7a764a894254a8e5c790a8de5e03f21fcff2875a14a31f16b6627a"
+metafile = true
+
+[[files]]
+file = "mods/simply-swords.pw.toml"
+hash = "1d37ac39109aa15d03a3a7ddf6402d63f72277acafca53f61830046acfe6edb0"
+metafile = true
+
+[[files]]
+file = "mods/simply-tooltips.pw.toml"
+hash = "320d755339086e8fb35709328ad7b094ecbf7c500d61c08c535ec7d277fe1053"
 metafile = true
 
 [[files]]
@@ -396,9 +454,21 @@ hash = "2692737dde2f76fb308177849db90edeb2dd49655daaba4f35adf9106c6c6e10"
 metafile = true
 
 [[files]]
-file = "scripts/mc.sh"
-hash = "4402ca148b89256f8b332dc470082b00b68da4d76cda48eff15dd38542e0f96b"
+file = "mods/structure-pool-api.pw.toml"
+hash = "1e29968c1d8f6c6ff9de68ceb1f4a477fbf2ebd404ccf6ed59e8c9c2c4285d95"
+metafile = true
 
 [[files]]
-file = "scripts/rcon.py"
-hash = "e1a22e80f56d00fc9fbaafb6cba0dc0d849e572295fe86fd5a7600a6e7ef8b28"
+file = "mods/village-taverns.pw.toml"
+hash = "8cc0abc83f6856b8f5b6cbcd1c36da9d9315d273fe8c4ec87fbdafa337f82f0a"
+metafile = true
+
+[[files]]
+file = "mods/witcher-rpg-class.pw.toml"
+hash = "b993c3fb1a027bb2cb2afe1b03d3a2e2184b1d1218c5159a9f07b374cd400e98"
+metafile = true
+
+[[files]]
+file = "mods/wizards.pw.toml"
+hash = "c3080aaa8d8dd3f62b7c306f61ed53cc1a43cb03a1b069e2008c67657467d5ca"
+metafile = true

@@ -1,0 +1,13 @@
+name = "Paladins & Priests (RPG Series)"
+filename = "paladins-neoforge-3.0.5+1.21.1.jar"
+side = "both"
+
+[download]
+url = "https://cdn.modrinth.com/data/FxXkHaLe/versions/SpQRKYSI/paladins-neoforge-3.0.5%2B1.21.1.jar"
+hash-format = "sha512"
+hash = "18de311c30f246183beef3175f0d348910d1e84e324b634dc98e596c856f064581baf3011459096aea451a0782683ed6d1bfa960871a4e82dc57fdf519b8b6a5"
+
+[update]
+[update.modrinth]
+mod-id = "FxXkHaLe"
+version = "SpQRKYSI"

@@ -2,6 +2,8 @@ docs/
 .github/
 README.md
 .gitignore
+.superpowers/
+scripts/
 
 # Local test server instance — not part of the pack definition. Excluding it
 # is also required, not just tidy: run/kubejs is a symlink back to kubejs/,
