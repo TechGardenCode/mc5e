@@ -11,3 +11,10 @@
 execute if score @s mc5e.champ_item matches 1 run return 0
 scoreboard players set @s mc5e.champ_item 1
 loot give @s loot mc5e:class/fighter/champion_strike
+
+# Level 3 — max, not set (see l1_style.mcfunction). This node's own `command`
+# reward type does not re-fire on reload (isAction-gated, confirmed there),
+# so a flat set would be safe today too, but max costs nothing extra and
+# keeps every spine node's level-advance line identical and copy-safe.
+scoreboard players operation @s mc5e.level > $three mc5e.const
+function mc5e:core/derive_prof

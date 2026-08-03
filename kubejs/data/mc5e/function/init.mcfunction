@@ -1,8 +1,12 @@
-# Constants for integer division. Scoreboard /= requires a score, not a literal.
+# Constants for integer division, and for the max/min-operation guards below
+# (scoreboard `/=`, `>`, `<` all require a score operand, not a literal).
 scoreboard objectives add mc5e.const dummy "mc5e constants"
+scoreboard players set $zero mc5e.const 0
 scoreboard players set $one mc5e.const 1
 scoreboard players set $two mc5e.const 2
+scoreboard players set $three mc5e.const 3
 scoreboard players set $four mc5e.const 4
+scoreboard players set $five mc5e.const 5
 
 # Test counters
 scoreboard objectives add mc5e.test.pass dummy "mc5e tests passed"
@@ -37,6 +41,14 @@ scoreboard objectives add mc5e.total dummy "Check total"
 scoreboard objectives add mc5e.dc dummy "Difficulty class"
 scoreboard objectives add mc5e.result dummy "Check result"
 scoreboard objectives add mc5e.tmp dummy "scratch"
+
+# Point-buy cost() return value — deliberately its OWN objective, not
+# mc5e.tmp, even though it is only ever read immediately after cost() runs.
+# mc5e.tmp is reused as local scratch inside several unrelated functions
+# (ac/recalc, check/save); sharing it here would make the cost()->set_score
+# cross-function contract fragile to a future call landing between the
+# write and the read. See creation/cost.mcfunction + creation/set_score.mcfunction.
+scoreboard objectives add mc5e.cost_ret dummy "cost() return value"
 
 # Skill proficiency flags: 0 = none, 1 = proficient, 2 = expertise
 scoreboard objectives add mc5e.sk.ath dummy "Athletics"
@@ -75,8 +87,13 @@ scoreboard objectives add mc5e.int.sp dummy "INT spend"
 scoreboard objectives add mc5e.wis.sp dummy "WIS spend"
 scoreboard objectives add mc5e.cha.sp dummy "CHA spend"
 
-# Race: 0 unset, 1 dwarf. Later races extend this enum.
+# Race: 0 unset, 1 dwarf. Later races extend this enum. mc5e.race is
+# informational display state only — revocation guards key off each race's
+# own flag (mc5e.race.<name> below), not this shared enum, so a second
+# race's GAINED firing before this race's LOST can't make this race's
+# revoke silently no-op. See race/dwarf/apply.mcfunction + revoke.mcfunction.
 scoreboard objectives add mc5e.race dummy "Race"
+scoreboard objectives add mc5e.race.dwarf dummy "Currently dwarf"
 
 # Class: 0 unset, 1 fighter. Later classes extend this enum.
 scoreboard objectives add mc5e.class dummy "Class"

@@ -18,10 +18,13 @@ execute as @e[tag=mc5e_test_t] run function mc5e:class/fighter/l1_style
 function mc5e:test/assert_eq {holder:"@e[tag=mc5e_test_t,limit=1]",obj:"mc5e.class",val:1,msg:"Fighting Style sets class to fighter"}
 function mc5e:test/assert_eq {holder:"@e[tag=mc5e_test_t,limit=1]",obj:"mc5e.attacks",val:1,msg:"Fighting Style grants the base 1 attack"}
 function mc5e:test/assert_eq {holder:"@e[tag=mc5e_test_t,limit=1]",obj:"mc5e.second_wind",val:1,msg:"Fighting Style also grants 1 Second Wind use"}
+function mc5e:test/assert_eq {holder:"@e[tag=mc5e_test_t,limit=1]",obj:"mc5e.level",val:1,msg:"Fighting Style advances character level to 1 (Critical 1 fix)"}
 
 # --- Extra Attack at level 5 sets attacks to 2 ---
 execute as @e[tag=mc5e_test_t] run function mc5e:class/fighter/l5_extra
 function mc5e:test/assert_eq {holder:"@e[tag=mc5e_test_t,limit=1]",obj:"mc5e.attacks",val:2,msg:"Extra Attack grants 2 attacks"}
+function mc5e:test/assert_eq {holder:"@e[tag=mc5e_test_t,limit=1]",obj:"mc5e.level",val:5,msg:"Extra Attack advances character level to 5 (Critical 1 fix)"}
+function mc5e:test/assert_eq {holder:"@e[tag=mc5e_test_t,limit=1]",obj:"mc5e.prof",val:3,msg:"level 5 must yield proficiency +3, not the +2 a stuck mc5e.level would give (Critical 1 regression guard)"}
 
 # Regression: l1_style must NEVER stomp Extra Attack back to 1. Puffish's
 # per-definition reward re-fire order across a category is a plain HashMap
@@ -85,5 +88,37 @@ function mc5e:test/assert_eq {holder:"@e[tag=mc5e_test_t,limit=1]",obj:"mc5e.asi
 execute as @e[tag=mc5e_test_t] run function mc5e:class/fighter/asi_spend {abil:"mc5e.dex"}
 function mc5e:test/assert_eq {holder:"@e[tag=mc5e_test_t,limit=1]",obj:"mc5e.dex",val:12,msg:"asi_spend with 0 points left does not change the ability score"}
 function mc5e:test/assert_eq {holder:"@e[tag=mc5e_test_t,limit=1]",obj:"mc5e.asi_pts",val:0,msg:"asi_spend with 0 points left does not go negative"}
+
+# --- Important 5: ASI caps at 20 and refuses a typo without spending a point ---
+scoreboard players set @e[tag=mc5e_test_t] mc5e.asi_pts 1
+scoreboard players set @e[tag=mc5e_test_t] mc5e.str 20
+execute as @e[tag=mc5e_test_t] run function mc5e:class/fighter/asi_spend {abil:"mc5e.str"}
+function mc5e:test/assert_eq {holder:"@e[tag=mc5e_test_t,limit=1]",obj:"mc5e.str",val:20,msg:"asi_spend refuses to raise an ability score past the 5e cap of 20"}
+function mc5e:test/assert_eq {holder:"@e[tag=mc5e_test_t,limit=1]",obj:"mc5e.asi_pts",val:1,msg:"asi_spend does not consume a point when capped"}
+
+execute as @e[tag=mc5e_test_t] run function mc5e:class/fighter/asi_spend {abil:"mc5e.stir"}
+function mc5e:test/assert_eq {holder:"@e[tag=mc5e_test_t,limit=1]",obj:"mc5e.asi_pts",val:1,msg:"asi_spend with an unrecognised ability objective does not consume a point (typo guard)"}
+
+# --- Important 4 (class half): lock_command composes via MIN-operation,
+# the mirror of the MAX-operation already proven for unlock above ---
+
+# Relock only the leaf (Extra Attack). attacks/level must fall back to the
+# tier below it (l1's baseline), not to zero — l1/l2 stay unlocked.
+execute as @e[tag=mc5e_test_t] run function mc5e:class/fighter/l5_extra_lock
+function mc5e:test/assert_eq {holder:"@e[tag=mc5e_test_t,limit=1]",obj:"mc5e.attacks",val:1,msg:"relocking Extra Attack alone reverts attacks to l1's baseline"}
+function mc5e:test/assert_eq {holder:"@e[tag=mc5e_test_t,limit=1]",obj:"mc5e.level",val:4,msg:"relocking Extra Attack alone reverts level to the tier below it"}
+
+# Re-grant Extra Attack, then relock the whole spine together (a full respec
+# cascade), firing the leaf's lock BEFORE the root's — an order that would
+# break a naive flat `set` but must not break MIN-operation.
+execute as @e[tag=mc5e_test_t] run function mc5e:class/fighter/l5_extra
+execute as @e[tag=mc5e_test_t] run function mc5e:class/fighter/l5_extra_lock
+execute as @e[tag=mc5e_test_t] run function mc5e:class/fighter/l2_surge_lock
+execute as @e[tag=mc5e_test_t] run function mc5e:class/fighter/l1_style_lock
+function mc5e:test/assert_eq {holder:"@e[tag=mc5e_test_t,limit=1]",obj:"mc5e.attacks",val:0,msg:"full-spine relock composes to 0 regardless of fire order (MIN-operation)"}
+function mc5e:test/assert_eq {holder:"@e[tag=mc5e_test_t,limit=1]",obj:"mc5e.level",val:0,msg:"full-spine relock drives level back to 0"}
+function mc5e:test/assert_eq {holder:"@e[tag=mc5e_test_t,limit=1]",obj:"mc5e.class",val:0,msg:"relocking Fighting Style clears the class flag"}
+function mc5e:test/assert_eq {holder:"@e[tag=mc5e_test_t,limit=1]",obj:"mc5e.second_wind",val:0,msg:"relocking Fighting Style clears Second Wind"}
+function mc5e:test/assert_eq {holder:"@e[tag=mc5e_test_t,limit=1]",obj:"mc5e.surge",val:0,msg:"relocking Action Surge clears the surge use"}
 
 function mc5e:test/subject_end

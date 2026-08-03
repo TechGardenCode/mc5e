@@ -1,5 +1,8 @@
-# Boundary cases across the full range. The naive (score-10)/2 formula
-# breaks below 10 because integer division truncates toward zero.
+# Boundary cases across the full range. Scoreboard `/=` floors (Mth.floorDiv,
+# not truncation toward zero — see core/derive_mods.mcfunction), so the
+# naive (score-10)/2 formula is actually already correct for negative
+# dividends under real semantics; this suite exists to prove that at the
+# boundaries rather than to guard against a truncation bug that doesn't exist.
 function mc5e:test/subject
 scoreboard players set @e[tag=mc5e_test_t] mc5e.str 10
 scoreboard players set @e[tag=mc5e_test_t] mc5e.dex 9

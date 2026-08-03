@@ -7,5 +7,5 @@
 	},
 	"background": "minecraft:textures/block/gray_concrete.png",
 	"unlocked_by_default": true,
-	"starting_points": 5
+	"starting_points": 1
 }

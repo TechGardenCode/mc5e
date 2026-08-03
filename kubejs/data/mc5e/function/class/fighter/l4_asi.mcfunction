@@ -20,4 +20,9 @@
 execute if score @s mc5e.asi_given matches 1 run return 0
 scoreboard players set @s mc5e.asi_given 1
 scoreboard players set @s mc5e.asi_pts 2
+
+# Level 4 — max, not set (see l1_style.mcfunction).
+scoreboard players operation @s mc5e.level > $four mc5e.const
+function mc5e:core/derive_prof
+
 tellraw @s [{"text":"[mc5e] ","color":"gold"},{"text":"Ability Score Improvement: 2 points to allocate. Run /function mc5e:class/fighter/asi_spend {abil:\"mc5e.str\"} (or dex/con/int/wis/cha) once per point.","color":"white"}]
