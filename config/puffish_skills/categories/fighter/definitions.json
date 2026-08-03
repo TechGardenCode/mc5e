@@ -1,7 +1,7 @@
 {
 	"l1_style": {
 		"title": "Fighting Style",
-		"description": "Choose a Fighting Style. Grants the Fighter class and the base Attack action.",
+		"description": "Choose a Fighting Style, and gain Second Wind (1 self-heal use, restored on a short rest). Grants the Fighter class and the base Attack action.",
 		"icon": { "type": "item", "data": { "item": "minecraft:iron_sword" } },
 		"cost": 1,
 		"required_spent_points": 0,
@@ -38,59 +38,59 @@
 			},
 			{
 				"type": "puffish_skills:command",
-				"data": { "command": "loot give @s loot mc5e:class/fighter/champion_strike" }
+				"data": { "command": "function mc5e:class/fighter/l3_champion" }
 			}
 		]
 	},
 	"l3_battlemaster": {
 		"title": "Martial Archetype: Battle Master",
-		"description": "Learn maneuvers fueled by superiority dice to control the battlefield.",
+		"description": "Not yet implemented — placeholder branch node, subclass content is out of scope for this vertical slice. Learn maneuvers fueled by superiority dice to control the battlefield.",
 		"icon": { "type": "item", "data": { "item": "minecraft:book" } },
 		"cost": 1,
 		"required_spent_points": 2,
 		"rewards": [
 			{
 				"type": "puffish_skills:command",
-				"data": { "command": "tellraw @s [{\"text\":\"[mc5e] \",\"color\":\"gold\"},{\"text\":\"Martial Archetype: Battle Master.\",\"color\":\"white\"}]" }
+				"data": { "command": "tellraw @s [{\"text\":\"[mc5e] \",\"color\":\"gold\"},{\"text\":\"Martial Archetype: Battle Master. (not yet implemented — flavor only)\",\"color\":\"white\"}]" }
 			}
 		]
 	},
 	"l3_eldritch_knight": {
 		"title": "Martial Archetype: Eldritch Knight",
-		"description": "Supplement your combat prowess with a careful study of magic.",
+		"description": "Not yet implemented — placeholder branch node, subclass content is out of scope for this vertical slice. Supplement your combat prowess with a careful study of magic.",
 		"icon": { "type": "item", "data": { "item": "minecraft:blaze_rod" } },
 		"cost": 1,
 		"required_spent_points": 2,
 		"rewards": [
 			{
 				"type": "puffish_skills:command",
-				"data": { "command": "tellraw @s [{\"text\":\"[mc5e] \",\"color\":\"gold\"},{\"text\":\"Martial Archetype: Eldritch Knight.\",\"color\":\"white\"}]" }
+				"data": { "command": "tellraw @s [{\"text\":\"[mc5e] \",\"color\":\"gold\"},{\"text\":\"Martial Archetype: Eldritch Knight. (not yet implemented — flavor only)\",\"color\":\"white\"}]" }
 			}
 		]
 	},
 	"l4_asi": {
 		"title": "Ability Score Improvement",
-		"description": "Increase one ability score by 2, or two ability scores by 1 each.",
+		"description": "Grants 2 points to allocate: +2 to one ability score, or +1 to two. Real, not a stub — increases the actual score and recomputes modifiers/AC. No in-game chooser yet: spend via /function mc5e:class/fighter/asi_spend {abil:\"mc5e.str\"} (or dex/con/int/wis/cha), once per point.",
 		"icon": { "type": "item", "data": { "item": "minecraft:experience_bottle" } },
 		"cost": 1,
 		"required_spent_points": 3,
 		"rewards": [
 			{
 				"type": "puffish_skills:command",
-				"data": { "command": "tellraw @s [{\"text\":\"[mc5e] \",\"color\":\"gold\"},{\"text\":\"Ability Score Improvement chosen.\",\"color\":\"white\"}]" }
+				"data": { "command": "function mc5e:class/fighter/l4_asi" }
 			}
 		]
 	},
 	"l4_feat": {
 		"title": "Feat",
-		"description": "Take a feat instead of an Ability Score Improvement.",
+		"description": "Not yet implemented — placeholder branch node. Unlike Ability Score Improvement, there is no existing feat subsystem in this codebase to build on, so this is flavor text only. Take a feat instead of an Ability Score Improvement.",
 		"icon": { "type": "item", "data": { "item": "minecraft:nether_star" } },
 		"cost": 1,
 		"required_spent_points": 3,
 		"rewards": [
 			{
 				"type": "puffish_skills:command",
-				"data": { "command": "tellraw @s [{\"text\":\"[mc5e] \",\"color\":\"gold\"},{\"text\":\"Feat chosen.\",\"color\":\"white\"}]" }
+				"data": { "command": "tellraw @s [{\"text\":\"[mc5e] \",\"color\":\"gold\"},{\"text\":\"Feat chosen. (not yet implemented — flavor only)\",\"color\":\"white\"}]" }
 			}
 		]
 	},

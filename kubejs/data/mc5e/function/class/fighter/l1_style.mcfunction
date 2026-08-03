@@ -1,6 +1,15 @@
-# Fighter level 1 — Fighting Style. Grants the Fighter class flag and the
-# base one-attack Attack action; the actual style pick (Archery, Defense,
-# etc.) has no scoreboard-observable state yet and is deferred to Plan 4+.
+# Fighter level 1 — Fighting Style AND Second Wind (5e grants both at level
+# 1; there's no separate tree node for Second Wind, same as this file
+# doesn't get a separate node for the Fighting Style pick itself — see
+# below). Grants the Fighter class flag, the base one-attack Attack action,
+# and 1 Second Wind use. The actual Fighting Style pick (Archery, Defense,
+# etc.) and Second Wind's heal-cast action have no scoreboard-observable
+# state yet and are deferred to Plan 4+ — this only grants the *resource*
+# (mc5e.second_wind = 1 use available), exactly like Action Surge
+# (l2_surge.mcfunction) only grants the resource and not the action itself.
+# That is a deliberate, consistent scope line, not an oversight specific to
+# Second Wind: neither ability's actual bonus-action activation exists yet,
+# because that needs the short-rest cycle (Plan 3, blocked on OQ-4/OQ-5).
 #
 # ============================================================================
 # Puffish's Skills config schema — confirmed from source, not guessed
@@ -102,9 +111,10 @@
 #
 # HARVEST PATTERN — confirmed working, no Java: l3_champion's definition
 #   (config/puffish_skills/categories/fighter/definitions.json) adds a second
-#   `puffish_skills:command` reward: `"loot give @s loot
-#   mc5e:class/fighter/champion_strike"`. That loot table
-#   (kubejs/data/mc5e/loot_table/class/fighter/champion_strike.json) has ONE
+#   `puffish_skills:command` reward: `"function mc5e:class/fighter/l3_champion"`
+#   (see that file — it wraps the loot grant in an idempotency guard, below).
+#   That function calls a loot table
+#   (kubejs/data/mc5e/loot_table/class/fighter/champion_strike.json) with ONE
 #   entry: minecraft:iron_sword with the `more_rpg_classes:bind_spell_from_pools`
 #   loot function (registered by the already-installed more-rpg-library mod)
 #   pulling from the `#rogues:spell_book/warrior` tag (shipped by
@@ -121,7 +131,57 @@
 #   as rewards: point a `command` reward at `/loot give @s loot <our table>`,
 #   and let the loot table's item functions (bind_spell_from_pools and
 #   whatever else more-rpg-library/spell_engine expose) do the harvesting.
+#
+#   CAVEAT, found in review round 1 — `loot give` is NOT naturally
+#   idempotent: it manufactures a brand-new item stack every call, unlike a
+#   scoreboard `set`. The one-shot `command` reward type's own isAction gate
+#   (above) protects today (no re-fire on reload/rejoin), but a *respec*
+#   (planned) is a genuine lock->unlock cycle = a genuine second 0->1
+#   transition = a second real item. l3_champion.mcfunction wraps the loot
+#   give in its own scoreboard guard (mc5e.champ_item) for exactly that
+#   future case. **Any class reward that `give`s or `loot give`s a unique
+#   item needs this same guard — it will not save you for free.**
+#
+# ITERATION-ORDER HAZARD, found in review round 1 — SkillDefinitionsConfig.parse
+#   collects definitions with `Collectors.toMap(...)` (plain HashMap, NOT
+#   LinkedHashMap), so `category.definitions().getAll()` — what
+#   updateAllCategories() walks on every reload/rejoin — has NO guaranteed
+#   order across a category's nodes. Two unlock_command rewards that both
+#   unconditionally `set` the SAME objective to DIFFERENT target values (as
+#   l1_style and l5_extra both did to mc5e.attacks, 1 vs 2) race on every
+#   resync: whichever fires last during that pass wins, and which one that
+#   is is a HashMap bucket-order accident, not a contract. Confirmed this
+#   happened to resolve correctly by luck in round-1 testing, which is
+#   exactly why it needed fixing rather than trusting it: l1_style now uses
+#   `scoreboard players operation @s mc5e.attacks > $one mc5e.const` (max,
+#   not set) so it only ever RAISES attacks to its own baseline and can
+#   never stomp a higher tier's value regardless of resync order. This
+#   only had to be fixed at the lowest tier because there are exactly two
+#   tiers today (1 and 2 attacks). A third escalating tier (e.g. a
+#   hypothetical level-11 "3 attacks") would reintroduce the same race
+#   between the 2nd and 3rd tiers and needs the same max-operation
+#   treatment, not a flat `set`.
+#
+# REUSABILITY WARNING for classes 2-12 — the spine's required_spent_points
+#   gating (0/1/2/3/4 for l1/l2/l3-tier/l4-tier/l5) only works because this
+#   tree is CLOSED: exactly one purchasable node exists at every point tier,
+#   so "points spent so far" and "which spine level you've reached" are the
+#   same number. connections.json wires every l3/l4/l5 node directly to
+#   l2_surge (a hub, not a drawn-out spine) specifically so a player can't
+#   accidentally buy two same-tier branch nodes and desync that count from
+#   what an *exclusive* connection alone would still allow — the
+#   required_spent_points value is what actually blocks it, exclusivity only
+#   locks out siblings AFTER one is bought. If a future class adds an
+#   OPTIONAL side node (a node not required to reach the next tier, e.g. an
+#   extra utility pick that costs a point but isn't on the critical path),
+#   every required_spent_points value downstream of it must be re-derived —
+#   "spent so far" no longer equals "spine level reached" once an optional
+#   sink for points exists. There is no guard against this today; the next
+#   author has to notice it themselves.
 # ============================================================================
 scoreboard players set @s mc5e.class 1
-scoreboard players set @s mc5e.attacks 1
+# Max, not set — see ITERATION-ORDER HAZARD above. Never regress this to a
+# flat `set`; it will silently undo Extra Attack on some fraction of reloads.
+scoreboard players operation @s mc5e.attacks > $one mc5e.const
+scoreboard players set @s mc5e.second_wind 1
 tellraw @s [{"text":"[mc5e] ","color":"gold"},{"text":"Fighter: choose a Fighting Style in the skill tree.","color":"white"}]

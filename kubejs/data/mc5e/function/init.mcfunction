@@ -1,5 +1,6 @@
 # Constants for integer division. Scoreboard /= requires a score, not a literal.
 scoreboard objectives add mc5e.const dummy "mc5e constants"
+scoreboard players set $one mc5e.const 1
 scoreboard players set $two mc5e.const 2
 scoreboard players set $four mc5e.const 4
 
@@ -81,5 +82,17 @@ scoreboard objectives add mc5e.race dummy "Race"
 scoreboard objectives add mc5e.class dummy "Class"
 scoreboard objectives add mc5e.surge dummy "Action Surge uses"
 scoreboard objectives add mc5e.attacks dummy "Attacks per action"
+scoreboard objectives add mc5e.second_wind dummy "Second Wind uses"
+
+# Fighter Martial Archetype (Champion): idempotency guard for the harvested-
+# item reward — see class/fighter/l3_champion.mcfunction.
+scoreboard objectives add mc5e.champ_item dummy "Champion item granted"
+
+# Fighter ASI at level 4: a pending-allocation counter, spent one point at a
+# time via class/fighter/asi_spend. asi_given is a separate one-time grant
+# guard so a Puffish re-fire never resets points the player already spent —
+# see class/fighter/l4_asi.mcfunction.
+scoreboard objectives add mc5e.asi_pts dummy "Pending ASI points"
+scoreboard objectives add mc5e.asi_given dummy "ASI already granted"
 
 tellraw @a {"text":"[mc5e] datapack loaded","color":"gray"}
