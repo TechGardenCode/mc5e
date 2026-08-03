@@ -110,13 +110,13 @@ rationale.
 
 ### Dwarf — +2 CON, speed 25, darkvision 60
 
-Dwarven Resilience (poison immunity — see §10). Cut: Dwarven Combat Training,
-tool proficiency, Stonecunning.
+Dwarven Resilience (poison immunity — see §10). Deferred: Dwarven Combat
+Training (OQ-10), tool proficiency (OQ-11). Cut: Stonecunning.
 
 | Heritage | Traits |
 |---|---|
 | Hill Dwarf | +1 WIS · Dwarven Toughness (+1 max HP per level) |
-| Mountain Dwarf | +2 STR · *cut:* Dwarven Armor Training |
+| Mountain Dwarf | +2 STR · *deferred:* Dwarven Armor Training (OQ-10) |
 
 ### Elf — +2 DEX, darkvision 60
 
@@ -125,9 +125,9 @@ to magical sleep). Deferred: Trance.
 
 | Heritage | Traits |
 |---|---|
-| High Elf | +1 INT · *deferred:* cantrip · *cut:* weapon training, extra language |
-| Wood Elf | +1 WIS · Fleet of Foot (speed 35) · Mask of the Wild · *cut:* weapon training |
-| Drow | +1 CHA · Superior Darkvision (120) · Sunlight Sensitivity · *deferred:* Drow Magic · *cut:* weapon training |
+| High Elf | +1 INT · *deferred:* cantrip, weapon training (OQ-10) · *cut:* extra language |
+| Wood Elf | +1 WIS · Fleet of Foot (speed 35) · Mask of the Wild · *deferred:* weapon training (OQ-10) |
+| Drow | +1 CHA · Superior Darkvision (120) · Sunlight Sensitivity · *deferred:* Drow Magic, weapon training (OQ-10) |
 
 ### Halfling — +2 DEX, speed 25, Small
 
@@ -163,7 +163,7 @@ Gnome Cunning (advantage on INT, WIS and CHA saves against magic).
 | Heritage | Traits |
 |---|---|
 | Forest Gnome | +1 DEX · *deferred:* Natural Illusionist · *cut:* Speak with Small Beasts |
-| Rock Gnome | +1 CON · *cut:* Artificer's Lore, Tinker |
+| Rock Gnome | +1 CON · *deferred:* Tinker (OQ-11) · *cut:* Artificer's Lore |
 
 ### Half-Elf — +2 CHA, darkvision 60
 
@@ -195,7 +195,7 @@ which documents 150 types.
 | Relentless Endurance | `prevent_death` with `set_health: 1` and `cooldown_ticks` |
 | Sunlight Sensitivity | `conditional` gated on `exposed_to_sun` |
 | Naturally Stealthy · Mask of the Wild | `sneaky` / `stealth` |
-| Small size | `size_scaling` — cosmetic only, see §10 |
+| Small size | `size_scaling` — cosmetic only pending OQ-10, see §11 |
 | Ability scores, skill and save proficiency, save advantage | `action_on_event` → datapack |
 
 **Open:** Savage Attacks adds a weapon damage die on a critical hit. Critical
@@ -393,13 +393,9 @@ not deferrals.
 | 5e rule | mc5e | Why |
 |---|---|---|
 | Languages (every race) | Cut | No language system exists and none is planned; nothing in Minecraft gates content on language |
-| Dwarven / Elf / Drow Weapon Training; Dwarven Armor Training | Cut | Minecraft has no weapon or armour proficiency concept — any player can use any item. Implementing one would mean intercepting equip and attack, which §7 rules out |
-| Dwarven tool proficiency | Cut | No tool proficiency system; crafting is unrestricted |
-| Stonecunning; Artificer's Lore | Cut | Both are History checks *about a specific subject*, and the subject of a check is not detectable at resolve time |
-| Tinker | Cut | Builds clockwork devices with no analogue; approximating it as a recipe unlock invents a mechanic rather than porting one |
+| Stonecunning; Artificer's Lore | Cut | Both are History checks *about a specific subject*, and the subject of a check is not detectable at resolve time. Unaffected by OQ-11, whose gating acts on crafting rather than on checks |
 | Speak with Small Beasts | Cut | No dialogue system |
 | Halfling Nimbleness (move through larger creatures' space) | Cut | No creature-space concept in Minecraft movement |
-| Small size (Halfling, Gnome) | Cosmetic only via `size_scaling` | 5e's mechanical effect of Small is a heavy-weapon restriction, which needs the weapon proficiency system cut above |
 | Dwarven Resilience: advantage on poison saves + poison damage resistance | Full poison immunity | *Extends the existing foundation row to also cover Stout Halfling's Stout Resilience, which is the identical trait.* `effect_immunity` remains the closest native mechanism; strictly stronger than RAW |
 
 ---
@@ -420,6 +416,11 @@ does not mistake "waiting" for "rejected."
 | Floating +1 to two abilities | Half-Elf | A way to ask the player which two — no picker mechanism, deliberately not built |
 | Skill Versatility (two skills of choice) | Half-Elf | Same |
 | Variant Human | Human | Feats |
+| Dwarven Combat Training; Elf, Wood Elf and Drow Weapon Training | Dwarf, all Elves | **OQ-10** — whether a mod can gate weapon and armour use |
+| Dwarven Armor Training | Mountain Dwarf | **OQ-10** |
+| Small size as a mechanical restriction | Halfling, Gnome | **OQ-10** — 5e's effect of Small is a heavy-weapon restriction, so it needs the same gating. `size_scaling` ships as cosmetic in the meantime |
+| Dwarven tool proficiency | Dwarf | **OQ-11** — whether skill proficiency gates crafting |
+| Tinker | Rock Gnome | **OQ-11** |
 
 ---
 
@@ -438,6 +439,17 @@ does not mistake "waiting" for "rejected."
 
 ## 13. Open questions touched
 
-None resolved, none newly blocked. **OQ-1 (death and resurrection) is not
-blocking** this plan — Half-Orc's Relentless Endurance is implementable through
+None resolved, none blocking. **OQ-1 (death and resurrection) does not block**
+this plan — Half-Orc's Relentless Endurance is implementable through
 `prevent_death` independently of whatever death model is eventually chosen.
+
+**Three questions were raised while writing this spec** and are recorded in
+`docs/open-questions.md`. All three are post-MVP and none changes the design
+above; they exist so that seven traits sit in §11 as *deferred* rather than
+being wrongly recorded as permanent cuts.
+
+| ID | Question | Effect here |
+|---|---|---|
+| OQ-10 | Can a mod gate weapon, armour and item use? | Moves five weapon/armour training traits and mechanical Small size out of §10 into §11 |
+| OQ-11 | Should skill proficiency gate crafting and enchanting? | Moves Dwarven tool proficiency and Tinker out of §10 into §11 |
+| OQ-12 | Tool material tiers and the durability model | No race trait depends on it; recorded because it would reshape equipment progression that races' equipment traits would then sit inside |

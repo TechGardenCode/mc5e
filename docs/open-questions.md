@@ -146,6 +146,120 @@ The client-side renderer is not. **Sodium and Embeddium conflict and cannot both
 
 ---
 
+## OQ-10 · Equipment restriction — weapon, armour and item proficiency 🟢
+
+**Question:** Can a mod gate which weapons, armour and items a character is
+allowed to use, and should the pack ship one?
+
+**Context:** 5e restricts equipment by proficiency. A Wizard picking up a
+greatsword is not simply worse with it — they cannot meaningfully use it, and
+casting in heavy armour fails outright. Minecraft has no such concept: any
+player can equip and swing anything.
+
+The [PHB races spec](superpowers/specs/2026-08-03-phb-races-design.md) initially
+recorded this as a permanent divergence on the reasoning that implementing
+proficiency ourselves would mean intercepting every equip and every attack,
+which the foundation's performance budget rules out. **That reasoning only
+covers building it ourselves.** It does not establish that no mod already does
+it, and the mod landscape was never searched for one.
+
+**What turns on it.** Seven race traits are currently deferred against this
+question rather than cut: Dwarven Combat Training, Elf / Wood Elf / Drow Weapon
+Training, Dwarven Armor Training, and the mechanical effect of Small size for
+Halflings and Gnomes, which in 5e is precisely a heavy-weapon restriction. Far
+more turns on it for classes — armour and weapon proficiency is a defining part
+of nearly every 5e class, and without it the Wizard/Fighter distinction loses
+one of its load-bearing pillars.
+
+**Constraints:** must be NeoForge 1.21.1; must not require per-tick evaluation;
+must compose with Better Combat, Spell Engine and the RPG Series equipment. As
+always, evaluate on **both** Modrinth and CurseForge and confirm the loader
+explicitly.
+
+**Resolve by:** searching the mod landscape. This is a research question with a
+yes/no answer, not a design decision. If nothing suitable exists, the traits
+move back to the divergence register as genuine cuts.
+
+**Status:** post-MVP. Explicitly does not block the races plan.
+
+---
+
+## OQ-11 · Skill proficiency gating crafting and enchanting 🟢
+
+**Question:** Should the 18 skill proficiencies gate Minecraft's own crafting,
+tool use and enchanting — and should some recipes be locked or restricted out of
+the standard crafting table?
+
+**Context:** The pack already advances 18 skill objectives by deeds, and the
+foundation design points those at non-combat play. Today they feed nothing back:
+a character with high Smithing crafts exactly what a character with none does.
+Tying vanilla systems to them would close that loop and give non-combat
+progression a visible payoff.
+
+The shape sketched so far: certain tools or recipes restricted from the main
+crafting table and gated behind a proficiency threshold or a station, with
+enchanting similarly influenced. Nothing about the mechanism is decided —
+whether gating is a hard lock or a success chance, whether it uses the existing
+d20 skill check, which recipes are affected, and whether it is expressible in
+datapack recipes and KubeJS or needs a mod.
+
+**Two race traits are deferred against this** rather than cut: Dwarven tool
+proficiency, and Rock Gnome's Tinker.
+
+**Interaction to watch:** the foundation deliberately excludes non-combat
+sources from character XP, so that grinding crafting cannot level a character.
+Any design here must keep that separation intact — feeding skills, not levels.
+
+**Also relevant:** the pack's setting constraint. Gating that reads as
+industrial tech-tree progression rather than craft mastery would fail the
+medieval-fantasy filter.
+
+**Status:** post-MVP. Does not block the races plan.
+
+---
+
+## OQ-12 · Tool material tiers and the durability model 🟢
+
+**Question:** Should the wood → stone → iron → gold → diamond → netherite
+progression be reworked so every tier stays useful and the steps are
+incremental? And should items stop degrading through use, losing durability on
+death instead?
+
+**Context:** Two related proposals, offered together with **Sunlit Valley** as
+the reference implementation to study.
+
+**On tiers:** vanilla's progression is steep and lopsided. Gold is a dead end,
+stone is skipped, and the useful window for each tier is short. A flatter,
+incremental curve would make more of the game's material progression matter,
+which suits a pack where character build is meant to outweigh gear — the
+foundation's own measuring stick is that a well-built character with mediocre
+gear should beat a poorly-built character with excellent gear.
+
+**On durability:** the proposal is that items do not degrade through normal use
+— weapons and armour included — and instead lose durability on death. That
+converts durability from a maintenance tax into a death penalty.
+
+**This collides with two existing items and must be resolved alongside them,
+not before:**
+
+- **OQ-1 (death and resurrection)** is unresolved, and durability-on-death would
+  become part of the death penalty. Deciding it here would pre-empt that
+  question.
+- **RPG Tweaks (Durability)** is already in the mod stack as a balance lever,
+  and its role would change or disappear.
+
+**Also relevant:** Apotheosis (OQ-7) generates affixed gear across rarity tiers.
+A reworked material curve and an affix system both act on the same numbers, so
+whichever ships second has to be tuned against the first.
+
+**Resolve by:** studying how Sunlit Valley handles both, then deciding
+durability jointly with OQ-1.
+
+**Status:** post-MVP. No race trait depends on it. Does not block the races
+plan.
+
+---
+
 ## Deferred by decision (not open questions)
 
 Recorded so they are not mistaken for oversights:

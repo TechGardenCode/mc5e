@@ -409,8 +409,13 @@ Tracked separately in **[`docs/open-questions.md`](../../open-questions.md)**, w
 | OQ-7 | Apotheosis: include or cut | 🟢 can ship without |
 | OQ-8 | Mercenaries and Artificers: firearms check | 🟢 can ship without |
 | OQ-9 | Sodium or Embeddium | 🟢 can ship without |
+| OQ-10 | Equipment restriction — weapon/armour/item proficiency | 🟢 can ship without |
+| OQ-11 | Skill proficiency gating crafting and enchanting | 🟢 can ship without |
+| OQ-12 | Tool material tiers and the durability model | 🟢 can ship without |
 
 **OQ-1 and OQ-2 are the two that gate real work.** OQ-2 additionally blocks OQ-3 and structure-collision configuration.
+
+OQ-10 to OQ-12 were raised during the PHB races design (2026-08-03) and are all post-MVP. OQ-10 is the one with reach beyond its own scope: weapon and armour proficiency is a defining part of nearly every 5e class, so it should be resolved before the class plans, not after. OQ-12's durability half must be decided jointly with OQ-1, since durability-on-death would form part of the death penalty.
 
 ---
 
