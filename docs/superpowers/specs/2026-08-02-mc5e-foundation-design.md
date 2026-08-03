@@ -412,10 +412,13 @@ Tracked separately in **[`docs/open-questions.md`](../../open-questions.md)**, w
 | OQ-10 | Equipment restriction — weapon/armour/item proficiency | 🟢 can ship without |
 | OQ-11 | Skill proficiency gating crafting and enchanting | 🟢 can ship without |
 | OQ-12 | Tool material tiers and the durability model | 🟢 can ship without |
+| OQ-13 | Beasts, pets and animal companions | 🟢 can ship without |
 
 **OQ-1 and OQ-2 are the two that gate real work.** OQ-2 additionally blocks OQ-3 and structure-collision configuration.
 
-OQ-10 to OQ-12 were raised during the PHB races design (2026-08-03) and are all post-MVP. OQ-10 is the one with reach beyond its own scope: weapon and armour proficiency is a defining part of nearly every 5e class, so it should be resolved before the class plans, not after. OQ-12's durability half must be decided jointly with OQ-1, since durability-on-death would form part of the death penalty.
+OQ-10 to OQ-13 were raised during the PHB races design (2026-08-03) and are all post-MVP. **Two of them should be resolved before the class plans rather than after**, because a 5e class is thinner without them: OQ-10, since weapon and armour proficiency defines most classes, and OQ-13, which is the whole of Beast Master Ranger and much of Druid, Wizard and Paladin. OQ-12's durability half must be decided jointly with OQ-1, since durability-on-death would form part of the death penalty.
+
+**OQ-13 does not reopen the companion-NPC rejection in §15** — that covers humanoid hirelings. It does inherit that decision's entity-load concern, which any beast design must answer at 50+ players.
 
 ---
 

@@ -260,13 +260,52 @@ plan.
 
 ---
 
+## OQ-13 · Beasts, pets and animal companions 🟢
+
+**Question:** Does the pack support animal companions, familiars and beast
+bonds — and if so, through vanilla taming, a mod, or our own layer?
+
+**Context:** 5e is full of this and it is not a fringe feature. Ranger's Beast
+Master takes a companion as its subclass identity, Find Familiar is a Wizard
+ritual, Find Steed is core to Paladins, Druids summon and shapeshift, and
+**Animal Handling is one of the 18 skills the pack already tracks**. Several
+class designs get noticeably thinner without it.
+
+**Do not confuse this with the companion-NPC rejection below.** That decision
+covers *humanoid hireling NPCs* and rested partly on the only viable mod
+shipping firearm-wielding companions, which fails the setting filter. Beasts
+raise none of that. What they do share is the other half of that rationale:
+
+**The entity-load concern is real and applies here too.** Fifty players each
+trailing a permanent companion entity is a hundred extra ticking mobs before any
+mob spawns naturally. Any answer has to say what happens at that scale — despawn
+rules, a summon that is temporary rather than permanent, a per-player cap, or
+storing the companion as data rather than a live entity when not in use.
+
+**Rung check first:** vanilla already tames wolves, cats, parrots, horses,
+donkeys, llamas and axolotls, and already persists ownership. Some of this may
+need nothing new. Establish what vanilla covers before evaluating a mod.
+
+**One race trait is deferred against this** rather than cut: Forest Gnome's
+Speak with Small Beasts. It was originally cut for want of a dialogue system,
+but if a beast layer exists the trait may have a home in it that is not
+dialogue-shaped — for example an Animal Handling bonus or a taming effect.
+
+**Constraints:** NeoForge 1.21.1, verified on both Modrinth and CurseForge; must
+pass the medieval-fantasy filter; must not evaluate per tick.
+
+**Status:** post-MVP. Does not block the races plan. Worth resolving before the
+Ranger and Druid class plans, which is the same sequencing note OQ-10 carries.
+
+---
+
 ## Deferred by decision (not open questions)
 
 Recorded so they are not mistaken for oversights:
 
 - **Multiclassing** — permitted by 5e, deferred past v1 because it multiplies the balance surface substantially.
 - **Guild, city, and affiliation systems** — explicitly future scope. Avoid decisions that foreclose them, but do not architect for them yet.
-- **Companion / hireling NPCs** — rejected on entity load at 50+ players, and the only viable mod violates the setting constraint.
+- **Companion / hireling NPCs** — rejected on entity load at 50+ players, and the only viable mod violates the setting constraint. **This covers humanoid hirelings only — animal companions and familiars are open, see OQ-13.**
 - **Turn-based initiative** — rejected; fights the engine, no realistic path.
 - **Iron's Spells 'n Spellbooks** — excluded from v1 to avoid two visible magic systems. Reversible at near-zero cost later.
 - **Create** — permitted by the setting, excluded from v1 because it serves nothing in the core loop.

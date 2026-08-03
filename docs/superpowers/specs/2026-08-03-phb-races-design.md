@@ -394,7 +394,6 @@ not deferrals.
 |---|---|---|
 | Languages (every race) | Cut | No language system exists and none is planned; nothing in Minecraft gates content on language |
 | Stonecunning; Artificer's Lore | Cut | Both are History checks *about a specific subject*, and the subject of a check is not detectable at resolve time. Unaffected by OQ-11, whose gating acts on crafting rather than on checks |
-| Speak with Small Beasts | Cut | No dialogue system |
 | Halfling Nimbleness (move through larger creatures' space) | Cut | No creature-space concept in Minecraft movement |
 | Dwarven Resilience: advantage on poison saves + poison damage resistance | Full poison immunity | *Extends the existing foundation row to also cover Stout Halfling's Stout Resilience, which is the identical trait.* `effect_immunity` remains the closest native mechanism; strictly stronger than RAW |
 
@@ -421,6 +420,7 @@ does not mistake "waiting" for "rejected."
 | Small size as a mechanical restriction | Halfling, Gnome | **OQ-10** — 5e's effect of Small is a heavy-weapon restriction, so it needs the same gating. `size_scaling` ships as cosmetic in the meantime |
 | Dwarven tool proficiency | Dwarf | **OQ-11** — whether skill proficiency gates crafting |
 | Tinker | Rock Gnome | **OQ-11** |
+| Speak with Small Beasts | Forest Gnome | **OQ-13** — whether the pack has a beast layer. Cut for want of a dialogue system, but a beast layer may give it a non-dialogue home |
 
 ---
 
@@ -443,9 +443,9 @@ None resolved, none blocking. **OQ-1 (death and resurrection) does not block**
 this plan — Half-Orc's Relentless Endurance is implementable through
 `prevent_death` independently of whatever death model is eventually chosen.
 
-**Three questions were raised while writing this spec** and are recorded in
-`docs/open-questions.md`. All three are post-MVP and none changes the design
-above; they exist so that seven traits sit in §11 as *deferred* rather than
+**Four questions were raised while writing this spec** and are recorded in
+`docs/open-questions.md`. All four are post-MVP and none changes the design
+above; they exist so that eight traits sit in §11 as *deferred* rather than
 being wrongly recorded as permanent cuts.
 
 | ID | Question | Effect here |
@@ -453,3 +453,4 @@ being wrongly recorded as permanent cuts.
 | OQ-10 | Can a mod gate weapon, armour and item use? | Moves five weapon/armour training traits and mechanical Small size out of §10 into §11 |
 | OQ-11 | Should skill proficiency gate crafting and enchanting? | Moves Dwarven tool proficiency and Tinker out of §10 into §11 |
 | OQ-12 | Tool material tiers and the durability model | No race trait depends on it; recorded because it would reshape equipment progression that races' equipment traits would then sit inside |
+| OQ-13 | Beasts, pets and animal companions | Moves Speak with Small Beasts out of §10 into §11 |
