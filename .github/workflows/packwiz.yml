@@ -25,6 +25,9 @@ jobs:
           git diff --exit-code index.toml \
             || (echo "::error::index.toml is stale — run 'packwiz refresh' and commit" && exit 1)
 
+      - name: Lint Puffish Skills trees for silent stub nodes
+        run: python3 scripts/check_puffish_tree.py
+
       - name: Export Modrinth pack
         run: packwiz mr export
 

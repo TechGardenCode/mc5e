@@ -46,16 +46,21 @@ up in time it exits non-zero and prints the tail of the server log.
 
 ### `scripts/mc.sh test` is the interface every task verifies against
 
-It runs `reload`, then `function mc5e:test/run_all`, then reads back
-`$test mc5e.test.pass` / `$test mc5e.test.fail` over RCON and prints:
+It first runs `scripts/check_puffish_tree.py` (a repo-local lint over every
+Puffish Skills category registered in `config/puffish_skills/config.json`,
+catching definitions with no reward and no "not yet implemented" disclaimer
+— something no in-game assertion can express, since nothing reads a
+datapack's own JSON as data), then `reload`, then
+`function mc5e:test/run_all`, then reads back `$test mc5e.test.pass` /
+`$test mc5e.test.fail` over RCON and prints:
 
 ```
 mc5e: <N> passed, <M> failed
 ```
 
 **The exit code is authoritative, not the printed text or in-game chat:**
-exit 0 when `M == 0`, non-zero when `M > 0`. Scripts and agents should check
-`$?`, e.g.:
+exit 0 when `M == 0` AND the tree lint passed, non-zero otherwise. Scripts
+and agents should check `$?`, e.g.:
 
 ```
 scripts/mc.sh test && echo "suite green" || echo "suite red"

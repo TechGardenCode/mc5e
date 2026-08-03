@@ -19,7 +19,13 @@ in-game assertion; it runs as a plain repo-local check instead.
 
 Usage:
     python3 scripts/check_puffish_tree.py [category_dir ...]
-Defaults to config/puffish_skills/categories/fighter if none given.
+Defaults to every category listed in config/puffish_skills/config.json's
+"categories" array if none given (that is the same list Puffish itself
+loads — see config.json's own `categories` field), so adding class #2
+without also registering it there gets caught here too, not just at
+runtime. Previously hardcoded to fighter alone, which meant this check
+would have silently stopped covering classes 2-12 (final review, Harness
+finding).
 """
 import json
 import sys
@@ -48,12 +54,18 @@ def check_category(category_dir: Path) -> list[str]:
     return failures
 
 
+def discover_category_dirs(repo_root: Path) -> list[Path]:
+    """Every category Puffish itself loads, per config/puffish_skills/config.json."""
+    categories_root = repo_root / "config" / "puffish_skills" / "categories"
+    config_path = repo_root / "config" / "puffish_skills" / "config.json"
+    config = json.loads(config_path.read_text())
+    return [categories_root / name for name in config.get("categories", [])]
+
+
 def main(argv: list[str]) -> int:
     repo_root = Path(__file__).resolve().parent.parent
     category_dirs = (
-        [Path(p) for p in argv]
-        if argv
-        else [repo_root / "config" / "puffish_skills" / "categories" / "fighter"]
+        [Path(p) for p in argv] if argv else discover_category_dirs(repo_root)
     )
 
     all_failures = []

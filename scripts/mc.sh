@@ -5,8 +5,10 @@
 #   scripts/mc.sh start          start the server in the background, wait for RCON
 #   scripts/mc.sh stop           stop the server cleanly (via RCON "stop")
 #   scripts/mc.sh cmd "<command>"  send one command via RCON, print the response
-#   scripts/mc.sh test           reload, run mc5e:test/run_all, print
+#   scripts/mc.sh test           run scripts/check_puffish_tree.py, then reload
+#                                 and run mc5e:test/run_all; print
 #                                 "mc5e: N passed, M failed" and exit 0 iff M == 0
+#                                 AND the tree lint passed
 #
 # Commands sent via `cmd`/`test` do NOT take a leading slash (RCON convention).
 #
@@ -136,6 +138,10 @@ cmd_cmd() {
 }
 
 cmd_test() {
+    echo "--- check_puffish_tree.py (all registered categories) ---"
+    local tree_ok=1
+    python3 "$ROOT_DIR/scripts/check_puffish_tree.py" || tree_ok=0
+
     echo "--- reload ---"
     rcon_cmd "reload"
     echo "--- function mc5e:test/run_all ---"
@@ -157,7 +163,7 @@ cmd_test() {
     fi
 
     echo "mc5e: $passed passed, $failed failed"
-    [[ "$failed" -eq 0 ]]
+    [[ "$failed" -eq 0 && "$tree_ok" -eq 1 ]]
 }
 
 case "${1:-}" in
