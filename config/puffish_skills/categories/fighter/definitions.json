@@ -8,7 +8,10 @@
 		"rewards": [
 			{
 				"type": "puffish_skills:command",
-				"data": { "unlock_command": "function mc5e:class/fighter/l1_style" }
+				"data": {
+					"unlock_command": "function mc5e:class/fighter/l1_style",
+					"lock_command": "function mc5e:class/fighter/l1_style_lock"
+				}
 			}
 		]
 	},
@@ -21,7 +24,10 @@
 		"rewards": [
 			{
 				"type": "puffish_skills:command",
-				"data": { "unlock_command": "function mc5e:class/fighter/l2_surge" }
+				"data": {
+					"unlock_command": "function mc5e:class/fighter/l2_surge",
+					"lock_command": "function mc5e:class/fighter/l2_surge_lock"
+				}
 			}
 		]
 	},
@@ -103,7 +109,10 @@
 		"rewards": [
 			{
 				"type": "puffish_skills:command",
-				"data": { "unlock_command": "function mc5e:class/fighter/l5_extra" }
+				"data": {
+					"unlock_command": "function mc5e:class/fighter/l5_extra",
+					"lock_command": "function mc5e:class/fighter/l5_extra_lock"
+				}
 			}
 		]
 	}

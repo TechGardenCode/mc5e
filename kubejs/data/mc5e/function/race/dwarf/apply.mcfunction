@@ -21,8 +21,21 @@
 # this file, triggered by dwarf_ability_scores_lost on the LOST event) —
 # it must exist and must exactly undo what this file applies, or the bonus
 # is stranded forever the moment the player leaves Dwarf for anything else.
-execute if score @s mc5e.race matches 1 run return 0
+#
+# Important 4 fix — the idempotency/identity guard is keyed on mc5e.race.dwarf,
+# a flag OWNED exclusively by this race, not on the shared mc5e.race enum.
+# Reason: applyOriginPowers diffs old-vs-new powers per race independently,
+# so a future second race's GAINED could fire BEFORE this race's LOST (no
+# ordering guarantee between two different powers). If the guard here read
+# `mc5e.race matches 1` and a future Elf's GAINED had already set
+# mc5e.race to 2 by the time Dwarf's LOST runs, revoke.mcfunction's mirror
+# guard (`unless mc5e.race matches 1`) would already be true and skip —
+# stranding this +2 CON forever. mc5e.race.dwarf can't be stomped by any
+# other race's power, so this composes regardless of firing order. The
+# shared mc5e.race enum is kept for display/lookup only.
+execute if score @s mc5e.race.dwarf matches 1 run return 0
 
+scoreboard players set @s mc5e.race.dwarf 1
 scoreboard players set @s mc5e.race 1
 
 # +2 Constitution
