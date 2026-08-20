@@ -1,6 +1,6 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { parseScore, evaluate, MIN_ASSERTIONS } from '../lib/test.mjs';
+import { parseScore, evaluate, parseMinAssertionsFlag, MIN_ASSERTIONS } from '../lib/test.mjs';
 
 test('parseScore reads the count out of a scoreboard get response', () => {
   assert.equal(parseScore('[$test] has 5 [mc5e tests passed]'), 5);
@@ -79,4 +79,32 @@ test('evaluate fails when the lint failed even if the suite was green', () => {
 
 test('the floor matches the harness self-test assertion count', () => {
   assert.equal(MIN_ASSERTIONS, 5);
+});
+
+test('parseMinAssertionsFlag defaults to MIN_ASSERTIONS when the flag is absent', () => {
+  assert.equal(parseMinAssertionsFlag([]), MIN_ASSERTIONS);
+});
+
+test('parseMinAssertionsFlag reads a valid integer value', () => {
+  assert.equal(parseMinAssertionsFlag(['--min-assertions', '10']), 10);
+});
+
+test('parseMinAssertionsFlag reads zero', () => {
+  assert.equal(parseMinAssertionsFlag(['--min-assertions', '0']), 0);
+});
+
+test('parseMinAssertionsFlag throws when the flag is the last argv element', () => {
+  assert.throws(() => parseMinAssertionsFlag(['--min-assertions']), /--min-assertions/);
+});
+
+test('parseMinAssertionsFlag throws when the next argv element is another flag, not a value', () => {
+  assert.throws(() => parseMinAssertionsFlag(['--min-assertions', '--verbose']), /--min-assertions/);
+});
+
+test('parseMinAssertionsFlag throws on a non-numeric value', () => {
+  assert.throws(() => parseMinAssertionsFlag(['--min-assertions', 'abc']), /--min-assertions/);
+});
+
+test('parseMinAssertionsFlag throws on an empty-string value', () => {
+  assert.throws(() => parseMinAssertionsFlag(['--min-assertions', '']), /--min-assertions/);
 });
