@@ -3,11 +3,18 @@
 // run.sh/run.bat is not invoked. It forks java as its last statement without
 // exec, so the shell's pid is not the server's — which is why the bash version
 // had to hunt for the real process with pgrep. Spawning java with the same two
-// @argfiles run.sh uses makes the child pid the server pid, and works
-// identically on Windows.
-import { spawn } from 'node:child_process';
-import { open, mkdir, readFile, rm, writeFile } from 'node:fs/promises';
-import { join } from 'node:path';
+// @argfiles run.sh uses makes the child pid the server pid... PROVIDED "java"
+// on PATH actually becomes the JVM. It might not: observed directly on a real
+// machine, Oracle's javapath shim (a common PATH entry on Windows) launches
+// the real JDK as a *child* process instead of exec'ing into it, which
+// reintroduces exactly the "tracked pid isn't the server" problem the pgrep
+// hunt existed to avoid, plus an unwanted console window (the shim's child
+// doesn't inherit windowsHide). resolveJavaBinary() below finds the real JDK
+// binary once per start so spawn() below launches it directly, with no
+// intermediate process.
+import { execFile, spawn } from 'node:child_process';
+import { access, open, mkdir, readFile, rm, writeFile } from 'node:fs/promises';
+import { join, posix, win32 } from 'node:path';
 import { Rcon, rconSend } from './rcon.mjs';
 import {
   LATEST_LOG, LAUNCH_LOG, NEOFORGE_VERSION, PID_FILE,
@@ -28,6 +35,83 @@ export function parseJvmArgs(text) {
 
 export function buildJavaArgs(jvmArgs, argsPath) {
   return [...jvmArgs, `@${argsPath}`, 'nogui'];
+}
+
+// Pure string-parsing seam: pulls the `java.home` value out of the stderr
+// text of `java -XshowSettings:properties -version` (that flag combination
+// writes properties, one per line, to stderr — not stdout). Returns null if
+// no such line is present, e.g. on unrecognized output from a very old or
+// very new java.
+export function parseJavaHomeProperty(text) {
+  const match = /^\s*java\.home\s*=\s*(.+?)\s*$/m.exec(text ?? '');
+  return match ? match[1] : null;
+}
+
+// Uses path.win32/path.posix explicitly, rather than the bare `join` used
+// elsewhere in this file, so the platform argument actually controls the
+// separator — the plain node:path export is bound to the host OS, which
+// would make this untestable cross-platform (and silently wrong if it were
+// ever called for a platform other than the one Node is running on).
+export function javaBinaryPath(home, platform) {
+  const p = platform === 'win32' ? win32 : posix;
+  return p.join(home, 'bin', platform === 'win32' ? 'java.exe' : 'java');
+}
+
+// Pure decision seam: which java.home to trust, and why. JAVA_HOME wins, but
+// only once its binary has been confirmed to exist (`envHomeExists`) — a
+// stale JAVA_HOME left over from an old JDK install is common enough that
+// trusting it unconditionally would be worse than not having it set. Falls
+// through to whatever the probe found, then to a bare "java" on PATH as a
+// last resort (`home: null` — the caller decides what that means).
+export function decideJavaHome({ envHome, envHomeExists, probedHome }) {
+  if (envHome && envHomeExists) return { home: envHome, source: 'JAVA_HOME' };
+  if (probedHome) return { home: probedHome, source: 'probe' };
+  return { home: null, source: 'fallback' };
+}
+
+async function fileExists(path) {
+  try { await access(path); return true; } catch { return false; }
+}
+
+// Runs `java -XshowSettings:properties -version` and extracts java.home from
+// its stderr. windowsHide keeps this probe from popping its own console
+// window on Windows (the shim's child inherits no such flag from us, but the
+// shim itself does when we spawn it here). Any failure — java missing from
+// PATH entirely, an unexpected build that doesn't print the property —
+// resolves to null; the caller treats that the same as "nothing found".
+function probeJavaHome() {
+  return new Promise(resolve => {
+    execFile('java', ['-XshowSettings:properties', '-version'], { windowsHide: true }, (_err, _stdout, stderr) => {
+      resolve(parseJavaHomeProperty(stderr));
+    });
+  });
+}
+
+// Resolves the real JDK binary to spawn, once per start, so the pid we track
+// is the JVM itself and not a launcher shim sitting in front of it (see the
+// module-level comment). Tries JAVA_HOME, then asks `java` on PATH for its
+// own java.home, then gives up and returns bare "java" — noisily, on stderr,
+// so that degradation is visible rather than silent.
+export async function resolveJavaBinary() {
+  const envHome = process.env.JAVA_HOME;
+  const envHomeExists = envHome ? await fileExists(javaBinaryPath(envHome, process.platform)) : false;
+  if (envHome && !envHomeExists) {
+    console.error(`start: JAVA_HOME is set (${envHome}) but ${javaBinaryPath(envHome, process.platform)} does not exist; ignoring it`);
+  }
+
+  const probedHome = await probeJavaHome();
+
+  const decision = decideJavaHome({ envHome, envHomeExists, probedHome });
+  if (decision.home) return javaBinaryPath(decision.home, process.platform);
+
+  console.error(
+    'start: could not resolve a real JDK binary — tried JAVA_HOME ' +
+    `(${envHome ? `set to ${envHome}, but its java binary is missing` : 'not set'}) and probing ` +
+    '`java -XshowSettings:properties -version` on PATH (no usable java.home in its output). ' +
+    'Falling back to bare "java" on PATH, which may be a launcher shim: the tracked pid could ' +
+    'end up being that shim rather than the real JVM, and a console window may appear.',
+  );
+  return 'java';
 }
 
 async function readPid() {
@@ -110,8 +194,10 @@ export async function runStart() {
   let jvmArgs = ['-Xmx6G'];
   try { jvmArgs = parseJvmArgs(await readFile(join(RUN_DIR, 'user_jvm_args.txt'), 'utf8')); } catch {}
 
+  const javaBinary = await resolveJavaBinary();
+
   const launchLog = await open(LAUNCH_LOG, 'w');
-  const child = spawn('java', buildJavaArgs(jvmArgs, argsPath), {
+  const child = spawn(javaBinary, buildJavaArgs(jvmArgs, argsPath), {
     cwd: RUN_DIR,
     detached: true,
     stdio: ['ignore', launchLog.fd, launchLog.fd],
