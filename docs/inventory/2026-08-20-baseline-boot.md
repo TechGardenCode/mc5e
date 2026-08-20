@@ -162,3 +162,176 @@ All 18 reproduced identically and deterministically on the explicit `reload` tes
 3. **`reload`'s RCON response fires before the reload work is done** — `"Reloading!"` comes back ~770ms before the log shows the reload actually finished (`Reloaded with no KubeJS errors!`). A later task cannot infer reload success/failure from the RCON response text alone.
 4. **Five `Block-attached entity at invalid position` errors appeared** that are not in the task's pre-registered known-issue list, only during fresh world generation. This is new territory for Phase 4 to resolve, not a repeat of anything already catalogued.
 5. The three pre-registered known issues (elemental_wizards_rpg's `spell_engine:scroll`, the archers_expansion no-attribute entities, the berserker_rpg missing-item recipe) all reproduced exactly as described, including reproducing identically on an explicit `reload` — good confirmation these are stable, real defects rather than intermittent noise.
+
+## Harness verification (Task 17)
+
+Date: 2026-08-20. Same worktree, same 57-mod pack, a fresh warm start of the
+same `run/` server (`node scripts/mc.mjs start` → `start: up (pid 117708)`).
+Nothing here changes code; the whole point is to watch the harness's own safety
+checks fail on purpose. A check that has never been seen to fail has not been
+tested.
+
+Trap #1 guard first — `node scripts/mc.mjs cmd "list"` returned
+`There are 0 of a max of 20 players online:` with exit 0, so RCON was genuinely
+answering and later empty-looking responses could not be confused with a dead
+socket.
+
+### 1. The suite is green, with a real assertion count
+
+```
+$ node scripts/mc.mjs test; echo "exit=$?"
+--- lint ---
+lint: no Puffish categories registered — nothing to check
+--- reload ---
+Reloading!
+
+--- function mc5e:test/run_all ---
+Running function mc5e:test/run_all
+
+mc5e: 5 passed, 0 failed
+exit=0
+```
+
+**Assertion count: 5 passed, 0 failed — total 5.** Five, not zero, which is the
+number that matters: `0 passed, 0 failed` would mean the `#minecraft:load` tag
+never fired or `mc5e:test/init` never loaded, and every `assert_eq` would have
+been no-opping against undeclared objectives (trap #2).
+
+*Difference from the task brief's predicted output, recorded because the brief
+predicted it exactly:* the real output carries two lines the brief's block does
+not — the RCON echo `Running function mc5e:test/run_all`, and a blank line after
+each RCON response (the response text already ends in a newline and `console.log`
+adds another). Purely cosmetic; the counts and the exit code match. Noted only so
+nobody later reads the extra lines as a change in behaviour.
+
+### 2. The assertion floor was seen to fail
+
+```
+$ node scripts/mc.mjs test --min-assertions 99; echo "exit=$?"
+--- lint ---
+lint: no Puffish categories registered — nothing to check
+--- reload ---
+Reloading!
+
+--- function mc5e:test/run_all ---
+Running function mc5e:test/run_all
+
+mc5e: 5 passed, 0 failed
+mc5e: FAIL — only 5 assertion(s) ran, below the floor of 99 — assertions vanished. An undeclared objective makes assert_eq no-op silently, and a macro line without $(...) stops its whole function loading
+exit=1
+```
+
+**The floor bites.** A suite reporting `5 passed, 0 failed` — which on its own
+reads as an unambiguous pass — was still driven to `exit=1` purely by the
+assertion count being below the floor. This is trap #10 (a green suite with a
+low assertion total is a failure, not a pass) demonstrated rather than asserted.
+
+The failure reason printed in full is longer than the brief quoted; the brief
+quotes it up to `below the floor of 99` and stops. The remainder is the
+explanatory tail `evaluate()` always appends. Not a discrepancy in behaviour.
+
+**Extra check, not in the brief.** `--min-assertions` is only useful if a
+malformed value cannot silently disable the floor (`total < NaN` is always
+false). Verified directly:
+
+```
+$ node scripts/mc.mjs test --min-assertions; echo "exit=$?"
+mc5e: test failed: mc5e: --min-assertions given with no usable value
+exit=1
+```
+
+It throws before the reload, rather than defaulting to an unenforceable floor.
+
+### 3. `assert_eq` was seen to detect a real mismatch
+
+`mc5e.harness` is a real declared objective (`kubejs/data/mc5e/function/test/init.mcfunction`
+declares `mc5e.test.pass`, `mc5e.test.fail`, `mc5e.harness`, `mc5e.reloads`), so
+this exercises the detection path rather than the silent-no-op path:
+
+```
+$ node scripts/mc.mjs cmd "scoreboard players get $test mc5e.test.fail"
+$test has 0 [mc5e tests failed]
+
+$ node scripts/mc.mjs cmd "scoreboard players set $h mc5e.harness 999"
+Set [harness self-test scratch] for $h to 999
+
+$ node scripts/mc.mjs cmd "function mc5e:test/assert_eq {msg:\"deliberate\",holder:\"$h\",obj:\"mc5e.harness\",val:\"1\"}"
+Running function mc5e:test/assert_eq
+
+$ node scripts/mc.mjs cmd "scoreboard players get $test mc5e.test.fail"
+$test has 1 [mc5e tests failed]
+```
+
+The counter was read **before** the provocation as well as after — 0 → 1 — so
+the increment is attributable to this mismatch and not to a pre-existing dirty
+counter. `assert_eq` detects a genuine 999-vs-1 mismatch and records it.
+
+Re-running the suite reset the counters as designed:
+
+```
+$ node scripts/mc.mjs test; echo "exit=$?"
+--- lint ---
+lint: no Puffish categories registered — nothing to check
+--- reload ---
+Reloading!
+
+--- function mc5e:test/run_all ---
+Running function mc5e:test/run_all
+
+mc5e: 5 passed, 0 failed
+exit=0
+```
+
+### 4. Server stopped
+
+```
+$ node scripts/mc.mjs stop; echo "exit=$?"
+stop: stopped
+exit=0
+
+$ node scripts/mc.mjs status; echo "status exit=$?"
+status: down
+status exit=1
+```
+
+`stop` was confirmed by a follow-up `status` rather than trusted on its own
+output — the same "silence is not success" discipline the rest of this record
+follows.
+
+### Verification summary
+
+| Claim | Evidence | Verdict |
+|---|---|---|
+| Suite green through the Node toolchain | `mc5e: 5 passed, 0 failed`, `exit=0` | Yes |
+| Assertion count non-zero | 5 (pass) + 0 (fail) = 5 | Yes |
+| The floor was **seen** to fail | `--min-assertions 99` → `exit=1` on an otherwise-green run | Yes |
+| A malformed floor value cannot disable the floor | `--min-assertions` with no value → throws, `exit=1` | Yes |
+| `assert_eq` was **seen** to detect a real mismatch | `mc5e.test.fail` 0 → 1 on a deliberate 999-vs-1 | Yes |
+
+Every expected outcome in the Task 17 brief was observed. The only differences
+from the brief's predicted text are the two cosmetic output lines in §1 and the
+truncated failure message in §2, both noted above; no count, exit code, or
+behaviour differed.
+
+### Finding: stale `scripts/mc.sh` references remain in docs
+
+`scripts/mc.sh` was deleted in Task 15, but a repo-wide grep (excluding `run/`
+and `.git/`) still finds it referenced in four files:
+
+| File | Refs | Status |
+|---|---|---|
+| `docs/superpowers/plans/2026-08-03-phb-races.md` | 56 | **Stale** — instructs the reader to run a command that no longer exists |
+| `docs/superpowers/specs/2026-08-03-phb-races-design.md` | 1 | **Stale** — `mc.sh test` described as the wiring point for a check script |
+| `docs/superpowers/plans/2026-08-20-pack-baseline-and-mod-audit.md` | 4 | Intentional — these are the lines describing the deletion itself |
+| `docs/superpowers/specs/2026-08-20-pack-baseline-and-mod-audit-design.md` | 1 | Intentional — the rationale for the rewrite |
+
+`CLAUDE.md`, `docs/testing.md` and `docs/NEXT-SESSION.md` are clean; the migration
+covered the live docs. The two stale files belong to the parked PHB-races work, so
+this is not blocking anything today — but whoever unparks that layer will follow a
+plan whose every test command is a `command not found`. Left unfixed here because
+Task 17 creates no code and editing another phase's plan is out of its scope;
+recorded so it is not rediscovered from scratch.
+
+## Files changed (Task 17)
+
+- `docs/inventory/2026-08-20-baseline-boot.md` (this section appended; no code changed)
