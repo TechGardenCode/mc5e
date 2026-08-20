@@ -52,10 +52,49 @@ async function tailLog(path, lines) {
 
 const sleep = ms => new Promise(r => setTimeout(r, ms));
 
+// Pure decision logic, deliberately free of any I/O so it can be tested
+// directly without booting anything. This is the seam a reviewer flagged:
+// both A1 (spawn failure crashing past the CLI's try/catch) and A3 (stop
+// stalling 120s for nothing) were "given these facts, what should happen"
+// bugs wearing OS interaction as a disguise.
+
+// Whether runStart should refuse to spawn at all, and why. `rconAnswering`
+// must only be probed when `trackedAlive` is false — an already-alive
+// tracked process is reason enough on its own, and checking RCON first would
+// waste a network round trip on the common case.
+export function decideStart({ trackedAlive, trackedPid, rconAnswering }) {
+  if (trackedAlive) {
+    return { action: 'refuse', message: `start: already running (pid ${trackedPid})` };
+  }
+  if (rconAnswering) {
+    return {
+      action: 'refuse',
+      message:
+        'start: something is already answering on the RCON port, but there is no ' +
+        'tracked pid for it (stale or missing server.pid, or a crash between spawn ' +
+        'and pid write). Refusing to start a second server against the same port — ' +
+        'find and stop the untracked process yourself, then retry.',
+    };
+  }
+  return { action: 'spawn' };
+}
+
+// How long runStop should wait for a clean exit after asking nicely. If RCON
+// never accepted the stop command there was nothing to wait FOR — the full
+// 120s is reserved for "the JVM is actually shutting down, give it room";
+// 5s is just enough to catch a stop that lands right as RCON comes up, not a
+// second guess at a process that was never going to respond.
+export function stopWaitMs(stopAccepted) {
+  return stopAccepted ? 120000 : 5000;
+}
+
 export async function runStart() {
-  const existing = await readPid();
-  if (isAlive(existing)) {
-    console.error(`start: already running (pid ${existing})`);
+  const existingPid = await readPid();
+  const trackedAlive = isAlive(existingPid);
+  const rconAnswering = trackedAlive ? false : await rconReady();
+  const decision = decideStart({ trackedAlive, trackedPid: existingPid, rconAnswering });
+  if (decision.action === 'refuse') {
+    console.error(decision.message);
     return 1;
   }
 
@@ -77,6 +116,31 @@ export async function runStart() {
     detached: true,
     stdio: ['ignore', launchLog.fd, launchLog.fd],
   });
+
+  // spawn() returning doesn't mean java actually started. If the binary can't
+  // be found — no JDK on PATH, a fresh clone, a misconfigured CI runner — the
+  // failure surfaces asynchronously as an 'error' event, and with no
+  // listener Node treats that as an unhandled exception: it crashes the
+  // whole CLI process with a raw stack trace, *outside* the try/catch in
+  // mc.mjs (which only wraps the awaited run() chain), before child.pid is
+  // even assigned. That's worse than an ordinary error — no diagnostic, no
+  // log tails, and (previously) a PID_FILE write of the string "undefined"
+  // racing the crash. Waiting for 'spawn' or 'error' here turns that into
+  // the same clean, actionable failure as a process that started and then
+  // died, and guarantees PID_FILE is never written for a process that never
+  // existed.
+  const spawnError = await new Promise(resolve => {
+    child.once('error', resolve);
+    child.once('spawn', () => resolve(null));
+  });
+
+  if (spawnError) {
+    await launchLog.close();
+    console.error(`start: failed to launch java: ${spawnError.message}`);
+    console.error('start: java is most likely not installed, or not on PATH (JDK 21 required)');
+    return 1;
+  }
+
   child.unref();
   await writeFile(PID_FILE, String(child.pid));
 
@@ -102,6 +166,7 @@ export async function runStart() {
 
   console.error(`start: RCON never answered within ${START_TIMEOUT_MS / 1000}s`);
   console.error('----- latest.log -----\n' + await tailLog(LATEST_LOG, 80));
+  console.error('----- launch.log -----\n' + await tailLog(LAUNCH_LOG, 40));
   await launchLog.close();
   return 1;
 }
@@ -114,13 +179,20 @@ export async function runStop() {
     return 0;
   }
 
-  try { await rconSend('stop'); } catch { /* already going down, or RCON never came up */ }
+  let stopAccepted = false;
+  try { await rconSend('stop'); stopAccepted = true; } catch { /* already going down, or RCON never came up */ }
 
-  const deadline = Date.now() + 120000;
+  const deadline = Date.now() + stopWaitMs(stopAccepted);
   while (Date.now() < deadline && isAlive(pid)) await sleep(1000);
 
   if (isAlive(pid)) {
     console.error(`stop: did not exit cleanly, terminating pid ${pid}`);
+    // SIGTERM then SIGKILL after a 3s grace period — but only on POSIX.
+    // Node's Windows signal emulation implements process.kill(pid) (no
+    // signal, or 'SIGTERM') as an unconditional TerminateProcess call, so on
+    // Windows this is a single hard kill; the SIGKILL branch below never
+    // gets anything left to do there. Don't mistake this for a genuine
+    // two-stage grace period on that platform.
     try { process.kill(pid); } catch {}
     await sleep(3000);
     try { process.kill(pid, 'SIGKILL'); } catch {}
