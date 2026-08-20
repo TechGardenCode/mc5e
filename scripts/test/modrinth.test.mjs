@@ -1,6 +1,9 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { pickTargetVersions, latestRelease, monthsSince, summarise } from '../lib/modrinth.mjs';
+import {
+  pickTargetVersions, latestRelease, monthsSince, summarise,
+  formatAge, formatHitLine, runFind,
+} from '../lib/modrinth.mjs';
 
 const VERSIONS = [
   { id: 'a', version_number: '0.8.12', loaders: ['neoforge'], game_versions: ['1.21.1'], date_published: '2026-07-06T00:00:00Z', version_type: 'release' },
@@ -46,4 +49,144 @@ test('summarise reports no target build rather than pretending it is fresh', () 
   assert.equal(none.latest, null);
   assert.equal(none.stale, true);
   assert.match(none.note, /no 1\.21\.1 neoforge build/i);
+});
+
+// Fix round 1 / Finding 1: accessories has 52 on-target (1.21.1 + neoforge)
+// builds, all betas — no release among them. The old code called
+// latestRelease() directly on the target set, found nothing, and reported
+// "no 1.21.1 NeoForge build exists" for a mod that ships weekly. summarise
+// must fall back to the newest on-target build of any channel and say so
+// plainly, rather than claiming the target set is empty when it is not.
+test('summarise falls back to the newest on-target build when only betas target us', () => {
+  const betaOnly = summarise('accessories', [
+    { id: 'y1', version_number: '1.1.0-beta.1', loaders: ['neoforge'], game_versions: ['1.21.1'], date_published: '2026-06-01T00:00:00Z', version_type: 'beta' },
+    { id: 'y2', version_number: '1.1.0-beta.2', loaders: ['neoforge'], game_versions: ['1.21.1'], date_published: '2026-07-15T00:00:00Z', version_type: 'beta' },
+    { id: 'y0', version_number: '1.0.9', loaders: ['fabric'], game_versions: ['1.21.1'], date_published: '2026-07-20T00:00:00Z', version_type: 'release' },
+  ], new Date('2026-08-20T00:00:00Z'));
+  // Must pick the newest ON-TARGET build (y2), not the newest build overall
+  // (the fabric release y0 is not our loader and must be ignored) and must
+  // not claim no build exists.
+  assert.equal(betaOnly.latest, '1.1.0-beta.2');
+  assert.equal(betaOnly.versionId, 'y2');
+  assert.equal(betaOnly.date, '2026-07-15');
+  assert.equal(betaOnly.monthsOld, 1);
+  assert.equal(betaOnly.prerelease, true);
+  assert.equal(betaOnly.stale, false);
+  assert.doesNotMatch(betaOnly.note, /no 1\.21\.1 neoforge build/i);
+  assert.match(betaOnly.note, /prerelease/i);
+});
+
+test('summarise still marks a beta-only build stale past twelve months', () => {
+  const staleBeta = summarise('oldmod', [
+    { id: 'z1', version_number: '0.1.0-beta', loaders: ['neoforge'], game_versions: ['1.21.1'], date_published: '2025-01-24T00:00:00Z', version_type: 'beta' },
+  ], new Date('2026-08-20T00:00:00Z'));
+  assert.equal(staleBeta.prerelease, true);
+  assert.equal(staleBeta.stale, true);
+  assert.equal(staleBeta.monthsOld, 18);
+  assert.match(staleBeta.note, /prerelease/i);
+  assert.match(staleBeta.note, /18 months/);
+});
+
+// STALE_MONTHS boundary — only 18mo and 1mo were exercised before.
+test('summarise does not flag a build at exactly twelve months old', () => {
+  const s = summarise('boundary12', [
+    { id: 'p', version_number: '1.0.0', loaders: ['neoforge'], game_versions: ['1.21.1'], date_published: '2025-08-20T00:00:00Z', version_type: 'release' },
+  ], new Date('2026-08-20T00:00:00Z'));
+  assert.equal(s.monthsOld, 12);
+  assert.equal(s.stale, false);
+});
+
+test('summarise flags a build at exactly thirteen months old', () => {
+  const s = summarise('boundary13', [
+    { id: 'p', version_number: '1.0.0', loaders: ['neoforge'], game_versions: ['1.21.1'], date_published: '2025-07-20T00:00:00Z', version_type: 'release' },
+  ], new Date('2026-08-20T00:00:00Z'));
+  assert.equal(s.monthsOld, 13);
+  assert.equal(s.stale, true);
+});
+
+// formatAge: the display layer. A future or clock-skewed date_published must
+// never render as a negative age.
+test('formatAge clamps a future-dated build instead of printing a negative age', () => {
+  assert.equal(formatAge({ date: '2026-09-01', monthsOld: -3 }), '2026-09-01 (0mo, future-dated?)');
+});
+
+test('formatAge renders a normal age unchanged', () => {
+  assert.equal(formatAge({ date: '2026-07-06', monthsOld: 1 }), '2026-07-06 (1mo)');
+});
+
+test('formatAge marks a genuinely missing build', () => {
+  assert.equal(formatAge({ date: null, monthsOld: null }), 'NO 1.21.1 NEOFORGE BUILD');
+});
+
+// Fix round 1 / Finding 2: a failed per-hit lookup must render visibly
+// differently from a mod that genuinely has no 1.21.1 NeoForge build. The two
+// must never look the same — find output is read as admission evidence.
+test('formatHitLine marks a failed lookup distinctly from a genuinely missing build', () => {
+  const hit = { slug: 'ghost', project_id: 'zzz', downloads: 0, title: 'Ghost', description: 'x' };
+  const noBuild = formatHitLine(hit, { date: null, monthsOld: null, stale: true });
+  const failed = formatHitLine(hit, new Error('HTTP 404'));
+  assert.match(noBuild, /NO 1\.21\.1 NEOFORGE BUILD/);
+  assert.match(failed, /LOOKUP FAILED/);
+  assert.notEqual(noBuild, failed);
+  assert.doesNotMatch(failed, /NO 1\.21\.1 NEOFORGE BUILD/);
+  assert.doesNotMatch(noBuild, /LOOKUP FAILED/);
+});
+
+test('formatHitLine renders a normal summary with its slug, id, downloads and age', () => {
+  const hit = { slug: 'sodium', project_id: 'AANobbMI', downloads: 210385030, title: 'Sodium', description: 'x' };
+  const line = formatHitLine(hit, { date: '2026-07-06', monthsOld: 1, stale: false, prerelease: false });
+  assert.match(line, /^sodium\s+AANobbMI\s+210385030 dl {2}2026-07-06 \(1mo\)$/);
+});
+
+// Fix round 1 / Finding 2, end to end: one failing hit must not abort the
+// rest of the listing. Stubs global fetch so this stays network-free; no
+// npm dependency, just reassigning the global the tooling already reads.
+test('runFind keeps going past a hit whose version lookup fails', async () => {
+  const originalFetch = globalThis.fetch;
+  const originalLog = console.log;
+  const lines = [];
+  console.log = (...args) => lines.push(args.join(' '));
+  globalThis.fetch = async (url) => {
+    const u = String(url);
+    if (u.includes('/search')) {
+      return {
+        ok: true, status: 200,
+        async arrayBuffer() {
+          return Buffer.from(JSON.stringify({
+            hits: [
+              { slug: 'badproj', project_id: 'BAD1', downloads: 100, title: 'Bad Project', description: 'desc' },
+              { slug: 'goodproj', project_id: 'GOOD1', downloads: 200, title: 'Good Project', description: 'desc' },
+            ],
+          }));
+        },
+      };
+    }
+    if (u.includes('/project/BAD1/version')) {
+      return { ok: false, status: 404, statusText: 'Not Found', async arrayBuffer() { return Buffer.from(''); } };
+    }
+    if (u.includes('/project/GOOD1/version')) {
+      return {
+        ok: true, status: 200,
+        async arrayBuffer() {
+          return Buffer.from(JSON.stringify([
+            { id: 'v1', version_number: '1.0.0', loaders: ['neoforge'], game_versions: ['1.21.1'], date_published: '2026-07-01T00:00:00Z', version_type: 'release' },
+          ]));
+        },
+      };
+    }
+    throw new Error(`unexpected fetch url in test: ${u}`);
+  };
+  try {
+    const code = await runFind(['whatever']);
+    assert.equal(code, 0);
+    const out = lines.join('\n');
+    assert.match(out, /badproj.*LOOKUP FAILED/);
+    // The critical assertion: goodproj still rendered even though badproj,
+    // resolved first, failed. Before the fix this line never printed —
+    // the thrown error propagated out of the loop and aborted the listing.
+    assert.match(out, /goodproj.*2026-07-01/);
+  } finally {
+    globalThis.fetch = originalFetch;
+    console.log = originalLog;
+  }
 });
