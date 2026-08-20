@@ -549,9 +549,13 @@ const USAGE = `usage: node scripts/mc.mjs <command> [args]
 
 const [, , name, ...rest] = process.argv;
 
-if (!name || name === '-h' || name === '--help' || !(name in COMMANDS)) {
-  process.stderr.write(USAGE);
-  process.exit(name && !(name in COMMANDS) ? 2 : 0);
+// Asking for help is not an error: it goes to stdout and exits 0, so `mc.mjs
+// --help | less` works and CI can tell "help requested" from "bad command".
+const wantsHelp = !name || name === '-h' || name === '--help';
+
+if (wantsHelp || !(name in COMMANDS)) {
+  (wantsHelp ? process.stdout : process.stderr).write(USAGE);
+  process.exit(wantsHelp ? 0 : 2);
 }
 
 try {
@@ -568,11 +572,12 @@ try {
 - [ ] **Step 6: Verify the CLI runs and rejects unknown commands**
 
 ```bash
-node scripts/mc.mjs --help
+node scripts/mc.mjs --help; echo "exit=$?"
 node scripts/mc.mjs nonsense; echo "exit=$?"
 ```
 
-Expected: usage text both times; `exit=2` on the second.
+Expected: usage text both times. `exit=0` on the first, on **stdout** — an explicit
+help request is not an error. `exit=2` on the second, on **stderr**.
 
 - [ ] **Step 7: Commit**
 
