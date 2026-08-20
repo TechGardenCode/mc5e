@@ -5,3 +5,6 @@
 
 # Local test server
 /run/
+
+# Isolated worktrees for implementation work
+/.claude/worktrees/
