@@ -9,10 +9,12 @@ export const TYPE_AUTH_RESPONSE = 2;
 export const TYPE_AUTH = 3;
 
 export function encodePacket(id, type, body) {
-  // utf8, not 'ascii'. Node's 'ascii' is not 7-bit-clean — it masks each code
-  // unit to 8 bits, so a non-ASCII character is silently replaced rather than
-  // rejected. Minecraft's RCON carries UTF-8 in practice, and the length field
-  // below is measured from the encoded bytes either way, so framing is
+  // utf8, not 'ascii'. Node's 'ascii' is not 7-bit-clean: on encode it masks
+  // each code unit to 8 bits, and on decode (buffer.toString('ascii', ...))
+  // it masks each byte to 7 bits — a different, bigger corruption on the read
+  // path. Either way a non-ASCII character is silently mangled rather than
+  // rejected. Minecraft's RCON carries UTF-8 in practice, and the length
+  // field below is measured from the encoded bytes either way, so framing is
   // unaffected. For pure-ASCII bodies the two encodings are byte-identical.
   const payload = Buffer.from(body, 'utf8');
   const buf = Buffer.alloc(14 + payload.length);
@@ -54,16 +56,40 @@ export class Rcon {
     return new Promise((resolve, reject) => {
       const socket = net.createConnection({ host: this.host, port: this.port });
       socket.setTimeout(this.timeoutMs);
-      socket.once('error', reject);
-      socket.once('timeout', () => { socket.destroy(); reject(new Error('rcon: socket timed out')); });
+      const onConnectError = err => reject(this.#wrapError(err));
+      socket.once('error', onConnectError);
+      // socket.setTimeout is an idle timer for the socket's whole life, not
+      // just the connect phase — it can fire while a command is in flight
+      // (e.g. a slow /reload). By then connect()'s own reject is already
+      // spent, so it must be safe to call again (a no-op on a settled
+      // promise), and #failAll must run unconditionally to drain any
+      // commands left pending — otherwise their promises never settle.
+      socket.once('timeout', () => {
+        const err = new Error('rcon: socket timed out');
+        socket.destroy();
+        reject(err);
+        this.#failAll(err);
+      });
       socket.once('connect', () => {
-        socket.removeListener('error', reject);
-        socket.on('error', err => this.#failAll(err));
+        socket.removeListener('error', onConnectError);
+        socket.on('error', err => this.#failAll(this.#wrapError(err)));
         socket.on('data', chunk => this.#onData(chunk));
         this.socket = socket;
         this.#auth().then(resolve, reject);
       });
     });
+  }
+
+  // Deliberate 'rcon: ...' errors already carry the prefix; raw socket
+  // errors (e.g. connect ECONNREFUSED 127.0.0.1:25575) don't, which makes
+  // them invisible to a log grep for 'rcon:'. Wrap them, but keep the
+  // original message text — ECONNREFUSED is the most useful token when the
+  // server just isn't running.
+  #wrapError(err) {
+    if (err instanceof Error && err.message.startsWith('rcon:')) return err;
+    const wrapped = new Error(`rcon: ${err.message}`);
+    wrapped.cause = err;
+    return wrapped;
   }
 
   async #auth() {
@@ -103,6 +129,13 @@ export class Rcon {
       if (!entry) continue;
 
       if (entry.isAuth) {
+        // The Source protocol allows a preliminary, empty SERVERDATA_RESPONSE_VALUE
+        // (type 0) bearing the auth id before the real SERVERDATA_AUTH_RESPONSE
+        // (type 2). Vanilla Minecraft appears not to send one, but resolving on
+        // any packet with the right id — regardless of type — works only by
+        // assumption. Check the type; a wrong-typed packet is ignored and auth
+        // keeps waiting for the real response (or the idle timeout).
+        if (packet.type !== TYPE_AUTH_RESPONSE) continue;
         this.pending.delete(packet.id);
         entry.resolve(this);
         continue;
@@ -129,6 +162,10 @@ export class Rcon {
   close() {
     this.socket?.end();
     this.socket = null;
+    // Anything still awaiting a response (send() promises, or an in-flight
+    // auth) would otherwise hang forever — close() previously touched only
+    // the socket, never `pending`.
+    this.#failAll(new Error('rcon: connection closed'));
   }
 }
 
