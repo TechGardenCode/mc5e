@@ -1,56 +1,8 @@
 hash-format = "sha256"
 
 [[files]]
-file = "config/originpacks/mc5e/data/mc5e/origins/origin_layers/origin.json"
-hash = "c17d86ef29fda5ed0f8062b6b319e3b516f8d212ff05b2a14e335fdf5495a3c3"
-
-[[files]]
-file = "config/originpacks/mc5e/data/mc5e/origins/origins/dwarf.json"
-hash = "6598e46ce1f19e57118ad0760f2fe5f8ade64b1de9ca29ac83972234266649c6"
-
-[[files]]
-file = "config/originpacks/mc5e/data/mc5e/origins/powers/dwarf_ability_scores.json"
-hash = "bbe7fb91fa67f2aa43638d8251c49dc074b4a949448078216821ff091cd9e098"
-
-[[files]]
-file = "config/originpacks/mc5e/data/mc5e/origins/powers/dwarf_ability_scores_lost.json"
-hash = "5bb9932c7e5e60ed780d534863a78077c9639a40b5af2a79c8ec3a5e549c5f82"
-
-[[files]]
-file = "config/originpacks/mc5e/data/mc5e/origins/powers/dwarf_darkvision.json"
-hash = "a45abc01a4929ba4d4160829426ba2129ea647a2216aebf695162ad7d9abac22"
-
-[[files]]
-file = "config/originpacks/mc5e/data/mc5e/origins/powers/dwarf_resilience.json"
-hash = "f5ca9a401b95fa1b43f68a48118a85da65d0e18d5630ba372991b9d9013f9e06"
-
-[[files]]
-file = "config/originpacks/mc5e/data/mc5e/origins/powers/dwarf_speed.json"
-hash = "192ce635ed26fbb6f329bf39b91645767c34eaff7c3ac8328b4c8251f5e7f1cb"
-
-[[files]]
-file = "config/originpacks/mc5e/pack.mcmeta"
-hash = "e6cdc7404f12dd06e41a6d2dee39afaa67d716fc9280c5e11ff2a160a731b976"
-
-[[files]]
-file = "config/puffish_skills/categories/fighter/category.json"
-hash = "2ddd069e1a34e365db4069bd47a4e76c95980dab8d964d83f3227a9a716d7c5b"
-
-[[files]]
-file = "config/puffish_skills/categories/fighter/connections.json"
-hash = "0fa6f9c07508b467d68e0bc1abb6bc5df98ec4750675739db2ca4241686bfb9f"
-
-[[files]]
-file = "config/puffish_skills/categories/fighter/definitions.json"
-hash = "6807f83da6e4c49812486ad56d91cf3b44274d1eadbd1b1bc15b025148d02815"
-
-[[files]]
-file = "config/puffish_skills/categories/fighter/skills.json"
-hash = "09accc620f90391e7449461c1e5e2df4b8dd54c7ef96ecbf2707b72ce26ac411"
-
-[[files]]
 file = "config/puffish_skills/config.json"
-hash = "3d79e62f490ce4f6eb87ac4f292e2b5ba3df47ea48f47a12a351b9c62302ef89"
+hash = "24ab52cda8e8ded2f7d45c370698bf7772914bacd264fe17b0be63ae4cda2b6c"
 
 [[files]]
 file = "kubejs/README.txt"
@@ -77,8 +29,12 @@ file = "kubejs/data/mc5e/function/test/fail.mcfunction"
 hash = "ebce537013e5b3c8c44cbb2edeceff854cf195a4bf93e827898b8e9c1c8d67c9"
 
 [[files]]
+file = "kubejs/data/mc5e/function/test/init.mcfunction"
+hash = "58804df006ff84a16e88aa2cb68fc85ee48eb915007cfe0cd051d34f6021dffe"
+
+[[files]]
 file = "kubejs/data/mc5e/function/test/run_all.mcfunction"
-hash = "c963a0e0d612a90465de7cfaf32215a20baef1dd64e97bd72d270196ddaac492"
+hash = "f3d5a40ce827f0449010ec0c845d45946680f5deeec32945e7fb059b6e0e9f3e"
 
 [[files]]
 file = "kubejs/data/mc5e/function/test/subject.mcfunction"
@@ -89,44 +45,12 @@ file = "kubejs/data/mc5e/function/test/subject_end.mcfunction"
 hash = "7773cdec2d8a0605b9a40bf6dd9a66ec584393f97816ce013a18a794cebc8235"
 
 [[files]]
-file = "kubejs/data/mc5e/function/test/suite/ac.mcfunction"
-hash = "e81f2d0911254d324156c248304c8202f9dd3aa999aecc80b9ec5f4d17970ec3"
-
-[[files]]
-file = "kubejs/data/mc5e/function/test/suite/creation.mcfunction"
-hash = "07f7a7d2b16ee9181755823d6ad1d4d479bcbbfdb3d79258e311ea58b40ed866"
-
-[[files]]
-file = "kubejs/data/mc5e/function/test/suite/dice.mcfunction"
-hash = "d707959ce162ba0557baf2093f78897b1ac48e0038f466a6cdc4b30dab6671c7"
-
-[[files]]
-file = "kubejs/data/mc5e/function/test/suite/fighter.mcfunction"
-hash = "0aadfb6ea5a13ff25043b3d46369fdcab577b3d80609e9ba032c4a155c7ee873"
-
-[[files]]
-file = "kubejs/data/mc5e/function/test/suite/mods.mcfunction"
-hash = "e8285a8f69614fbc8b745af2332441963b873490a7d06ebff5179f828f2854d5"
-
-[[files]]
-file = "kubejs/data/mc5e/function/test/suite/prof.mcfunction"
-hash = "4bc8bda3152003516d8dd9a50da25e2a98d5ea0916505a0167221602ada8e9f6"
-
-[[files]]
-file = "kubejs/data/mc5e/function/test/suite/race.mcfunction"
-hash = "1bf88da3538e7019e6e13206e10bb668accd794752ddc2c67f6c96cc8ad7e62c"
-
-[[files]]
-file = "kubejs/data/mc5e/function/test/suite/save.mcfunction"
-hash = "5c2cafc3c33064904344e42e3caccaa79b54419c868fa22adabc3320c9d56225"
-
-[[files]]
-file = "kubejs/data/mc5e/function/test/suite/skill.mcfunction"
-hash = "9c5f69bd15c5692fffe100fe6d649689068dc412267e9c0159bb2a5712725237"
+file = "kubejs/data/mc5e/function/test/suite/harness.mcfunction"
+hash = "9fe51b007bf59285a995f49642200e427fc4a58ae89371f764ff5a1f6f0cea7b"
 
 [[files]]
 file = "kubejs/data/minecraft/tags/function/load.json"
-hash = "e9622c609ec9e3e8bd8a79a981bf91d2e2dd3dfab768229ba91cc8d1761a426e"
+hash = "46fb2b1546c5702d77baab33517a1686dff7b4fe3d58ae96bf9d7659308b82ef"
 
 [[files]]
 file = "kubejs/server_scripts/main.js"
