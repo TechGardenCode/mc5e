@@ -40,7 +40,12 @@ const [, , name, ...rest] = process.argv;
 
 // Asking for help is not an error: it goes to stdout and exits 0, so `mc.mjs
 // --help | less` works and CI can tell "help requested" from "bad command".
-const wantsHelp = !name || name === '-h' || name === '--help';
+//
+// `undefined` (no argument at all), not `!name`: an empty-string argument is far
+// more likely an unset shell variable that interpolated to nothing than someone
+// asking for help, and reporting success for that would hide the caller's bug.
+// It falls through to the unknown-command path and exits 2.
+const wantsHelp = name === undefined || name === '-h' || name === '--help';
 
 if (wantsHelp || !(name in COMMANDS)) {
   (wantsHelp ? process.stdout : process.stderr).write(USAGE);
