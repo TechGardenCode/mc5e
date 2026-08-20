@@ -11,12 +11,30 @@ import { readFile } from 'node:fs/promises';
 import { join } from 'node:path';
 import { REPO_ROOT } from './paths.mjs';
 
+// This project authors on Windows (several editors write BOM-prefixed UTF-8
+// by default) and runs CI on Linux. readFile(path, 'utf8') does not strip a
+// leading BOM, and JSON.parse throws on one — not a regression (the Python
+// original had the same gap), but worth closing so it fails as "lint" rather
+// than a confusing raw parse error.
+async function readJson(path) {
+  const text = await readFile(path, 'utf8');
+  return JSON.parse(text.charCodeAt(0) === 0xfeff ? text.slice(1) : text);
+}
+
 const STUB_MARKER = 'not yet implemented';
+
+// `rewards ?? []` only substitutes for null/undefined. `rewards: 0` or
+// `rewards: false` sail straight through that into `.length`, which is
+// `undefined` on a number or boolean — never `0` — so the emptiness check
+// below never fires. Anything that isn't actually an array has no rewards.
+function rewardsArray(definition) {
+  return Array.isArray(definition.rewards) ? definition.rewards : [];
+}
 
 export function checkDefinitions(categoryName, definitions) {
   const failures = [];
   for (const [skillId, definition] of Object.entries(definitions)) {
-    const rewards = definition.rewards ?? [];
+    const rewards = rewardsArray(definition);
     const raw = definition.description ?? '';
     const description = typeof raw === 'object' ? (raw.text ?? '') : String(raw);
     const marked = description.toLowerCase().includes(STUB_MARKER);
@@ -35,7 +53,7 @@ export function checkDefinitions(categoryName, definitions) {
 // Puffish too, so linting it would report on something the game never loads.
 export async function discoverCategories(repoRoot = REPO_ROOT) {
   const configPath = join(repoRoot, 'config', 'puffish_skills', 'config.json');
-  const config = JSON.parse(await readFile(configPath, 'utf8'));
+  const config = await readJson(configPath);
   return (config.categories ?? []).map(name => ({
     name,
     dir: join(repoRoot, 'config', 'puffish_skills', 'categories', name),
@@ -53,7 +71,17 @@ export async function runLint(repoRoot = REPO_ROOT) {
   let checked = 0;
   const failures = [];
   for (const category of categories) {
-    const definitions = JSON.parse(await readFile(join(category.dir, 'definitions.json'), 'utf8'));
+    const definitionsPath = join(category.dir, 'definitions.json');
+    let definitions;
+    try {
+      definitions = await readJson(definitionsPath);
+    } catch (err) {
+      if (err.code === 'ENOENT') {
+        failures.push(`${category.name}: registered in config.json but ${definitionsPath} does not exist`);
+        continue;
+      }
+      throw err;
+    }
     checked += Object.keys(definitions).length;
     failures.push(...checkDefinitions(category.name, definitions));
   }
