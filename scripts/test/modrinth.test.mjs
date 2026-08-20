@@ -190,3 +190,51 @@ test('runFind keeps going past a hit whose version lookup fails', async () => {
     console.log = originalLog;
   }
 });
+
+// Fix round 2 / Q1 (rhino shape): an older release must not hide a newer
+// prerelease from the stale computation. latest/date/monthsOld stay pinned
+// to the reported release ("you pin a release, not a beta") but `stale`
+// tracks the true newest on-target build of ANY channel, and a note
+// surfaces the gap when one exists behind the pinned release.
+test('summarise computes staleness from the true newest on-target build, not the pinned release, when a newer prerelease exists', () => {
+  const rhino = summarise('rhino', [
+    { id: 'r1', version_number: '1.0.0', loaders: ['neoforge'], game_versions: ['1.21.1'], date_published: '2023-01-01T00:00:00Z', version_type: 'release' },
+    { id: 'r2', version_number: '1.1.0-beta.1', loaders: ['neoforge'], game_versions: ['1.21.1'], date_published: '2026-08-15T00:00:00Z', version_type: 'beta' },
+  ], new Date('2026-08-20T00:00:00Z'));
+  // Reported build stays pinned to the release.
+  assert.equal(rhino.latest, '1.0.0');
+  assert.equal(rhino.versionId, 'r1');
+  assert.equal(rhino.date, '2023-01-01');
+  assert.equal(rhino.prerelease, false);
+  // Must not be reported as 43-months stale when a build shipped 5 days
+  // ago — staleness tracks the true newest on-target build, not the
+  // pinned release's own age.
+  assert.equal(rhino.stale, false);
+  assert.equal(rhino.newestOnTarget.date, '2026-08-15');
+  assert.equal(rhino.newestOnTarget.type, 'beta');
+  assert.equal(rhino.newestOnTarget.monthsOld, 0);
+  assert.match(rhino.note, /newer prerelease/i);
+});
+
+// Fix round 2 / Q2: a null date_published must not crash summarise, and
+// must not be silently treated as a valid date — it gets a clearly-marked
+// unknown state instead of a fabricated one.
+test('summarise does not throw on a null date_published, and marks the date unknown rather than fabricating one', () => {
+  const broken = summarise('brokenmod', [
+    { id: 'q1', version_number: '2.0.0', loaders: ['neoforge'], game_versions: ['1.21.1'], date_published: null, version_type: 'release' },
+  ], new Date('2026-08-20T00:00:00Z'));
+  assert.equal(broken.latest, '2.0.0');
+  assert.equal(broken.date, null);
+  assert.equal(broken.monthsOld, null);
+  assert.equal(broken.dateUnknown, true);
+  assert.match(broken.note, /missing or unparseable/i);
+});
+
+test('summarise does not silently compute a bogus age from an unparseable date_published string', () => {
+  const broken = summarise('brokenmod2', [
+    { id: 'q2', version_number: '2.0.1', loaders: ['neoforge'], game_versions: ['1.21.1'], date_published: 'not-a-real-date', version_type: 'release' },
+  ], new Date('2026-08-20T00:00:00Z'));
+  assert.equal(broken.dateUnknown, true);
+  assert.equal(broken.date, null);
+  assert.equal(broken.monthsOld, null);
+});

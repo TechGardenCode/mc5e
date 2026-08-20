@@ -26,13 +26,25 @@ export function monthsSince(iso, now = new Date()) {
     - (now.getDate() < then.getDate() ? 1 : 0);
 }
 
-// Newest by publish date regardless of channel. Used only as the fallback
-// when the target set has no release — releases-only stays the rule for
-// latestRelease() itself; see its own comment.
-function newestOnTarget(target) {
+// Newest by publish date regardless of channel — the true answer to "has
+// anything shipped for our target recently", independent of which build we
+// choose to report as `latest`.
+function newestOnTargetOf(target) {
   return target
     .slice()
     .sort((a, b) => new Date(b.date_published) - new Date(a.date_published))[0] ?? null;
+}
+
+// A date_published that's missing or fails to parse must not crash the
+// caller, and must not be silently treated as a real date either — a
+// fabricated date in the register is worse than a visible gap.
+function dateInfo(version, now) {
+  const iso = version.date_published;
+  const parsed = iso ? new Date(iso) : null;
+  if (!parsed || Number.isNaN(parsed.getTime())) {
+    return { date: null, monthsOld: null, dateUnknown: true };
+  }
+  return { date: iso.slice(0, 10), monthsOld: monthsSince(iso, now), dateUnknown: false };
 }
 
 export function summarise(slug, versions, now = new Date()) {
@@ -43,34 +55,55 @@ export function summarise(slug, versions, now = new Date()) {
   // that really are for other targets.
   if (target.length === 0) {
     return {
-      slug, latest: null, date: null, monthsOld: null, stale: true, prerelease: false,
+      slug, latest: null, date: null, monthsOld: null, stale: true, prerelease: false, dateUnknown: false,
       note: `no 1.21.1 NeoForge build exists (${versions.length - target.length} version(s) for other targets)`,
       versionId: null,
+      newestOnTarget: null,
     };
   }
 
-  // On-target builds exist. Prefer a release; if the newest work on our
-  // target is a beta/alpha (accessories: 52 betas, zero releases, for our
-  // exact target), report that build honestly rather than claiming the
-  // target set is empty.
+  // On-target builds exist. Prefer a release for the reported build — you
+  // pin a release, not a beta — and only fall back to the newest on-target
+  // build of any channel when no release exists at all (accessories: 52+
+  // betas, zero releases, for our exact target).
   const release = latestRelease(target);
-  const newest = release ?? newestOnTarget(target);
+  const trueNewest = newestOnTargetOf(target);
+  const reported = release ?? trueNewest;
   const prerelease = !release;
 
-  const monthsOld = monthsSince(newest.date_published, now);
-  const stale = monthsOld > STALE_MONTHS;
+  const reportedInfo = dateInfo(reported, now);
+  const newestInfo = dateInfo(trueNewest, now);
+
+  // "Has anything shipped for our target recently" — the question field 4
+  // actually asks, and what drives cut decisions — tracks the true newest
+  // on-target build, not the age of whichever build we pinned as `latest`.
+  // An unknown date can't safely be called fresh; treat it as needing a
+  // look, same as the "no build" branch above.
+  const stale = newestInfo.dateUnknown ? true : newestInfo.monthsOld > STALE_MONTHS;
+
   const notes = [];
+  if (reportedInfo.dateUnknown) {
+    notes.push(`build ${reported.version_number ?? reported.id} has a missing or unparseable publish date`);
+  }
   if (prerelease) notes.push('newest 1.21.1 NeoForge build is a prerelease');
-  if (stale) notes.push(`last 1.21.1 NeoForge build is ${monthsOld} months old`);
+  if (release && trueNewest.id !== release.id) {
+    const behind = newestInfo.dateUnknown ? 'date unknown' : newestInfo.date;
+    notes.push(`a newer prerelease (${trueNewest.version_number}, ${behind}) is available behind the reported release`);
+  }
+  if (stale && !newestInfo.dateUnknown) {
+    notes.push(`last 1.21.1 NeoForge build is ${newestInfo.monthsOld} months old`);
+  }
 
   return {
     slug,
-    latest: newest.version_number,
-    versionId: newest.id,
-    date: newest.date_published.slice(0, 10),
-    monthsOld,
+    latest: reported.version_number,
+    versionId: reported.id,
+    date: reportedInfo.date,
+    monthsOld: reportedInfo.monthsOld,
     stale,
     prerelease,
+    dateUnknown: reportedInfo.dateUnknown,
+    newestOnTarget: { date: newestInfo.date, type: trueNewest.version_type, monthsOld: newestInfo.monthsOld },
     note: notes.join('; '),
   };
 }
