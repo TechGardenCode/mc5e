@@ -114,6 +114,51 @@ export async function checkCurseForge(name) {
   }
 }
 
+// Field 4 asks "did a 1.21.1 NeoForge build ship recently", not "is the
+// build we pinned recent" — those differ whenever a mod's stable channel
+// goes quiet while its beta channel stays alive (rhino: a 2-month-old
+// release with a 1-month-old beta behind it). `maintenance` stays the
+// pinned RELEASE date — that's what's actually pinned — but the true
+// newest on-target build (any channel) is recorded right beside it, so a
+// reader never sees a stale date alone and mistakes it for the whole
+// story. Also keeps "no build exists" and "a build exists but its
+// publish date didn't parse" as distinct register text — collapsing them
+// into the same string would record a mod with builds as having none.
+export function formatMaintenanceFields(summary) {
+  const maintenance = summary.dateUnknown
+    ? `build ${summary.latest ?? summary.versionId ?? '(unknown)'} exists, but its publish date is missing or unparseable`
+    : summary.date ?? 'no 1.21.1 NeoForge build';
+
+  const fields = { maintenance, maintenanceMonths: summary.monthsOld };
+
+  if (summary.newestOnTarget) {
+    const { date, type, monthsOld } = summary.newestOnTarget;
+    fields.maintenanceNewestOnTarget = date ? `${type}, ${date} (${monthsOld}mo)` : `${type}, date unknown`;
+  }
+
+  return fields;
+}
+
+// The "a newer build sits behind the pinned release" fact must reach a
+// human regardless of `stale` — rhino's release (2mo) and beta (1mo) are
+// both comfortably under the 12-month threshold, so `summary.stale` is
+// false and a stale-gated warning would drop this entirely. Sourced from
+// the structural `newestOnTarget`/`prerelease` fields rather than parsing
+// `summary.note`, so it can never drift out of sync with what note says.
+// newestOnTarget.type === 'release' is only possible when the true newest
+// on-target build IS the reported release (summarise() computes trueNewest
+// as the global on-target newest by date, and latestRelease() as the
+// newest release — if the newest release also happens to be the global
+// newest, they are the same build and its type is exactly 'release').
+export function newerBuildWarning(entry, summary) {
+  if (summary.prerelease || !summary.newestOnTarget) return null;
+  if (summary.newestOnTarget.type === 'release') return null;
+  const { date, type, monthsOld } = summary.newestOnTarget;
+  const when = date ? `${date} (${monthsOld}mo)` : 'date unknown';
+  return `${entry.slug}: a newer 1.21.1 NeoForge build (${type}, ${when}) is available behind ` +
+    `the pinned release ${summary.latest ?? '(unknown)'} (${summary.date ?? 'date unknown'}) — protocol field 4`;
+}
+
 export function checkCoverage(entries, records) {
   const problems = [];
   const recorded = new Set(Object.keys(records));
@@ -296,11 +341,10 @@ export async function run(argv = []) {
 
     if (!skipNetwork && entry.modrinthId) {
       const summary = summarise(entry.slug, await fetchVersions(entry.modrinthId));
-      if (record) {
-        record.maintenance = summary.date ?? 'no 1.21.1 NeoForge build';
-        record.maintenanceMonths = summary.monthsOld;
-      }
+      if (record) Object.assign(record, formatMaintenanceFields(summary));
       if (summary.stale) warnings.push(`${entry.slug}: ${summary.note}`);
+      const newerBuild = newerBuildWarning(entry, summary);
+      if (newerBuild) warnings.push(newerBuild);
       if (summary.versionId && entry.modrinthVersion && summary.versionId !== entry.modrinthVersion) {
         warnings.push(`${entry.slug}: pinned version is not the newest 1.21.1 NeoForge release (${summary.latest}, ${summary.date})`);
       }

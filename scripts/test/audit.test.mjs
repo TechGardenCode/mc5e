@@ -9,9 +9,11 @@ import {
   checkCoverage, checkDependencies, checkSetting, checkSideHeuristic, FORBIDDEN_VOCABULARY,
   collectNestedModIds, fetchJarForInspection, partitionSettingHits,
   inspectJar, classifyDependencyProblems,
+  formatMaintenanceFields, newerBuildWarning,
 } from '../lib/audit.mjs';
 import { renderMarkdown } from '../lib/register.mjs';
 import { listEntries } from '../lib/jar.mjs';
+import { summarise } from '../lib/modrinth.mjs';
 
 // Local zip builder, same shape as jar.test.mjs's — duplicated rather than
 // imported because jar.test.mjs exports nothing and this fix round is
@@ -407,4 +409,92 @@ test('classifyDependencyProblems downgrades an unresolved dependency to a warnin
 
 test('classifyDependencyProblems returns nothing for an already-resolved dependency regardless of skip count', () => {
   assert.deepEqual(classifyDependencyProblems([], 5), { failing: [], warning: [] });
+});
+
+// --- Fix round 3: maintenance fields (findings 1-3) -----------------------
+// summarise() already keeps the reported-release facts (date/monthsOld) and
+// the true-newest-on-target facts (newestOnTarget, dateUnknown) structurally
+// separate, precisely so a consumer doesn't have to parse `note` text or
+// conflate them. These tests build real summarise() output — not
+// hand-rolled summary objects — from version fixtures, so a regression in
+// how audit.mjs reads that shape is caught the same way a regression in
+// producing it would be.
+
+const NOW = new Date('2026-08-20T00:00:00Z');
+const onTarget = over => ({ loaders: ['neoforge'], game_versions: ['1.21.1'], ...over });
+
+// The rhino shape all three findings converge on: a release that on its own
+// looks fine (2 months old, well under the 12-month staleness threshold),
+// with a newer beta (1 month old) sitting behind it — also not stale, so
+// nothing here trips `summary.stale` at all.
+const RHINO_VERSIONS = [
+  onTarget({ id: 'rel1', version_number: '1.0.0', version_type: 'release', date_published: '2026-06-20T00:00:00Z' }),
+  onTarget({ id: 'beta1', version_number: '1.1.0-beta', version_type: 'beta', date_published: '2026-07-20T00:00:00Z' }),
+];
+
+test('rhino fixture sanity: neither the release nor the true newest build is stale', () => {
+  const summary = summarise('rhino', RHINO_VERSIONS, NOW);
+  assert.equal(summary.stale, false);
+  assert.equal(summary.date, '2026-06-20');
+  assert.equal(summary.newestOnTarget.type, 'beta');
+  assert.equal(summary.newestOnTarget.date, '2026-07-20');
+});
+
+// (1) A stale-gated register write would show maintenance "2026-06-20" with
+// no accompanying signal that a newer build exists — a three-and-a-half-
+// year-old date (in the real rhino case) presented as clean. maintenance
+// must stay the pinned release date (that's what's actually pinned), but a
+// second field must carry the true-newest-on-target facts beside it.
+test('formatMaintenanceFields keeps maintenance as the release date and adds the true newest build beside it', () => {
+  const summary = summarise('rhino', RHINO_VERSIONS, NOW);
+  const fields = formatMaintenanceFields(summary);
+  assert.equal(fields.maintenance, '2026-06-20');
+  assert.equal(fields.maintenanceMonths, 2);
+  assert.match(fields.maintenanceNewestOnTarget, /beta/);
+  assert.match(fields.maintenanceNewestOnTarget, /2026-07-20/);
+  assert.match(fields.maintenanceNewestOnTarget, /1mo/);
+});
+
+// (2) "no build exists" and "a build exists but its date didn't parse" must
+// never collapse into the same register text — a mod with builds must
+// never be recorded as having none.
+test('formatMaintenanceFields gives an unparseable-but-present build its own text, distinct from "no build"', () => {
+  const noDateVersions = [onTarget({ id: 'x1', version_number: '2.0.0', version_type: 'release', date_published: null })];
+  const summary = summarise('x', noDateVersions, NOW);
+  assert.equal(summary.dateUnknown, true);
+  const fields = formatMaintenanceFields(summary);
+  assert.notEqual(fields.maintenance, 'no 1.21.1 NeoForge build');
+  assert.match(fields.maintenance, /unparseable|missing/);
+  assert.match(fields.maintenance, /2\.0\.0/);
+});
+
+test('formatMaintenanceFields still reports "no 1.21.1 NeoForge build" when genuinely nothing targets us', () => {
+  const summary = summarise('y', [{ loaders: ['fabric'], game_versions: ['1.20.1'], version_type: 'release', date_published: '2020-01-01T00:00:00Z' }], NOW);
+  const fields = formatMaintenanceFields(summary);
+  assert.equal(fields.maintenance, 'no 1.21.1 NeoForge build');
+});
+
+// (3) The "newer build behind the release" fact must reach a human
+// regardless of `stale`, sourced from the structural newestOnTarget field,
+// not from parsing `note`.
+test('newerBuildWarning fires for the rhino shape even though nothing is stale', () => {
+  const summary = summarise('rhino', RHINO_VERSIONS, NOW);
+  const warning = newerBuildWarning({ slug: 'rhino' }, summary);
+  assert.notEqual(warning, null);
+  assert.match(warning, /rhino/);
+  assert.match(warning, /beta/);
+  assert.match(warning, /2026-07-20/);
+});
+
+test('newerBuildWarning is null when the pinned release is already the newest on-target build', () => {
+  const singleRelease = [onTarget({ id: 'rel1', version_number: '1.0.0', version_type: 'release', date_published: '2026-06-20T00:00:00Z' })];
+  const summary = summarise('solo', singleRelease, NOW);
+  assert.equal(newerBuildWarning({ slug: 'solo' }, summary), null);
+});
+
+test('newerBuildWarning is null when there is no release at all to sit behind (reported build IS the newest)', () => {
+  const betaOnly = [onTarget({ id: 'b1', version_number: '1.0.0-beta', version_type: 'beta', date_published: '2026-06-20T00:00:00Z' })];
+  const summary = summarise('betaonly', betaOnly, NOW);
+  assert.equal(summary.prerelease, true);
+  assert.equal(newerBuildWarning({ slug: 'betaonly' }, summary), null);
 });
