@@ -15,6 +15,40 @@ test('parseScore returns null on an empty response', () => {
   assert.equal(parseScore(''), null);
 });
 
+test('parseScore returns null on null', () => {
+  assert.equal(parseScore(null), null);
+});
+
+test('parseScore returns null on undefined', () => {
+  assert.equal(parseScore(undefined), null);
+});
+
+test('parseScore parses a negative score', () => {
+  assert.equal(parseScore('$test has -3 [mc5e tests passed]'), -3);
+});
+
+test('parseScore returns null for the unknown-objective error', () => {
+  assert.equal(parseScore("Unknown scoreboard objective 'mc5e.test.pass'"), null);
+});
+
+test('parseScore is not fooled by a decoy "has N" inside a holder name in an error response', () => {
+  assert.equal(
+    parseScore("Can't get value of mc5e.test.pass for weird player has 7 apples; none is set"),
+    null,
+  );
+});
+
+test('parseScore returns the real trailing score, not a decoy "has N" embedded earlier in a holder name', () => {
+  assert.equal(
+    parseScore('[weird player has 7 apples] has 12 [mc5e tests passed]'),
+    12,
+  );
+});
+
+test('parseScore still returns null when a decoy "has7" is fused to adjacent word characters, with no real score present', () => {
+  assert.equal(parseScore("Can't get value of mc5e.test.pass for whohas7; none is set"), null);
+});
+
 test('evaluate passes on failures=0 and enough assertions', () => {
   const result = evaluate({ passed: 5, failed: 0, minAssertions: 5, lintOk: true });
   assert.equal(result.code, 0);
