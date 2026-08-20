@@ -69,6 +69,13 @@ pollute the tracked tree or ship to clients through `index.toml`.
     test` enforces a floor (`MIN_ASSERTIONS` in `scripts/lib/test.mjs`) for
     exactly this reason. Raise the floor when you add assertions; never lower it
     to make a run green.
+11. **RCON `reload` returns `Reloading!` the instant the reload *starts*, not
+    when it finishes** — observed directly on a real boot: the response landed
+    immediately, but the datapack didn't actually finish reloading for
+    ~770ms. Dispatching the suite off that response risks running it against
+    the previous datapack. `mc.mjs test` instead waits on `mc5e.reloads`, a
+    counter incremented by `mc5e:test/init` on `#minecraft:load` (which fires
+    on every reload), and polls until it advances past its pre-reload value.
 
 ## Where to read more
 

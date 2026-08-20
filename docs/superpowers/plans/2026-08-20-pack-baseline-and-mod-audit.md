@@ -2359,7 +2359,7 @@ Expected: `status: up ... rcon answering`; `There are 0 of a max of 20 players o
 - [ ] **Step 3: Collect every WARN and ERROR from the cold start**
 
 ```bash
-grep -nE "\[(WARN|ERROR)\]" run/logs/latest.log | sed 's/^/  /' > /tmp/mc5e-boot-lines.txt
+grep -nE "\[[^]]*/(WARN|ERROR)\]" run/logs/latest.log | sed 's/^/  /' > /tmp/mc5e-boot-lines.txt
 wc -l < /tmp/mc5e-boot-lines.txt
 ```
 
