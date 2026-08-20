@@ -24,6 +24,10 @@ const USAGE = `usage: node scripts/mc.mjs <command> [args]
 
   setup                 bootstrap run/ from empty (idempotent)
   mods [--only a,b]     resolve mods/*.pw.toml into run/mods/
+                        changing which mods --only selects forces a full
+                        re-download of whatever it prunes (no cache), and it
+                        does NOT resolve dependencies -- narrowing to one mod
+                        can fail for an unrelated missing library
   start                 start the server, wait for RCON
   stop | status         stop the server / report whether it is up
   cmd "<command>"       send one RCON command (no leading slash)
