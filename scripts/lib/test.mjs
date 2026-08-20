@@ -64,6 +64,54 @@ export function parseMinAssertionsFlag(argv) {
   return value;
 }
 
+// The RCON `reload` command's response ('Reloading!') only acknowledges that
+// a reload has started — observed directly on a real boot: the RCON response
+// landed instantly, but 'Reloaded with no KubeJS errors!' didn't appear in
+// the server log until ~770ms later. Dispatching the suite the instant the
+// acknowledgment lands risks running it against the *previous* datapack,
+// which reads as an unrelated green pass — the exact "silence looks like
+// success" failure this whole command exists to catch, sitting inside the
+// command itself.
+//
+// mc5e:test/init is on #minecraft:load, which fires on every reload, and it
+// increments the mc5e.reloads counter each time it runs. That makes "the
+// reload actually completed" externally observable: read the counter before
+// sending `reload`, then poll it until it moves past that value.
+//
+// 200ms between polls keeps overhead small relative to the observed 770ms
+// reload (under 4 extra polls on the typical case) without hammering RCON.
+// A 20s ceiling is roughly 26x that baseline — generous headroom for a
+// slower machine or a much larger datapack set — while still failing loudly
+// well within a human's patience if a reload has genuinely hung, rather than
+// waiting indefinitely.
+const RELOAD_POLL_INTERVAL_MS = 200;
+const RELOAD_TIMEOUT_MS = 20000;
+
+function sleep(ms) {
+  return new Promise(resolve => setTimeout(resolve, ms));
+}
+
+// Polls mc5e.reloads until it advances past `previousCount`, proving the
+// #minecraft:load tag has run again since `reload` was sent. Throws on
+// timeout rather than returning a falsy value: a reload that never completes
+// must not silently become a green test run (see module doc above).
+export async function waitForReloadToComplete(rcon, previousCount) {
+  const deadline = Date.now() + RELOAD_TIMEOUT_MS;
+  for (;;) {
+    const current = parseScore(await rcon.send('scoreboard players get $test mc5e.reloads'));
+    if (current !== null && current > previousCount) return current;
+    if (Date.now() >= deadline) {
+      throw new Error(
+        `reload did not complete within ${RELOAD_TIMEOUT_MS}ms — mc5e.reloads ` +
+        `stayed at ${previousCount}. Either the reload hung, or mc5e:test/init ` +
+        `failed to run (which would itself be the undeclared-objective failure ` +
+        `mode: mc5e.reloads would read null, not just fail to advance).`,
+      );
+    }
+    await sleep(RELOAD_POLL_INTERVAL_MS);
+  }
+}
+
 export function evaluate({ passed, failed, minAssertions, lintOk }) {
   const total = passed + failed;
 
@@ -104,7 +152,12 @@ export async function run(argv = []) {
   await rcon.connect();
   try {
     console.log('--- reload ---');
+    // Read the pre-reload counter first — null (objective not yet declared,
+    // e.g. the very first reload of a freshly started server) counts as 0.
+    const preReloadCount =
+      parseScore(await rcon.send('scoreboard players get $test mc5e.reloads')) ?? 0;
     console.log(await rcon.send('reload'));
+    await waitForReloadToComplete(rcon, preReloadCount);
 
     console.log('--- function mc5e:test/run_all ---');
     console.log(await rcon.send('function mc5e:test/run_all'));
