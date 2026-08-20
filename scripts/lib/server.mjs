@@ -115,6 +115,11 @@ export async function runStart() {
     cwd: RUN_DIR,
     detached: true,
     stdio: ['ignore', launchLog.fd, launchLog.fd],
+    // Without this, Windows gives a detached child its own console window, so
+    // every start pops a java terminal over whatever you were doing. Nothing
+    // reads it — stdio already goes to launch.log, and the server's own log is
+    // run/logs/latest.log. No effect on POSIX.
+    windowsHide: true,
   });
 
   // spawn() returning doesn't mean java actually started. If the binary can't

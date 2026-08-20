@@ -36,7 +36,9 @@ const exists = async p => { try { await access(p); return true; } catch { return
 
 function execute(command, args, cwd) {
   return new Promise((resolve, reject) => {
-    const child = spawn(command, args, { cwd, stdio: 'inherit', shell: false });
+    // windowsHide keeps the NeoForge installer from opening its own console
+    // window; stdio is inherited, so its output still reaches this terminal.
+    const child = spawn(command, args, { cwd, stdio: 'inherit', shell: false, windowsHide: true });
     child.on('error', reject);
     child.on('exit', code => code === 0 ? resolve() : reject(new Error(`${command} exited ${code}`)));
   });
