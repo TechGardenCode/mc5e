@@ -12,3 +12,9 @@ CLAUDE.md
 # and packwiz's indexer follows it and errors ("is a directory") if this
 # directory isn't ignored before the first `packwiz init`/`refresh`.
 run/
+
+# The custom 5e layer, parked during the baseline and inventory pass.
+# See parked/README.md.
+parked/
+kubejs/config/
+kubejs/exported/
