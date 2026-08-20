@@ -12,12 +12,19 @@ jobs:
     steps:
       - uses: actions/checkout@v4
 
+      - uses: actions/setup-node@v4
+        with:
+          node-version: "20"
+
       - uses: actions/setup-go@v5
         with:
           go-version: "1.22"
 
       - name: Install packwiz
         run: go install github.com/packwiz/packwiz@latest
+
+      - name: Unit tests
+        run: node --test scripts/test/
 
       - name: Verify index is current
         run: |
@@ -26,7 +33,7 @@ jobs:
             || (echo "::error::index.toml is stale — run 'packwiz refresh' and commit" && exit 1)
 
       - name: Lint Puffish Skills trees for silent stub nodes
-        run: python3 scripts/check_puffish_tree.py
+        run: node scripts/mc.mjs lint
 
       - name: Export Modrinth pack
         run: packwiz mr export

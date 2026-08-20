@@ -39,7 +39,7 @@ Tasks 1–7 build the machinery and two races. **Task 8 is a hard stop for human
 - **A 57-mod packwiz pack** on NeoForge 1.21.1 that boots clean
 - **Dwarf** via Neo Origins, full gain→lose→regain lifecycle verified through the real GUI
 - **Fighter levels 1–5** via Pufferfish's Skills — level-gated JSON firing datapack functions, no Java
-- 91 `assert_eq` calls, run with `scripts/mc.sh test`
+- 91 `assert_eq` calls, run with `node scripts/mc.mjs test`
 
 ## Three things in the plan that are NOT confirmed
 
@@ -54,13 +54,14 @@ Several individual power types also carry verify-against-schema commands at thei
 ## Testing
 
 ```
-scripts/mc.sh start          # boot, waits for RCON
-scripts/mc.sh test           # both lints + reload + suite; exits non-zero on failure
-scripts/mc.sh cmd "<cmd>"    # one command, NO leading slash
-scripts/mc.sh stop
+node scripts/mc.mjs start          # boot, waits for RCON
+node scripts/mc.mjs test           # lint + reload + suite; exits non-zero on failure
+node scripts/mc.mjs cmd "<cmd>"    # one command, NO leading slash
+node scripts/mc.mjs stop
 ```
 
-`kubejs/` is symlinked into the server, so edits apply on `/reload`.
+`kubejs/` is linked into the server — a junction on Windows, a symlink
+elsewhere — so edits apply on `/reload`.
 
 **The suite verifies functions, not seams.** It calls datapack functions directly, so it cannot exercise mod event dispatch, client-side jar delivery, or attribute application through a real player. Four of the foundation's real bugs were found only by a human playing the game, every one against a green suite.
 

@@ -38,8 +38,18 @@ Puffish has two independent loaders (`SkillsMod.loadModConfig` /
    ```
    The registered category id ends up `puffish_skills:fighter` (confirmed
    server-side). `config.json`'s `categories` array is also the source of
-   truth `scripts/check_puffish_tree.py` reads to discover every category to
-   lint — add a class here or it silently stops being checked.
+   truth the tree lint (`scripts/lib/lint.mjs`, invoked as `node scripts/mc.mjs
+   lint`) reads to discover every category to lint — add a class here or it
+   silently stops being checked.
+
+   **Currently parked:** the Fighter tree above was moved to
+   `parked/config/puffish_skills/categories/fighter/` on 2026-08-20 so the
+   pack boots at pure mod defaults for the baseline and inventory pass (see
+   `parked/README.md`). The live `config/puffish_skills/config.json` today
+   has `"categories": []` and `config/puffish_skills/categories/` is empty.
+   The schema and every finding below describe the parked tree as it was
+   built and verified; nothing here is invalidated by the parking, and
+   `parked/README.md` has the steps to restore it.
 2. **Data-pack-based** (`PackConfigReader`), for
    `data/<namespace>/puffish_skills/config.json` + sibling
    `categories/<id>/...` shipped inside a mod jar or datapack — this IS

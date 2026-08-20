@@ -1,4 +1,5 @@
-// Port of the parked scripts/check_puffish_tree.py.
+// Port of parked/scripts/check_puffish_tree.py (parked, not deleted — see
+// parked/README.md).
 //
 // It closes a blind spot the in-game harness structurally cannot reach: the
 // suite calls the .mcfunction a tree node's reward points at, directly, and
