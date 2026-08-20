@@ -27,8 +27,9 @@ The repo root **is** the Minecraft instance root (packwiz convention).
 ```
 pack.toml · index.toml · mods/*.pw.toml    packwiz — jars are NEVER committed
 kubejs/data/mc5e/                          our 5e datapack (KubeJS data/ always loads)
-config/puffish_skills/categories/          class trees — currently empty; parked, see parked/README.md
-config/originpacks/mc5e/                   race definitions (Neo Origins) — currently empty; parked, see parked/README.md
+config/puffish_skills/categories/          class trees — empty; the fighter tree is parked
+config/originpacks/                        race definitions (Neo Origins) — empty; mc5e/ is parked
+parked/                                    the 5e layer, off the load path — see parked/README.md
 scripts/mc.mjs, scripts/lib/               test server control (zero-dependency Node)
 run/                                       gitignored local server
 docs/                                      spec, plans, open questions, handoff
