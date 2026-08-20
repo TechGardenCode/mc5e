@@ -97,10 +97,17 @@ test('parseModsToml survives a triple-quoted block containing a bracket', () => 
 [[mods]]
 modId="thing"
 description='''
-See [[dependencies]] for details
+Changelog:
+[[mods]]
+modId="ghost"
+
+[[dependencies.thing]]
+modId="phantom"
+type="required"
 '''
 `;
   assert.deepEqual(parseModsToml(toml).modIds, ['thing']);
+  assert.deepEqual(parseModsToml(toml).requiredDependencies, []);
 });
 
 test('reads a real jar from run/mods when one is present', { skip: !existsSync(RUN_MODS_FOR_TEST) }, () => {
