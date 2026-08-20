@@ -33,6 +33,29 @@ objective makes `assert_eq` no-op silently — a green suite with zero assertion
 
 ## Unparking
 
-`git mv` the tree back, restore `load.json` to `{"values": ["mc5e:init"]}`,
-restore `config/puffish_skills/config.json`'s `categories` array, and restore
-`run_all.mcfunction`'s suite list from git history.
+1. `git mv` the trees back to the original paths in the table above.
+2. Restore `kubejs/data/minecraft/tags/function/load.json` to
+   `{"values": ["mc5e:init"]}`.
+3. Set `config/puffish_skills/config.json`'s `categories` back to `["fighter"]`.
+4. **Append** the nine content-suite calls to `run_all.mcfunction`. Take them from
+   `git show 5e414a6~1:kubejs/data/mc5e/function/test/run_all.mcfunction` — but do
+   not check that file out over the current one. The historical version predates
+   `test/suite/harness.mcfunction` and does not call it, so overwriting would drop
+   the harness self-test, and with it the assertion floor that exists to stop
+   assertions vanishing silently. Keep the harness call and add the nine beside it.
+5. Delete `kubejs/data/mc5e/function/test/init.mcfunction`, or fold its three
+   objective declarations into the restored `mc5e:init`. Once step 2 repoints the
+   load tag, nothing calls it, and leaving two init functions around invites the
+   next reader to wonder which one is live.
+
+Note for anyone running `parked/scripts/check_puffish_tree.py`: pass the category
+directory explicitly, e.g.
+
+```
+python parked/scripts/check_puffish_tree.py parked/config/puffish_skills/categories/fighter
+```
+
+Its zero-argument mode derives the repo root from `__file__`'s grandparent, which
+resolved correctly at `scripts/` but now resolves to `parked/`, so a bare
+invocation looks for `parked/config/puffish_skills/config.json` and raises
+`FileNotFoundError`.
