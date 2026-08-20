@@ -1,10 +1,6 @@
 hash-format = "sha256"
 
 [[files]]
-file = "CLAUDE.md"
-hash = "cb5ec077507f9690d684f6ca888650875db780463cf6f90bb5c40d8aba5456d7"
-
-[[files]]
 file = "config/originpacks/mc5e/data/mc5e/origins/origin_layers/origin.json"
 hash = "6588836e03a40918ca964ee440ac06040f695d2f24a57ad6203bf47ee7861b15"
 
