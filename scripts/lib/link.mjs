@@ -11,11 +11,25 @@ export async function linkDir(target, linkPath) {
   const absoluteTarget = resolve(target);
   await mkdir(absoluteTarget, { recursive: true });
 
+  let stat;
   try {
-    await lstat(linkPath);
-    await rm(linkPath, { recursive: true, force: true });
+    stat = await lstat(linkPath);
   } catch {
     // Nothing there yet; nothing to clear.
+  }
+
+  if (stat) {
+    // fs.rm never follows a symlink into its target, so the intended path
+    // (re-linking our own previous junction/symlink) is already safe. The
+    // danger is entirely a caller pointing linkPath at something real — a
+    // transposed-arguments bug, say — in which case this must refuse rather
+    // than silently deleting tracked source.
+    if (!stat.isSymbolicLink()) {
+      throw new Error(
+        `linkDir: refusing to remove ${linkPath} — expected a symlink/junction there, found a real ${stat.isDirectory() ? 'directory' : 'file'}`,
+      );
+    }
+    await rm(linkPath, { recursive: true, force: true });
   }
 
   await symlink(absoluteTarget, linkPath, isWindows ? 'junction' : 'dir');
@@ -34,13 +48,17 @@ export async function copyInto(src, dest) {
 // settings win and the server's own defaults survive.
 export function mergeProperties(existing, overrides) {
   const remaining = new Map(Object.entries(overrides));
-  const lines = existing.split(/\r?\n/).filter(line => line !== '').map(line => {
+  // Java's Properties.load() (what the server itself reads) takes the LAST
+  // occurrence of a duplicate key. If our override rewrote only the first
+  // occurrence, a later duplicate would still win at runtime and this
+  // function's entire job — guaranteeing our settings take effect — would
+  // silently fail. So every occurrence of an overridden key is dropped and
+  // collapsed to one line, appended (via `remaining`, below) in override
+  // order; this also happens to normalize away duplicates the server itself
+  // never writes.
+  const lines = existing.split(/\r?\n/).filter(line => line !== '').filter(line => {
     const match = /^([A-Za-z0-9._-]+)=/.exec(line);
-    if (!match || !remaining.has(match[1])) return line;
-    const key = match[1];
-    const value = remaining.get(key);
-    remaining.delete(key);
-    return `${key}=${value}`;
+    return !(match && remaining.has(match[1]));
   });
 
   for (const [key, value] of remaining) lines.push(`${key}=${value}`);

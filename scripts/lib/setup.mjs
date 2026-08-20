@@ -42,8 +42,19 @@ function execute(command, args, cwd) {
   });
 }
 
+// Extracted (rather than inlined in installServer) so the install-detection
+// logic is unit-testable without invoking java or the network.
+//
+// Points at the server jar itself, not its containing directory: the
+// directory is created just before the jar is written, so a process killed
+// in that narrow window would otherwise leave an empty directory that reads
+// as "already installed" on the next run.
+export function neoforgeServerJarPath(runDir, version) {
+  return join(runDir, 'libraries', 'net', 'neoforged', 'neoforge', version, `neoforge-${version}-server.jar`);
+}
+
 async function installServer() {
-  const installedMarker = join(RUN_DIR, 'libraries', 'net', 'neoforged', 'neoforge', NEOFORGE_VERSION);
+  const installedMarker = neoforgeServerJarPath(RUN_DIR, NEOFORGE_VERSION);
   if (await exists(installedMarker)) {
     console.log(`setup: NeoForge ${NEOFORGE_VERSION} already installed`);
     return;
@@ -52,8 +63,13 @@ async function installServer() {
   const installer = join(CACHE_DIR, `neoforge-${NEOFORGE_VERSION}-installer.jar`);
   if (!(await exists(installer))) {
     console.log(`setup: fetching NeoForge ${NEOFORGE_VERSION} installer`);
-    // Maven publishes a .sha1 sidecar next to every artifact. Using it means the
-    // hash is the publisher's, not one pasted into this repo by hand.
+    // Maven publishes a .sha1 sidecar next to every artifact. Using it catches
+    // transit corruption, truncation, and a stale CDN copy — real failure
+    // modes for a large download. It is NOT independent verification: the
+    // sidecar is fetched from the same host as the jar, so it does nothing
+    // against a compromised or spoofed maven.neoforged.net, which could swap
+    // both files together. Acceptable for a local dev tool; not a substitute
+    // for out-of-band verification if that threat model ever matters here.
     const expected = (await fetchBuffer(`${INSTALLER_URL}.sha1`)).toString('utf8').trim().split(/\s+/)[0];
     const jar = await fetchBuffer(INSTALLER_URL);
     await writeVerified(installer, jar, { algorithm: 'sha1', expected, label: 'neoforge installer' });
@@ -70,6 +86,10 @@ export async function runSetup() {
 
   await installServer();
 
+  // Running `setup` is the deliberate act that accepts Mojang's EULA
+  // (https://aka.ms/MinecraftEULA) on the user's behalf; log it so that
+  // acknowledgment is visible rather than a silent file write.
+  console.log('setup: accepting Mojang EULA -> run/eula.txt');
   await writeFile(join(RUN_DIR, 'eula.txt'), 'eula=true\n');
 
   // The installer writes this file with everything commented out. 6G is
