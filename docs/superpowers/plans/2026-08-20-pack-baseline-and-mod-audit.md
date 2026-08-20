@@ -12,6 +12,12 @@
 
 **Source spec:** `docs/superpowers/specs/2026-08-20-pack-baseline-and-mod-audit-design.md`
 
+**Execution:** subagent-driven, one fresh subagent per task with review between them.
+Two hard stops for the author to review: after **Task 17** (the pack boots on this
+machine for the first time, toolchain proven, mod list unchanged) and after
+**Task 27** (every mod recorded, CI enforcing it). A third handback is the
+**Task 31a** smoke gate, which only a human can run.
+
 ---
 
 ## Deliberate refinements to the spec
@@ -1323,6 +1329,11 @@ export async function runSetup() {
 
   await writeFile(join(RUN_DIR, 'eula.txt'), 'eula=true\n');
 
+  // The installer writes this file with everything commented out. 6G is
+  // comfortable for a ~70-mod server and leaves the machine room to run a
+  // client instance beside it during the play pass.
+  await writeFile(join(RUN_DIR, 'user_jvm_args.txt'), '# Managed by scripts/lib/setup.mjs\n-Xmx6G\n-Xms2G\n');
+
   const propsPath = join(RUN_DIR, 'server.properties');
   const existing = (await exists(propsPath)) ? await readFile(propsPath, 'utf8') : '';
   await writeFile(propsPath, mergeProperties(existing, PROPERTIES));
@@ -1567,7 +1578,7 @@ test('parseJvmArgs drops comments and blank lines', () => {
 });
 
 test('parseJvmArgs falls back to a default heap when the file is all comments', () => {
-  assert.deepEqual(parseJvmArgs('# nothing here\n'), ['-Xmx4G']);
+  assert.deepEqual(parseJvmArgs('# nothing here\n'), ['-Xmx6G']);
 });
 
 test('buildJavaArgs reproduces what run.sh would have invoked', () => {
@@ -1615,7 +1626,7 @@ export function argsFileName(platform) {
 
 export function parseJvmArgs(text) {
   const args = text.split(/\r?\n/).map(l => l.trim()).filter(l => l !== '' && !l.startsWith('#'));
-  return args.length ? args : ['-Xmx4G'];
+  return args.length ? args : ['-Xmx6G'];
 }
 
 export function buildJavaArgs(jvmArgs, argsPath) {
@@ -1660,7 +1671,7 @@ export async function runStart() {
   const argsPath = join('libraries', 'net', 'neoforged', 'neoforge', NEOFORGE_VERSION, argsFileName(process.platform))
     .replace(/\\/g, '/');
 
-  let jvmArgs = ['-Xmx4G'];
+  let jvmArgs = ['-Xmx6G'];
   try { jvmArgs = parseJvmArgs(await readFile(join(RUN_DIR, 'user_jvm_args.txt'), 'utf8')); } catch {}
 
   const launchLog = await open(LAUNCH_LOG, 'w');
@@ -2135,6 +2146,8 @@ export async function run() {
 
   4. Drop packwiz-installer-bootstrap.jar into the instance's .minecraft folder:
        ${BOOTSTRAP}
+  5. Settings > Java > Maximum memory: 6144 MiB. The headless server holds 6G
+     of its own while you play, so both are live on the same machine.
 
   The instance re-resolves the mod list on every launch, so Phase 3 and 4
   changes arrive without re-importing anything.
@@ -3121,6 +3134,7 @@ import { join } from 'node:path';
 import { MODS_DIR, RUN_MODS_DIR } from './paths.mjs';
 import { readModEntries } from './pwtoml.mjs';
 import { fetchVersions, summarise } from './modrinth.mjs';
+import { fetchJson } from './download.mjs';
 import { listEntries, readLangText, readModsToml } from './jar.mjs';
 import { readRegister, writeMarkdown, writeRegister } from './register.mjs';
 
@@ -3134,6 +3148,24 @@ export const FORBIDDEN_VOCABULARY = [
 
 // Dependencies every mod declares and no mod ships.
 const PSEUDO_DEPENDENCIES = new Set(['neoforge', 'forge', 'minecraft', 'java', 'fml']);
+
+// Protocol field 2 is a dual-platform check and CurseForge's API needs a key.
+// With CURSEFORGE_API_KEY set this is mechanical; without it the field is written
+// as "not checked" rather than left blank, so an unchecked field can never be
+// mistaken for a passed one. gameId 432 is Minecraft, classId 6 is Mods,
+// modLoaderType 6 is NeoForge.
+export async function checkCurseForge(name) {
+  const key = process.env.CURSEFORGE_API_KEY;
+  if (!key) return 'not checked — set CURSEFORGE_API_KEY to mechanise protocol field 2';
+  try {
+    const url = `https://api.curseforge.com/v1/mods/search?gameId=432&classId=6`
+      + `&searchFilter=${encodeURIComponent(name)}&gameVersion=1.21.1&modLoaderType=6`;
+    const hit = (await fetchJson(url, { headers: { 'x-api-key': key } })).data?.[0];
+    return hit ? `${hit.slug}, ${hit.downloadCount} downloads` : 'no 1.21.1 NeoForge listing found';
+  } catch (err) {
+    return `lookup failed: ${err.message}`;
+  }
+}
 
 export function checkCoverage(entries, records) {
   const problems = [];
@@ -3236,6 +3268,8 @@ export async function run(argv = []) {
         warnings.push(`${entry.slug}: pinned version is not the newest 1.21.1 NeoForge release (${summary.latest}, ${summary.date})`);
       }
     }
+
+    if (!skipNetwork && record) record.curseforge = await checkCurseForge(entry.name);
 
     if (record && inspection?.modsToml) {
       record.dependencies = inspection.modsToml.requiredDependencies
@@ -3349,23 +3383,36 @@ For each library in §8.3's Tier C list, add a record to `docs/mods/register.jso
 
 Leave `maintenance`, `setting`, `dependencies` and `loader` empty strings or absent — `audit --write` fills them. Write only the judgment fields: `need`, `parents`, `platforms`, `alternatives`, `verdict`, `verified`, `notes`.
 
-- [ ] **Step 3: Resolve the four mods present with no explanation in any spec**
+- [ ] **Step 3: Resolve the seven mods present in no spec**
 
-`Almanac`, `GottschCore`, `Artifacts` and `Pufferfish's Attributes` are in the pack and appear in no spec. For each:
+Seven mods are in `mods/` but appear nowhere in the foundation spec's §10. Verified 2026-08-20:
 
-```bash
-grep -n "Almanac\|GottschCore\|Artifacts\|Pufferfish's Attributes" docs/superpowers/specs/*.md docs/research/*.md
-grep "^almanac\|^gottschcore\|^artifacts\|^pufferfish" /tmp/mc5e-parents.tsv
-```
-
-If a parent exists, the record is `"need": "dependency — required by <parent>"` and the verdict is `admitted`. If it is an `ORPHAN` with no spec requirement, the verdict is `cut` with a note saying so, and the mod is removed:
+| Mod | In foundation spec §10 | In the mod-landscape research |
+|---|---|---|
+| Almanac · GottschCore · AzureLib Armor · Shield API · Structure Pool API | no | no |
+| Artifacts · Pufferfish's Attributes | no | yes |
 
 ```bash
-packwiz remove <slug>
-packwiz refresh
+grep -in "Almanac\|GottschCore\|AzureLib\|Shield API\|Structure Pool\|Artifacts\|Pufferfish's Attributes"   docs/superpowers/specs/2026-08-02-mc5e-foundation-design.md docs/research/*.md
+grep -iE "^(almanac|gottschcore|azurelib|shield-api|structure-pool|artifacts|pufferfish)" /tmp/mc5e-parents.tsv
 ```
 
-Do not admit an orphan on the grounds that it looks useful. §8.1 field 1 is explicit: no requirement means it is a dependency — name the parent — or it is cut. If one of them genuinely earns a place, that is a spec change, written down as one.
+Most will have a parent — they are library-shaped and almost certainly arrived as dependencies of Epic Knights, Simply Swords or Village Taverns. A parent means the record is `"need": "dependency — required by <parent>"` and the verdict is `admitted`. Done.
+
+**For whatever is left as a true `ORPHAN`, the rule is split by what the mod is:**
+
+- **A library** — nothing requires it, nobody chose it, and git keeps it. Cut it without asking:
+
+  ```bash
+  packwiz remove <slug>
+  packwiz refresh
+  ```
+
+  Record the cut with `"verdict": "cut"` and a note saying nothing in the pack declares it as a dependency and no spec requires it.
+
+- **A content mod** — `Artifacts` is the likely case, and possibly `Pufferfish's Attributes`. **Stop and ask the author before removing it.** These appear in the mod-landscape research, so they were probably a deliberate pick whose rationale never reached §10 — which is a documentation gap, not evidence that nobody wanted them. Present what the dependency graph found and what the mod contributes, and wait for a decision.
+
+Do not admit an orphan on the grounds that it looks useful. §8.1 field 1 is explicit: no requirement means it is a dependency — name the parent — or it is cut. If one genuinely earns a place, that is a spec change, written down as one.
 
 - [ ] **Step 4: Regenerate and check**
 
@@ -3434,72 +3481,40 @@ git add docs/mods/register.json docs/mods/register.md mods/ index.toml
 git commit -m "docs: Tier B admission records — infrastructure"
 ```
 
-## Task 23: Tier A records — content
+## Task 23: Tier A records — content, admission fields
 
-Depth per §8.3: full protocol **including implementation review** — what the mod registers, its configuration surface, and which systems it hooks. This is the largest task in the plan and it is deliberately scoped to the ~25 mods §8.3 lists. Adding a mod to that list is a scope change, not a detail.
+Depth per §8.3 is the full protocol **including implementation review** — but the implementation half runs in **Task 30b**, after the pack has booted and the census exists. §8.3 says why itself: *"Tier A's implementation review and the Phase 4 inventory are the same effort, not two."* Doing it here means doing it blind against a pack that has never run, and then partly redoing it once there are real registry counts to read.
 
-Tier A's implementation review and the Phase 4 inventory are the same effort, not two: "what does this mod actually give us" is the inventory question.
+What stays here is the admission gate — need, platforms, alternatives, side, verdict. Nothing reaches Phase 4 unrecorded. What moves is only the question the census is better placed to answer.
+
+Tier A is deliberately scoped to the ~25 mods §8.3 lists. Adding a mod to that list is a scope change, not a detail.
 
 **Files:**
 - Modify: `docs/mods/register.json`
 
-- [ ] **Step 1: For each Tier A mod, inspect what it registers**
+- [ ] **Step 1: Run the alternatives sweep for each Tier A mod**
 
 ```bash
-node -e '
-const slug = process.argv[1];
-import("./scripts/lib/pwtoml.mjs").then(async pw => {
-  const { readFile } = await import("node:fs/promises");
-  const jar = await import("./scripts/lib/jar.mjs");
-  const e = (await pw.readModEntries("mods")).find(m => m.slug === slug);
-  const buf = await readFile(`run/mods/${e.filename}`);
-  const names = jar.listEntries(buf).map(n => n.name);
-  const bucket = {};
-  for (const n of names) {
-    const m = /^data\/[^/]+\/([^/]+)\//.exec(n);
-    if (m) bucket[m[1]] = (bucket[m[1]] ?? 0) + 1;
-  }
-  const lang = JSON.parse((jar.readLangText(buf).match(/\{[\s\S]*\}/) ?? ["{}"])[0]);
-  const items = Object.keys(lang).filter(k => k.startsWith("item.") || k.startsWith("block."));
-  console.log(`${e.name}`);
-  console.log(`  registry dirs: ${JSON.stringify(bucket)}`);
-  console.log(`  named items/blocks: ${items.length}`);
-  console.log(`  sample: ${items.slice(0, 8).join(", ")}`);
-  console.log(`  mods.toml: ${JSON.stringify(jar.readModsToml(buf))}`);
-});' <slug>
+node scripts/mc.mjs find "<what the mod does, in two or three words>"
 ```
 
-Run once per Tier A slug. The `registry dirs` bucket names what the mod contributes — `spell`, `loot_table`, `recipe`, `structure`, `origins`, `worldgen` — and the count says how much.
+Same rule as Task 22: record what lost and why. An empty `alternatives` field is a protocol failure, not a shortcut — this is the field that produced the Sodium decision and surfaced ScalableLux.
 
-- [ ] **Step 2: Inspect the configuration surface**
+- [ ] **Step 2: Write the Tier A admission records**
 
-```bash
-ls run/config/ | grep -i "<mod name fragment>"
-```
-
-Nothing is tuned in this pass — §3 of the spec is explicit that stock defaults are the point. What is recorded is *what could be tuned*, because that is what Layer 2 will have to work with.
-
-- [ ] **Step 3: Run the alternatives sweep**
-
-```bash
-node scripts/mc.mjs find "<what the mod does>"
-```
-
-Same rule as Task 22: record what lost and why.
-
-- [ ] **Step 4: Write the Tier A records with an `implementation` field**
-
-Tier A records carry one field the other tiers do not:
+Same JSON shape as Task 21, with `"tier": "A"` and one extra field the other tiers do not carry — left empty here for Task 30b to fill:
 
 ```json
 {
-  "implementation": "Registers 41 spells under data/paladins/spell_engine/spell/. Hooks Spell Engine's caster interface and Spell Power Attributes. Config surface: run/config/paladins-and-priests.json5 (spell costs, cooldowns). Competes with More RPG Classes for the same class-name space — see the overlap map."
+  "implementation": ""
 }
 ```
 
-`renderMarkdown` does not print this field; it is read by Phase 4 when the inventory is written. Add a line to `docs/mods/register.md`'s generated header noting that Tier A records carry an `implementation` field visible only in the JSON.
+`need` cites the requirement in `docs/superpowers/specs/2026-08-02-mc5e-foundation-design.md` §10 that the mod serves; a mod serving no §10 requirement is a spec gap and gets a note saying which. `platforms` quotes whatever `audit` wrote into the record's `curseforge` field.
 
-- [ ] **Step 5: Regenerate, and confirm the whole pack is now covered**
+`renderMarkdown` does not print `implementation`; it is read by Phase 5 when the inventory is written. Add a line to the generated header of `docs/mods/register.md` noting that Tier A records carry an `implementation` field visible only in the JSON.
+
+- [ ] **Step 3: Regenerate, and confirm the whole pack is now covered**
 
 ```bash
 node scripts/mc.mjs audit --write; echo "exit=$?"
@@ -3507,11 +3522,11 @@ node scripts/mc.mjs audit --write; echo "exit=$?"
 
 Expected: `exit=0` and no `audit: FAIL` lines. Every mod in the pack now has a record. Warnings may remain — each one must be either actioned or explained in a `notes` field before Task 27 puts this in CI.
 
-- [ ] **Step 6: Commit**
+- [ ] **Step 4: Commit**
 
 ```bash
 git add docs/mods/register.json docs/mods/register.md
-git commit -m "docs: Tier A admission records with implementation review"
+git commit -m "docs: Tier A admission records"
 ```
 
 ## Task 24: OQ-8 — Mercenaries and Artificers, resolved by inspection
@@ -4330,9 +4345,82 @@ git add docs/inventory/census.md
 git commit -m "docs: registry census against the full pack"
 ```
 
-## Task 31: The play pass
+## Task 30b: Tier A implementation review
+
+Moved here from Phase 3. §8.3: *"Tier A's implementation review and the Phase 4 inventory are the same effort, not two: 'what does this mod actually give us' is the inventory question."* It now runs once, against a booted pack, with `docs/inventory/census.md` open beside it.
+
+**Files:**
+- Modify: `docs/mods/register.json`
+
+- [ ] **Step 1: For each Tier A mod, inspect what it registers**
+
+```bash
+node -e '
+const slug = process.argv[1];
+import("./scripts/lib/pwtoml.mjs").then(async pw => {
+  const { readFile } = await import("node:fs/promises");
+  const jar = await import("./scripts/lib/jar.mjs");
+  const e = (await pw.readModEntries("mods")).find(m => m.slug === slug);
+  const buf = await readFile(`run/mods/${e.filename}`);
+  const names = jar.listEntries(buf).map(n => n.name);
+  const bucket = {};
+  for (const n of names) {
+    const m = /^data\/[^/]+\/([^/]+)\//.exec(n);
+    if (m) bucket[m[1]] = (bucket[m[1]] ?? 0) + 1;
+  }
+  const lang = JSON.parse((jar.readLangText(buf).match(/\{[\s\S]*\}/) ?? ["{}"])[0]);
+  const items = Object.keys(lang).filter(k => k.startsWith("item.") || k.startsWith("block."));
+  console.log(`${e.name}`);
+  console.log(`  registry dirs: ${JSON.stringify(bucket)}`);
+  console.log(`  named items/blocks: ${items.length}`);
+  console.log(`  sample: ${items.slice(0, 8).join(", ")}`);
+  console.log(`  mods.toml: ${JSON.stringify(jar.readModsToml(buf))}`);
+});' <slug>
+```
+
+Run once per Tier A slug. The `registry dirs` bucket names what the mod contributes — `spell`, `loot_table`, `recipe`, `structure`, `origins`, `worldgen` — and the count says how much.
+
+- [ ] **Step 2: Inspect the configuration surface**
+
+```bash
+ls run/config/ | grep -i "<mod name fragment>"
+```
+
+Nothing is tuned in this pass — §3 of the spec is explicit that stock defaults are the point. What is recorded is *what could be tuned*, because that is what Layer 2 will have to work with.
+
+- [ ] **Step 3: Cross-check against the census**
+
+```bash
+grep -A1 "| <Mod name> |" docs/inventory/census.md
+```
+
+The census already counted this mod's items, blocks, entities and registry directories. Where the jar inspection and the census disagree, the census is measuring the same jars through different code — a disagreement is a bug in one of them and worth two minutes to resolve, not a rounding difference to wave through.
+
+- [ ] **Step 4: Fill each Tier A record's `implementation` field**
+
+```json
+{
+  "implementation": "Registers 41 spells under data/paladins/spell_engine/spell/. Hooks Spell Engine's caster interface and Spell Power Attributes. Config surface: run/config/paladins-and-priests.json5 (spell costs, cooldowns). Competes with More RPG Classes for the same class-name space — see the overlap map."
+}
+```
+
+Three things per mod, in this order: **what it registers** (from Step 1's buckets and the census), **what it hooks** (from `mods.toml` dependencies plus the overlap map), and **its configuration surface** (from Step 2). Nothing is tuned — §3 of the spec makes stock defaults the point of this pass. What is recorded is *what could be tuned*, because that is what Layer 2 will have to work with.
+
+- [ ] **Step 5: Regenerate and commit**
+
+```bash
+node scripts/mc.mjs audit --write; echo "exit=$?"
+git add docs/mods/register.json docs/mods/register.md
+git commit -m "docs: Tier A implementation review against the booted pack"
+```
+
+Expected: `exit=0`. Task 32's 5e gap map cites these fields, so an empty `implementation` on a Tier A mod leaves a gap-map row with no evidence behind it.
+
+## Task 31a: The smoke gate — human, and it gates
 
 Human, and not skippable. `CLAUDE.md` is explicit: the suite verifies functions, not seams — it cannot exercise mod event dispatch, client jar delivery, loot grants or attribute application, and four of this project's real bugs were found only by a human playing against a green suite.
+
+This half is small and it gates, because it is the only thing that can catch a wrong `side` value. That is trap #7: a wrong `side` breaks every client install and is completely invisible to the headless server, and it has already cost this project once. If it is wrong, Phase 3's mod list is wrong, and finding that out after the inventory is written means rewriting the inventory.
 
 **Files:**
 - Create: `docs/inventory/play-pass.md`
@@ -4344,25 +4432,53 @@ node scripts/mc.mjs client
 packwiz serve
 ```
 
-Then follow the printed Prism instructions in a second terminal. `packwiz serve` must stay running while the instance launches.
+Then follow the printed Prism instructions in a second terminal. `packwiz serve` must stay running while the instance launches. Set the instance's memory to 6G — the headless server is using 6G of the machine's 63G at the same time.
 
-- [ ] **Step 2: Hand the checklist to the user and ask them to run it**
+- [ ] **Step 2: Hand the author the smoke check and wait**
 
-Do not attempt to answer these from the census or from mod documentation, and do not report any of them as verified without a human having seen it. Present this list and wait:
+Roughly fifteen minutes. Four questions, and nothing downstream proceeds until they are answered:
 
-1. **Client delivery.** Does the instance install and launch with every mod present? Which, if any, are missing or error on load? This is the check that catches a wrong `side` value — trap #7, which has already cost this project once and is invisible to the headless server.
-2. **Neo Origins.** With our content parked, what appears at character creation — an empty selector, a default origin, or nothing at all?
-3. **Pufferfish's Skills.** With `categories: []`, is there a skill screen at all, and what does it say?
-4. **Class content.** Cast one ability from each class family — RPG Series and More RPG Classes. What is actually in them? How are they accessed — a keybind, a spellbook item, a hotbar?
-5. **Combat feel.** Better Combat, Combat Roll and Critical Strike stacked at stock configuration. Do they compose or fight each other?
-6. **Is there anything to do?** World and encounter content is still an empty column in the foundation spec. Walk somewhere. Is there content, or is it vanilla terrain with modded items in it?
-7. **Anything unexpected.** Especially anything the census reported that is not there, or that is there and the census missed.
+1. Does the instance **install** — does `packwiz-installer` resolve and download the whole list without error?
+2. Does it **launch** to the main menu, with no mod erroring on load?
+3. Does it **join** the local server, and does the server accept the connection without a version or mod-list mismatch?
+4. Is any mod **missing** on the client that should be there, or present that should not be? This is the `side` check.
 
-- [ ] **Step 3: Write down what they report, verbatim where it matters**
+- [ ] **Step 3: Act on the answer before going further**
 
-Create `docs/inventory/play-pass.md` with one section per checklist item, recording what was observed rather than what was expected. Where the census and the play pass disagree, trust the human and note the disagreement — that is the cross-check §11 of the spec relies on for client-registered content the census structurally undercounts.
+A failure here is a Phase 3 defect, not a Phase 4 finding. Fix the `side` value in the offending `mods/*.pw.toml`, `packwiz refresh`, re-export, and repeat Step 2. Record every correction in the mod's register record — Modrinth's metadata said one thing and the jar said another, and that disagreement is worth keeping.
 
-- [ ] **Step 4: Commit**
+- [ ] **Step 4: Open the play-pass document and commit**
+
+Create `docs/inventory/play-pass.md` with a "Smoke gate" section recording what was observed, including any `side` correction made.
+
+```bash
+git add docs/inventory/play-pass.md mods/ index.toml docs/mods/
+git commit -m "docs: client smoke gate passed"
+```
+
+## Task 31b: The depth pass — human, unhurried
+
+Runs while Task 32's mechanical sections are being drafted. Nothing blocks on it until Task 32 is revised.
+
+**Files:**
+- Modify: `docs/inventory/play-pass.md`
+
+- [ ] **Step 1: Hand the author the depth checklist**
+
+Do not attempt to answer these from the census or from mod documentation, and do not report any of them as verified without a human having seen it.
+
+1. **Neo Origins.** With our content parked, what appears at character creation — an empty selector, a default origin, or nothing at all?
+2. **Pufferfish's Skills.** With `categories: []`, is there a skill screen at all, and what does it say?
+3. **Class content.** Cast one ability from each class family — RPG Series and More RPG Classes. What is actually in them? How are they accessed — a keybind, a spellbook item, a hotbar?
+4. **Combat feel.** Better Combat, Combat Roll and Critical Strike stacked at stock configuration. Do they compose or fight each other?
+5. **Is there anything to do?** World and encounter content is still an empty column in the foundation spec. Walk somewhere. Is there content, or is it vanilla terrain with modded items in it?
+6. **Anything unexpected.** Especially anything the census reported that is not there, or that is there and the census missed.
+
+- [ ] **Step 2: Write down what they report, verbatim where it matters**
+
+Add one section per item to `docs/inventory/play-pass.md`, recording what was observed rather than what was expected. Where the census and the play pass disagree, trust the human and note the disagreement — that is the cross-check §11 of the spec relies on for client-registered content the census structurally undercounts.
+
+- [ ] **Step 3: Commit**
 
 ```bash
 git add docs/inventory/play-pass.md
@@ -4379,6 +4495,8 @@ git commit -m "docs: play pass observations"
 - Create: `docs/inventory/2026-08-20-mod-inventory.md`
 
 This is the artifact the whole plan exists to produce. The census and the play pass are its evidence; this is where the judgment goes.
+
+**Steps 1–3 run while Task 31b is still in the author's hands** — they need only the census, `register.json` and the Task 30b implementation fields. Step 4 needs the depth pass, so it waits, and Steps 2 and 3 are revised against whatever the depth pass contradicts before the commit in Step 5.
 
 - [ ] **Step 1: Assemble the mechanical sections**
 
@@ -4535,6 +4653,9 @@ git commit -m "docs: rewrite the handoff on inventory evidence"
 - [ ] Every mod in `mods/` has a record in `docs/mods/register.json`; `audit` exits 0; CI enforces both.
 - [ ] OQ-8 and OQ-9 are closed with recorded evidence.
 - [ ] `docs/inventory/2026-08-20-mod-inventory.md` exists with all four sections, each citing evidence.
-- [ ] The play pass was performed **by a human**, and nothing in the inventory is claimed as verified in-game that was not.
+- [ ] The Task 31a smoke gate was passed **by a human** before Task 32 was written, and any `side` correction it forced is recorded.
+- [ ] The Task 31b depth pass was performed **by a human**, and nothing in the inventory is claimed as verified in-game that was not.
+- [ ] Every Tier A record has a non-empty `implementation` field, written in Task 30b against the booted pack.
+- [ ] Every true-orphan library was cut; every true-orphan content mod was decided by the author, not automatically.
 - [ ] `docs/NEXT-SESSION.md` answers what is next, on evidence.
 - [ ] `parked/README.md` records every parked path and how to unpark.
