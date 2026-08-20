@@ -76,6 +76,13 @@ pollute the tracked tree or ship to clients through `index.toml`.
     the previous datapack. `mc.mjs test` instead waits on `mc5e.reloads`, a
     counter incremented by `mc5e:test/init` on `#minecraft:load` (which fires
     on every reload), and polls until it advances past its pre-reload value.
+12. **`java` on PATH may be a launcher shim, not the JVM.** Observed directly:
+    Oracle's `javapath\java.exe` on Windows spawns the real JDK as a *child*
+    process instead of exec'ing into it, so the pid `spawn('java', ...)`
+    hands back is the shim's, not the server's — and the shim's child gets
+    its own console window regardless of `windowsHide`. `start` resolves the
+    real binary first (`JAVA_HOME`, else `java`'s own reported `java.home`)
+    and spawns that absolute path, so the tracked pid is always the JVM.
 
 ## Where to read more
 
