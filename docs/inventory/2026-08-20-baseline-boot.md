@@ -335,3 +335,254 @@ recorded so it is not rediscovered from scratch.
 ## Files changed (Task 17)
 
 - `docs/inventory/2026-08-20-baseline-boot.md` (this section appended; no code changed)
+
+## Appendix A — verbatim WARN/ERROR capture (second cold boot, 2026-08-20)
+
+**Read this first: these are not the lines the classification table above was
+built from.** Task 16 wrote its raw capture to `/tmp` and never committed it;
+`run/logs` is deleted and regenerated on every boot and `run/` is gitignored, so
+the original log no longer exists anywhere. This appendix is a **second
+observation** — a fresh cold boot of the same unchanged 57-mod pack, captured
+verbatim so that Phase 4 (Tasks 28 and 30) has something a diff can actually be
+run against. A pattern-group table with counts cannot catch a genuinely new
+warning that hides inside an existing category, nor count drift within a
+pattern; a verbatim list can.
+
+The classification table above is left exactly as Task 16 wrote it. This
+appendix is additive: it reports what the second boot produced and reconciles it
+against those numbers.
+
+### How it was captured
+
+```
+$ node scripts/mc.mjs status          # status: down (exit 1)
+$ rm -rf run/world run/logs           # run/mods and run/libraries untouched
+$ node scripts/mc.mjs mods
+mods: 56 server-side (0 downloaded, 56 already present), 0 pruned, 1 client-only skipped
+
+$ node scripts/mc.mjs start
+start: pid 103964, waiting for RCON (up to 600s)
+start: up (pid 103964)
+exit=0
+
+$ grep -nE "\[[^]]*/(WARN|ERROR)\]" run/logs/latest.log > <scratchpad>/boot2-warnerr.txt
+$ wc -l < <scratchpad>/boot2-warnerr.txt
+66
+```
+
+The grep pattern is the corrected one (commit `6d8f20a`); the plan's original
+`\[(WARN|ERROR)\]` matches zero lines against this log's `[thread/LEVEL]` format
+and would have reported a false clean boot. **A count of 0 from this grep must be
+read as "the pattern broke", never as "the boot was clean."**
+
+The capture was taken **before any RCON command was issued** other than the
+liveness probe `start` performs itself, so every line below belongs to the cold
+start. The whole log was 441 lines; the last log line is the RCON probe
+disconnecting.
+
+Boot facts for this run, for comparison with the first boot recorded above:
+
+| | First boot (Task 16) | This boot |
+|---|---|---|
+| Time to RCON | ~28 s | ~24.5 s (`18:19:26.467` launch → `18:19:49.794` RCON listener) |
+| `Done (...)` | 5.813 s | 4.588 s |
+| ModernFix self-report | 28.436 s | 25.05 s |
+| Spawn generation | 2003 ms | 1637 ms |
+| WARN/ERROR lines | 66 | 66 |
+
+`run/server.properties` pins `level-seed=mc5e`, so world generation is
+deterministic between cold boots — relevant to the block-attached-entity lines
+below.
+
+### The 66 lines, verbatim
+
+Line numbers are `grep -n` output from *this* log and are not stable across
+boots; neither are the timestamps or the absolute paths. See "Diffing this in
+Phase 4" below for the normalisation that has to happen first.
+
+```
+64:[20Aug2026 18:19:27.783] [main/WARN] [net.neoforged.jarjar.selection.JarSelector/]: Attempted to select a dependency jar for JarJar which was passed in as source: bundleapi. Using Mod File: C:\Users\kians\Development\minecraft\mc5e\.claude\worktrees\pack-baseline\run\mods\bundle-api-neoforge-1.1.0.jar
+65:[20Aug2026 18:19:27.783] [main/WARN] [net.neoforged.jarjar.selection.JarSelector/]: Attempted to select a dependency jar for JarJar which was passed in as source: shield_api. Using Mod File: C:\Users\kians\Development\minecraft\mc5e\.claude\worktrees\pack-baseline\run\mods\shield_api-neoforge-2.2.0.jar
+251:[20Aug2026 18:19:29.746] [main/WARN] [mixin/]: Reference map 'openpartiesandclaims.refmap.json' for openpartiesandclaims.mixins.json could not be read. If this is a development environment you can ignore this message
+252:[20Aug2026 18:19:29.746] [main/WARN] [mixin/]: Reference map 'openpartiesandclaims.refmap.json' for openpartiesandclaims.create.mixins.json could not be read. If this is a development environment you can ignore this message
+255:[20Aug2026 18:19:30.053] [main/WARN] [mixin/]: Reference map '' for accessories-common.mixins.json could not be read. If this is a development environment you can ignore this message
+256:[20Aug2026 18:19:30.054] [main/WARN] [mixin/]: Reference map '' for accessories-forge.mixins.json could not be read. If this is a development environment you can ignore this message
+262:[20Aug2026 18:19:30.087] [main/WARN] [mixin/]: Reference map 'clumps.refmap.json' for clumps.mixins.json could not be read. If this is a development environment you can ignore this message
+263:[20Aug2026 18:19:30.111] [main/WARN] [mixin/]: Reference map '${refmap_target}refmap.json' for ferritecore.predicates.mixin.json could not be read. If this is a development environment you can ignore this message
+264:[20Aug2026 18:19:30.112] [main/WARN] [mixin/]: Reference map '${refmap_target}refmap.json' for ferritecore.fastmap.mixin.json could not be read. If this is a development environment you can ignore this message
+265:[20Aug2026 18:19:30.112] [main/WARN] [mixin/]: Reference map '${refmap_target}refmap.json' for ferritecore.mrl.mixin.json could not be read. If this is a development environment you can ignore this message
+266:[20Aug2026 18:19:30.113] [main/WARN] [mixin/]: Reference map '${refmap_target}refmap.json' for ferritecore.dedupmultipart.mixin.json could not be read. If this is a development environment you can ignore this message
+267:[20Aug2026 18:19:30.113] [main/WARN] [mixin/]: Reference map '${refmap_target}refmap.json' for ferritecore.blockstatecache.mixin.json could not be read. If this is a development environment you can ignore this message
+268:[20Aug2026 18:19:30.114] [main/WARN] [mixin/]: Reference map '${refmap_target}refmap.json' for ferritecore.dedupbakedquad.mixin.json could not be read. If this is a development environment you can ignore this message
+269:[20Aug2026 18:19:30.115] [main/WARN] [mixin/]: Reference map '${refmap_target}refmap.json' for ferritecore.threaddetec.mixin.json could not be read. If this is a development environment you can ignore this message
+270:[20Aug2026 18:19:30.115] [main/WARN] [mixin/]: Reference map '${refmap_target}refmap.json' for ferritecore.modelsides.mixin.json could not be read. If this is a development environment you can ignore this message
+271:[20Aug2026 18:19:30.116] [main/WARN] [mixin/]: Reference map '${refmap_target}refmap.json' for ferritecore.datacomponents.mixin.json could not be read. If this is a development environment you can ignore this message
+272:[20Aug2026 18:19:30.116] [main/WARN] [mixin/]: Reference map '${refmap_target}refmap.json' for ferritecore.accessors.mixin.json could not be read. If this is a development environment you can ignore this message
+274:[20Aug2026 18:19:30.989] [main/ERROR] [net.neoforged.fml.common.asm.RuntimeDistCleaner/DISTXFORM]: Attempted to load class net/minecraft/client/Minecraft for invalid dist DEDICATED_SERVER
+275:[20Aug2026 18:19:31.014] [main/WARN] [mixin/]: Error loading class: net/minecraft/client/Minecraft (java.lang.RuntimeException: Attempted to load class net/minecraft/client/Minecraft for invalid dist DEDICATED_SERVER)
+276:[20Aug2026 18:19:31.015] [main/WARN] [mixin/]: @Mixin target net.minecraft.client.Minecraft was not found shield_api.mixins.json:client.MinecraftClientMixin from mod shield_api
+277:[20Aug2026 18:19:31.095] [main/WARN] [mixin/]: Error loading class: com/alien/common/util/AlienPredicates (java.lang.ClassNotFoundException: com.alien.common.util.AlienPredicates)
+279:[20Aug2026 18:19:31.602] [main/WARN] [mixin/]: Static binding violation: PRIVATE @Overwrite method decoratedId in modernfix-modernfix.mixins.json:perf.tag_id_caching.TagOrElementLocationMixin from mod modernfix cannot reduce visibiliy of PUBLIC target method, visibility will be upgraded.
+280:[20Aug2026 18:19:32.420] [main/WARN] [oshi.driver.windows.perfmon.PerfmonDisabled/]: Invalid registry value type detected for PerfOS counters. Should be REG_DWORD. Ignoring: HKEY_LOCAL_MACHINE\SYSTEM\CurrentControlSet\Services\PerfOS\Performance\Disable Performance Counters.
+282:[20Aug2026 18:19:35.014] [main/WARN] [mixin/]: Method overwrite conflict for getTemperature in lithium.mixins.json:world.temperature_cache.BiomeMixin from mod lithium, previously written by org.embeddedt.modernfix.common.mixin.perf.remove_biome_temperature_cache.BiomeMixin. Skipping method.
+294:[20Aug2026 18:19:38.963] [modloading-worker-0/WARN] [KubeJS/]: Plugin dev.latvian.mods.kubejs.plugin.builtin.BuiltinKubeJSClientPlugin does not load on server side, skipping
+335:[20Aug2026 18:19:41.599] [modloading-sync-worker/ERROR] [net.minecraft.Util/]: Entity archers_expansion:alter_ego has no attributes
+336:[20Aug2026 18:19:41.599] [modloading-sync-worker/ERROR] [net.minecraft.Util/]: Entity archers_expansion:spell_polar_bear has no attributes
+340:[20Aug2026 18:19:42.150] [main/WARN] [net.minecraft.server.packs.VanillaPackResourcesBuilder/]: Assets URL 'union:/C:/Users/kians/Development/minecraft/mc5e/.claude/worktrees/pack-baseline/run/libraries/net/minecraft/server/1.21.1-20240808.144430/server-1.21.1-20240808.144430-srg.jar%23173!/assets/.mcassetsroot' uses unexpected schema
+341:[20Aug2026 18:19:42.150] [main/WARN] [net.minecraft.server.packs.VanillaPackResourcesBuilder/]: Assets URL 'union:/C:/Users/kians/Development/minecraft/mc5e/.claude/worktrees/pack-baseline/run/libraries/net/minecraft/server/1.21.1-20240808.144430/server-1.21.1-20240808.144430-srg.jar%23173!/data/.mcassetsroot' uses unexpected schema
+353:[20Aug2026 18:19:43.414] [Worker-Main-3/ERROR] [net.minecraft.world.level.storage.loot.LootDataType/]: Couldn't parse element ResourceKey[minecraft:root / minecraft:loot_table]:elemental_wizards_rpg:spell_scrolls/beginner_wind - Unknown registry key in ResourceKey[minecraft:root / minecraft:item]: spell_engine:scroll; Unknown registry key in ResourceKey[minecraft:root / minecraft:item]: spell_engine:scroll; Unknown registry key in ResourceKey[minecraft:root / minecraft:item]: spell_engine:scroll
+354:[20Aug2026 18:19:43.439] [Worker-Main-3/ERROR] [net.minecraft.world.level.storage.loot.LootDataType/]: Couldn't parse element ResourceKey[minecraft:root / minecraft:loot_table]:elemental_wizards_rpg:spell_scrolls/expert_wind - Unknown registry key in ResourceKey[minecraft:root / minecraft:item]: spell_engine:scroll; Unknown registry key in ResourceKey[minecraft:root / minecraft:item]: spell_engine:scroll; Unknown registry key in ResourceKey[minecraft:root / minecraft:item]: spell_engine:scroll
+355:[20Aug2026 18:19:43.457] [Worker-Main-3/ERROR] [net.minecraft.world.level.storage.loot.LootDataType/]: Couldn't parse element ResourceKey[minecraft:root / minecraft:loot_table]:elemental_wizards_rpg:spell_scrolls/beginner_earth - Unknown registry key in ResourceKey[minecraft:root / minecraft:item]: spell_engine:scroll; Unknown registry key in ResourceKey[minecraft:root / minecraft:item]: spell_engine:scroll; Unknown registry key in ResourceKey[minecraft:root / minecraft:item]: spell_engine:scroll
+356:[20Aug2026 18:19:43.481] [Worker-Main-3/ERROR] [net.minecraft.world.level.storage.loot.LootDataType/]: Couldn't parse element ResourceKey[minecraft:root / minecraft:loot_table]:elemental_wizards_rpg:spell_scrolls/beginner_water - Unknown registry key in ResourceKey[minecraft:root / minecraft:item]: spell_engine:scroll; Unknown registry key in ResourceKey[minecraft:root / minecraft:item]: spell_engine:scroll; Unknown registry key in ResourceKey[minecraft:root / minecraft:item]: spell_engine:scroll
+357:[20Aug2026 18:19:43.489] [Worker-Main-3/ERROR] [net.minecraft.world.level.storage.loot.LootDataType/]: Couldn't parse element ResourceKey[minecraft:root / minecraft:loot_table]:elemental_wizards_rpg:spell_scrolls/expert_earth - Unknown registry key in ResourceKey[minecraft:root / minecraft:item]: spell_engine:scroll; Unknown registry key in ResourceKey[minecraft:root / minecraft:item]: spell_engine:scroll; Unknown registry key in ResourceKey[minecraft:root / minecraft:item]: spell_engine:scroll
+358:[20Aug2026 18:19:43.506] [Worker-Main-3/ERROR] [net.minecraft.world.level.storage.loot.LootDataType/]: Couldn't parse element ResourceKey[minecraft:root / minecraft:loot_table]:elemental_wizards_rpg:spell_scrolls/expert_water - Unknown registry key in ResourceKey[minecraft:root / minecraft:item]: spell_engine:scroll; Unknown registry key in ResourceKey[minecraft:root / minecraft:item]: spell_engine:scroll; Unknown registry key in ResourceKey[minecraft:root / minecraft:item]: spell_engine:scroll
+359:[20Aug2026 18:19:43.539] [Worker-Main-3/WARN] [net.minecraft.server.ReloadableServerRegistries/]: Found loot table element validation problem in {minecraft:loot_table:elemental_wizards_rpg:chests/wind_tower}.pools[0].entries[0]: Unknown loot table called elemental_wizards_rpg:spell_scrolls/expert_wind
+360:[20Aug2026 18:19:43.539] [Worker-Main-3/WARN] [net.minecraft.server.ReloadableServerRegistries/]: Found loot table element validation problem in {minecraft:loot_table:elemental_wizards_rpg:chests/water_tower}.pools[0].entries[0]: Unknown loot table called elemental_wizards_rpg:spell_scrolls/expert_water
+361:[20Aug2026 18:19:43.539] [Worker-Main-3/WARN] [net.minecraft.server.ReloadableServerRegistries/]: Found loot table element validation problem in {minecraft:loot_table:elemental_wizards_rpg:spell_scrolls/expert}.pools[0].entries[0]: Unknown loot table called elemental_wizards_rpg:spell_scrolls/expert_earth
+362:[20Aug2026 18:19:43.539] [Worker-Main-3/WARN] [net.minecraft.server.ReloadableServerRegistries/]: Found loot table element validation problem in {minecraft:loot_table:elemental_wizards_rpg:chests/wind_monolith}.pools[0].entries[0]: Unknown loot table called elemental_wizards_rpg:spell_scrolls/beginner_wind
+363:[20Aug2026 18:19:43.539] [Worker-Main-3/WARN] [net.minecraft.server.ReloadableServerRegistries/]: Found loot table element validation problem in {minecraft:loot_table:elemental_wizards_rpg:spell_scrolls/expert}.pools[0].entries[1]: Unknown loot table called elemental_wizards_rpg:spell_scrolls/expert_water
+364:[20Aug2026 18:19:43.539] [Worker-Main-3/WARN] [net.minecraft.server.ReloadableServerRegistries/]: Found loot table element validation problem in {minecraft:loot_table:elemental_wizards_rpg:chests/earth_tower}.pools[0].entries[0]: Unknown loot table called elemental_wizards_rpg:spell_scrolls/expert_earth
+365:[20Aug2026 18:19:43.539] [Worker-Main-3/WARN] [net.minecraft.server.ReloadableServerRegistries/]: Found loot table element validation problem in {minecraft:loot_table:elemental_wizards_rpg:spell_scrolls/expert}.pools[0].entries[2]: Unknown loot table called elemental_wizards_rpg:spell_scrolls/expert_wind
+366:[20Aug2026 18:19:43.539] [Worker-Main-3/WARN] [net.minecraft.server.ReloadableServerRegistries/]: Found loot table element validation problem in {minecraft:loot_table:elemental_wizards_rpg:chests/water_monolith}.pools[0].entries[0]: Unknown loot table called elemental_wizards_rpg:spell_scrolls/beginner_water
+367:[20Aug2026 18:19:43.539] [Worker-Main-3/WARN] [net.minecraft.server.ReloadableServerRegistries/]: Found loot table element validation problem in {minecraft:loot_table:elemental_wizards_rpg:chests/earth_monolith}.pools[0].entries[0]: Unknown loot table called elemental_wizards_rpg:spell_scrolls/beginner_earth
+368:[20Aug2026 18:19:43.937] [Worker-Main-6/WARN] [mixin/]: Static binding violation: PRIVATE @Overwrite method elementOrTag in modernfix-modernfix.mixins.json:perf.tag_id_caching.TagEntryMixin from mod modernfix cannot reduce visibiliy of PUBLIC target method, visibility will be upgraded.
+369:[20Aug2026 18:19:44.451] [main/ERROR] [net.minecraft.world.item.crafting.RecipeManager/]: Parsing error loading recipe berserker_rpg:berserker_spell_book: com.google.gson.JsonParseException: Unknown registry key in ResourceKey[minecraft:root / minecraft:item]: berserker_rpg:berserker_spell_book
+372:[20Aug2026 18:19:44.708] [main/WARN] [com.cyberday1.neoorigins.NeoOrigins/]: [2.0-legacy] power type 'neoorigins:natural_regen_modifier' is deprecated — remap to 'neoorigins:action_on_event' (first seen on power 'neoorigins:vampire_slow_regen')
+373:[20Aug2026 18:19:44.708] [main/WARN] [com.cyberday1.neoorigins.NeoOrigins/]: [2.0-legacy] power type 'neoorigins:night_vision' is deprecated — remap to 'neoorigins:persistent_effect' (first seen on power 'neoorigins:automaton_night_optics')
+374:[20Aug2026 18:19:44.719] [main/WARN] [com.cyberday1.neoorigins.NeoOrigins/]: [2.0-legacy] power type 'neoorigins:damage_in_water' is deprecated — remap to 'neoorigins:condition_passive' (first seen on power 'neoorigins:enderian_water_damage')
+375:[20Aug2026 18:19:44.757] [main/WARN] [com.cyberday1.neoorigins.NeoOrigins/]: [2.0-legacy] power type 'neoorigins:food_restriction' is deprecated — remap to 'neoorigins:action_on_event' (first seen on power 'neoorigins:skeleton_diet')
+376:[20Aug2026 18:19:44.758] [main/WARN] [com.cyberday1.neoorigins.NeoOrigins/]: [2.0-legacy] power type 'neoorigins:repulse' is deprecated — remap to 'neoorigins:active_ability' (first seen on power 'neoorigins:gravity_mage_repulse')
+378:[20Aug2026 18:19:44.803] [main/WARN] [com.cyberday1.neoorigins.NeoOrigins/]: [CompatB] Compatibility summary — pack reload:
+388:[20Aug2026 18:19:44.960] [main/WARN] [ModernFix/]: Initial datapack load took 2.765 s
+395:[20Aug2026 18:19:45.190] [Server thread/WARN] [net.minecraft.server.dedicated.DedicatedServer/]: **** SERVER IS RUNNING IN OFFLINE/INSECURE MODE!
+396:[20Aug2026 18:19:45.190] [Server thread/WARN] [net.minecraft.server.dedicated.DedicatedServer/]: The server will make no attempt to authenticate usernames. Beware.
+397:[20Aug2026 18:19:45.190] [Server thread/WARN] [net.minecraft.server.dedicated.DedicatedServer/]: While this makes the game possible to play without internet access, it also opens up the ability for hackers to connect with any username they choose.
+398:[20Aug2026 18:19:45.190] [Server thread/WARN] [net.minecraft.server.dedicated.DedicatedServer/]: To change this, set "online-mode" to "true" in the server.properties file.
+412:[20Aug2026 18:19:45.950] [Server thread/WARN] [xaero.pac.OpenPartiesAndClaims/]: The configured primary party system "argonauts_guilds" isn't registered!
+416:[20Aug2026 18:19:45.950] [Server thread/WARN] [xaero.pac.OpenPartiesAndClaims/]: The configured permission system "prometheus" isn't registered!
+419:[20Aug2026 18:19:46.259] [Server thread/WARN] [mixin/]: Method overwrite conflict for removeIf in lithium.mixins.json:collections.chunk_tickets.SortedArraySetMixin from mod lithium, previously written by org.embeddedt.modernfix.common.mixin.bugfix.paper_chunk_patches.SortedArraySetMixin. Skipping method.
+425:[20Aug2026 18:19:49.603] [Worker-Main-14/ERROR] [net.minecraft.world.entity.decoration.BlockAttachedEntity/]: Block-attached entity at invalid position: BlockPos{x=-57, y=58, z=17}
+426:[20Aug2026 18:19:49.609] [Worker-Main-14/ERROR] [net.minecraft.world.entity.decoration.BlockAttachedEntity/]: Block-attached entity at invalid position: BlockPos{x=-57, y=59, z=17}
+427:[20Aug2026 18:19:49.609] [Worker-Main-14/ERROR] [net.minecraft.world.entity.decoration.BlockAttachedEntity/]: Block-attached entity at invalid position: BlockPos{x=-56, y=60, z=17}
+428:[20Aug2026 18:19:49.609] [Worker-Main-14/ERROR] [net.minecraft.world.entity.decoration.BlockAttachedEntity/]: Block-attached entity at invalid position: BlockPos{x=-53, y=57, z=18}
+429:[20Aug2026 18:19:49.610] [Worker-Main-14/ERROR] [net.minecraft.world.entity.decoration.BlockAttachedEntity/]: Block-attached entity at invalid position: BlockPos{x=-55, y=59, z=17}
+439:[20Aug2026 18:19:49.905] [Server thread/WARN] [ModernFix/]: Dedicated server took 25.05 seconds to load
+```
+
+### Reconciliation against the first boot's 66 lines
+
+**The count is 66 again, and every pattern group matches its recorded count
+exactly.** Group-by-group, counted mechanically against the capture above:
+
+| Class | Pattern | Task 16 count | This boot |
+|---|---|---|---|
+| real | `Entity archers_expansion:* has no attributes` | 2 | 2 |
+| real | `Couldn't parse element ... elemental_wizards_rpg:spell_scrolls/*` | 6 | 6 |
+| real | `Found loot table element validation problem in {...}` | 9 | 9 |
+| real | `Parsing error loading recipe berserker_rpg:berserker_spell_book` | 1 | 1 |
+| benign | `JarSelector: Attempted to select a dependency jar` | 2 | 2 |
+| benign | `Reference map '...' could not be read` | 15 | 15 |
+| benign | `Static binding violation: PRIVATE @Overwrite` (modernfix) | 2 | 2 |
+| benign | `Method overwrite conflict ... Skipping method` (lithium/modernfix) | 2 | 2 |
+| benign | `oshi ... PerfmonDisabled: Invalid registry value type` | 1 | 1 |
+| benign | `KubeJS: Plugin ...BuiltinKubeJSClientPlugin does not load on server side` | 1 | 1 |
+| benign | `Assets URL '...' uses unexpected schema` | 2 | 2 |
+| benign | `NeoOrigins [2.0-legacy] power type '...' is deprecated` | 5 | 5 |
+| benign | `NeoOrigins [CompatB] Compatibility summary` | 1 | 1 |
+| benign | `ModernFix: Initial datapack load took N s` | 1 | 1 |
+| benign | `SERVER IS RUNNING IN OFFLINE/INSECURE MODE!` + 3 related | 4 | 4 |
+| benign | `ModernFix: Dedicated server took N seconds to load` | 1 | 1 |
+| unknown | `RuntimeDistCleaner` / `Error loading class: net/minecraft/client/Minecraft` / `@Mixin target ... shield_api` | 3 | 3 |
+| unknown | `Error loading class: com/alien/common/util/AlienPredicates` | 1 | 1 |
+| unknown | `OpenPartiesAndClaims: The configured ... isn't registered!` | 2 | 2 |
+| unknown | `Block-attached entity at invalid position` | 5 | 5 |
+| | **Total** | **66** | **66** |
+
+**18 real / 37 benign / 11 unknown — unchanged.** No line in this capture falls
+outside the existing classification, so there is nothing new to classify. That
+is a genuine result, not an omission: every one of the 66 lines was matched to a
+group before the totals were added up.
+
+Two honest caveats about how strong this agreement really is:
+
+1. **It is agreement at the pattern-group level, not the line level**, because
+   the first boot's line-level text was never preserved. Two boots producing 66
+   lines in the same 20 groups is good evidence the boot is deterministic, but
+   it cannot prove that, say, one of the six `spell_scrolls` element names
+   differed. From this appendix onward that ambiguity is gone — the text is on
+   disk.
+2. **Nothing here is nondeterministic between the two boots.** No line appears
+   in one boot and not the other at the group level, and no group's count
+   drifted. If a future boot loses or gains a line, the correct reading is "this
+   line is nondeterministic," and it should be recorded as such rather than
+   silently absorbed into a total.
+
+#### One correction to the first boot's sub-breakdown (counts unaffected)
+
+The benign `Reference map` row's parenthetical reads
+"openpartiesandclaims x2, accessories x2, clumps x1, ferritecore x9, one with
+empty refmap on modernfix/lithium interplay". The actual split in this capture is
+**openpartiesandclaims x2, accessories x2, clumps x1, ferritecore x10** — the two
+empty-string refmaps (`Reference map ''`) are the two *accessories* configs, not a
+modernfix/lithium artifact, and ferritecore contributes ten, not nine. The group
+total of 15 is correct either way, which is why the table above is left alone.
+
+#### `Block-attached entity at invalid position` — coordinates now recorded
+
+Task 16 flagged these five as new and unknown, and wondered whether they were a
+one-off artifact of the spawn seed. Two things are now known:
+
+- `level-seed=mc5e` is pinned in `run/server.properties`, so spawn generation is
+  deterministic across cold boots. These five are not random noise; a third cold
+  boot on this seed should reproduce them exactly.
+- The coordinates are `(-57,58,17)`, `(-57,59,17)`, `(-56,60,17)`,
+  `(-53,57,18)`, `(-55,59,17)` — clustered within a few blocks, all inside the
+  `Preparing spawn area` window. Task 16 did not record its coordinates, so
+  these cannot be compared against the first boot; they can be compared against
+  every boot after this one.
+
+They stay classified **unknown**. Reproducibility tells us they are stable, not
+that they are harmless — the root cause (which mod places a block-attached
+entity at a position it then rejects) is still unidentified, and per the brief an
+unknown is carried into Phase 4 rather than dropped.
+
+The other six unknowns are carried forward unchanged, with the same reasons Task
+16 gave: the three shield_api/dist-cleaner lines (plausibly the standard
+client-mixin-on-a-dedicated-server pattern, but shields matter to the 5e combat
+layer and this was never verified in game), `AlienPredicates` (origin mod still
+unidentified), and the two OpenPartiesAndClaims lines (its config names
+`argonauts_guilds` and `prometheus`, integrations for mods not in this pack).
+
+### Diffing this in Phase 4
+
+A line-for-line `diff` of a ~70-mod boot against the block above will produce
+false positives unless the capture is normalised first. Four things vary between
+runs of an *identical* pack:
+
+1. **`grep -n` line numbers** — shift whenever anything above them changes.
+2. **Timestamps** — every line carries one.
+3. **Absolute paths** — the JarSelector and `Assets URL` lines embed the full
+   checkout path, so they differ on any other machine or worktree.
+4. **ModernFix's two timing numbers** — `Initial datapack load took 2.765 s` and
+   `Dedicated server took 25.05 seconds to load` are wall-clock measurements and
+   will differ on every single boot. They are the only two lines here whose text
+   is expected to change while meaning nothing.
+
+A normalising capture that survives all four:
+
+```
+grep -E "\[[^]]*/(WARN|ERROR)\]" run/logs/latest.log \
+  | sed -E 's/^\[[^]]*\] //' \
+  | sed -E 's%(^|[^A-Za-z])[A-Za-z]:[\\/][^ ]*[\\/]run[\\/]%\1<RUN>/%g' \
+  | sed -E 's/[0-9]+\.[0-9]+ (s|seconds)/<TIME>/g' \
+  | sort
+```
+
+`sort` is deliberate: thread scheduling reorders lines that share a millisecond
+(the nine loot-table validation warnings all land on `18:19:43.539`), so ordering
+is not a signal and a positional diff would flag it as one.
+
+## Files changed (Appendix A)
+
+- `docs/inventory/2026-08-20-baseline-boot.md` (this appendix appended; no code
+  changed, no earlier section edited)
