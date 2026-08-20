@@ -154,7 +154,7 @@ export function checkSideHeuristic(entry, entryNames) {
   ];
 }
 
-function inspectBuffer(buf) {
+function inspectBuffer(buf, { fetched = false } = {}) {
   const names = listEntries(buf).map(e => e.name);
   return {
     names,
@@ -162,30 +162,66 @@ function inspectBuffer(buf) {
     lang: readLangText(buf),
     nestedModIds: collectNestedModIds(buf, names),
     skipped: false,
+    fetched,
   };
 }
 
-async function inspectJar(entry, { skipNetwork }) {
+// Not in run/mods/ can mean two very different things. For side="client"
+// mods it is the normal, permanent state on a headless server — `mods`
+// never resolves them there — so a verified network fetch is the right
+// recovery, and it is the only way any environment without a real client
+// install gets field 7 (or any jar-level) coverage of them. For anything
+// else, missing locally just means `mods` hasn't populated run/mods/ yet:
+// on a real checkout that's a bug to fix, not a fetch to make, and in CI —
+// which has NO run/mods/ at all — an ungated fallback here would mean
+// `audit` re-downloads the entire 57-jar pack on every run. So only
+// side="client" gets the fallback; everything else is skipped with a WARN
+// naming why.
+export async function inspectJar(entry, {
+  skipNetwork = false,
+  readLocalJar = filename => readFile(join(RUN_MODS_DIR, filename)),
+  fetchJar = fetchJarForInspection,
+} = {}) {
   try {
-    const buf = await readFile(join(RUN_MODS_DIR, entry.filename));
+    const buf = await readLocalJar(entry.filename);
     return inspectBuffer(buf);
   } catch (err) {
     if (err.code !== 'ENOENT') throw err;
   }
 
-  // Not in run/mods/ — normal for side="client" mods, since `mods` only
-  // resolves what the server needs. Fall back to a verified fetch so a
-  // client-only mod gets the same jar-level checks as everything else,
-  // rather than silently getting none.
+  if (entry.side !== 'client') {
+    return {
+      skipped: true,
+      reason: `not in run/mods/ and side="${entry.side}" (not client-only) — not fetched for inspection`,
+    };
+  }
   if (skipNetwork) {
     return { skipped: true, reason: 'not in run/mods/ (client-side); --offline skips the network fetch for inspection' };
   }
   try {
-    const buf = await fetchJarForInspection(entry);
-    return inspectBuffer(buf);
+    const buf = await fetchJar(entry);
+    return inspectBuffer(buf, { fetched: true });
   } catch (err) {
     return { skipped: true, reason: `not in run/mods/ (client-side), and the network fetch for inspection failed: ${err.message}` };
   }
+}
+
+// An unresolved required dependency is only a hard FAIL when every jar that
+// could have provided it was actually inspected. If any jar in the pack
+// went uninspected (client-side and offline, a failed fetch, whatever), we
+// cannot rule out that it was the provider — reporting a FAIL then would be
+// a conclusion the evidence doesn't support, so it becomes a WARN naming
+// how many jars were never looked at.
+export function classifyDependencyProblems(depProblems, skippedCount) {
+  if (!depProblems.length) return { failing: [], warning: [] };
+  if (skippedCount > 0) {
+    return {
+      failing: [],
+      warning: depProblems.map(p =>
+        `${p} (unresolved, and ${skippedCount} jar(s) were not inspected — cannot confirm absence)`),
+    };
+  }
+  return { failing: depProblems, warning: [] };
 }
 
 export async function run(argv = []) {
@@ -214,6 +250,13 @@ export async function run(argv = []) {
     }
   }
 
+  // If any jar in the pack went uninspected, an unresolved dependency can
+  // never be more than a WARN — see classifyDependencyProblems. fetchedCount
+  // is the visible cost of (e)'s network fallback: how many jars audit
+  // actually downloaded this run, so that cost is never implicit.
+  const skippedCount = [...inspections.values()].filter(i => i.skipped).length;
+  const fetchedForInspectionCount = [...inspections.values()].filter(i => i.fetched).length;
+
   for (const entry of entries) {
     const record = register.records[entry.slug];
     const inspection = inspections.get(entry.slug);
@@ -221,7 +264,11 @@ export async function run(argv = []) {
     if (inspection.skipped) {
       warnings.push(`${entry.slug}: jar checks skipped (side=${entry.side}) — ${inspection.reason}`);
     } else {
-      problems.push(...checkDependencies(entry, inspection.modsToml, presentModIds));
+      const dependencyResult = classifyDependencyProblems(
+        checkDependencies(entry, inspection.modsToml, presentModIds), skippedCount,
+      );
+      problems.push(...dependencyResult.failing);
+      warnings.push(...dependencyResult.warning);
       problems.push(...checkSideHeuristic(entry, inspection.names));
 
       const hits = checkSetting(inspection.lang);
@@ -279,7 +326,8 @@ export async function run(argv = []) {
 
   console.log(
     `audit: ${entries.length} mod(s), ${Object.keys(register.records).length} record(s), ` +
-    `${problems.length} failure(s), ${warnings.length} warning(s)`,
+    `${problems.length} failure(s), ${warnings.length} warning(s), ` +
+    `${fetchedForInspectionCount} jar(s) fetched for inspection`,
   );
   return problems.length ? 1 : 0;
 }

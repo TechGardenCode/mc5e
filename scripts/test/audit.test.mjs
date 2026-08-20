@@ -8,6 +8,7 @@ import { join } from 'node:path';
 import {
   checkCoverage, checkDependencies, checkSetting, checkSideHeuristic, FORBIDDEN_VOCABULARY,
   collectNestedModIds, fetchJarForInspection, partitionSettingHits,
+  inspectJar, classifyDependencyProblems,
 } from '../lib/audit.mjs';
 import { renderMarkdown } from '../lib/register.mjs';
 import { listEntries } from '../lib/jar.mjs';
@@ -300,4 +301,110 @@ test('partitionSettingHits still fails hits not covered by a narrower allowlist'
   assert.deepEqual(failing, ['musket']);
   assert.equal(allowed.length, 1);
   assert.equal(allowed[0].term, 'bullet');
+});
+
+// --- Fix round 2 (e): gate the inspection fetch on side === 'client' -----
+// Locally run/mods/ already has every jar `mods` resolved, so an ungated
+// fetch fallback is invisible. CI has NO run/mods/ at all, so without this
+// gate `audit` would download the entire 57-jar pack on every CI run. Only
+// side="client" mods are legitimately, permanently absent from run/mods/ —
+// anything else missing locally means `mods` hasn't run (or CI's cache is
+// cold), not that a client-only recovery path is the right one.
+// inspectJar takes injectable readLocalJar/fetchJar so these tests never
+// touch the real filesystem or network.
+
+function enoent() {
+  const err = new Error('no such file');
+  err.code = 'ENOENT';
+  return err;
+}
+
+const modsTomlZip = modId => buildZip([
+  { name: 'META-INF/neoforge.mods.toml', contents: `modLoader="javafml"\n[[mods]]\nmodId="${modId}"\n` },
+]);
+
+test('inspectJar does not attempt a network fetch for a non-client mod missing locally', async () => {
+  let fetchCalls = 0;
+  const result = await inspectJar(
+    { slug: 'x', name: 'X', filename: 'x.jar', side: 'both' },
+    {
+      skipNetwork: false,
+      readLocalJar: async () => { throw enoent(); },
+      fetchJar: async () => { fetchCalls++; return modsTomlZip('x'); },
+    },
+  );
+  assert.equal(fetchCalls, 0);
+  assert.equal(result.skipped, true);
+  assert.match(result.reason, /side="both"/);
+});
+
+test('inspectJar fetches a client-side mod missing locally, when network is allowed', async () => {
+  let fetchCalls = 0;
+  const result = await inspectJar(
+    { slug: 'simply-tooltips', name: 'Simply Tooltips', filename: 'st.jar', side: 'client' },
+    {
+      skipNetwork: false,
+      readLocalJar: async () => { throw enoent(); },
+      fetchJar: async () => { fetchCalls++; return modsTomlZip('simplytooltips'); },
+    },
+  );
+  assert.equal(fetchCalls, 1);
+  assert.equal(result.skipped, false);
+  assert.equal(result.fetched, true);
+  assert.deepEqual(result.modsToml.modIds, ['simplytooltips']);
+});
+
+test('inspectJar skips a client-side mod without fetching when --offline', async () => {
+  let fetchCalls = 0;
+  const result = await inspectJar(
+    { slug: 'simply-tooltips', name: 'Simply Tooltips', filename: 'st.jar', side: 'client' },
+    {
+      skipNetwork: true,
+      readLocalJar: async () => { throw enoent(); },
+      fetchJar: async () => { fetchCalls++; return modsTomlZip('simplytooltips'); },
+    },
+  );
+  assert.equal(fetchCalls, 0);
+  assert.equal(result.skipped, true);
+  assert.match(result.reason, /--offline/);
+});
+
+test('inspectJar reads a jar found locally without ever calling fetchJar, regardless of side', async () => {
+  let fetchCalls = 0;
+  const zip = modsTomlZip('x');
+  const result = await inspectJar(
+    { slug: 'x', name: 'X', filename: 'x.jar', side: 'both' },
+    {
+      skipNetwork: false,
+      readLocalJar: async () => zip,
+      fetchJar: async () => { fetchCalls++; return zip; },
+    },
+  );
+  assert.equal(fetchCalls, 0);
+  assert.equal(result.skipped, false);
+  assert.equal(result.fetched, false);
+});
+
+// --- Fix round 2 (f): don't report a failure the evidence can't support ---
+// An unresolved required dependency is a hard FAIL only when every jar that
+// could have provided it was actually inspected. If any jar in the pack
+// went uninspected, we cannot rule out that it was the provider, so the
+// same finding becomes a WARN naming how many jars were skipped.
+
+test('classifyDependencyProblems keeps an unresolved dependency as a failure when every jar was inspected', () => {
+  const result = classifyDependencyProblems(['x: requires mod id "y", which nothing in the pack provides'], 0);
+  assert.deepEqual(result.failing, ['x: requires mod id "y", which nothing in the pack provides']);
+  assert.deepEqual(result.warning, []);
+});
+
+test('classifyDependencyProblems downgrades an unresolved dependency to a warning when jars went uninspected', () => {
+  const result = classifyDependencyProblems(['x: requires mod id "y", which nothing in the pack provides'], 3);
+  assert.deepEqual(result.failing, []);
+  assert.equal(result.warning.length, 1);
+  assert.match(result.warning[0], /requires mod id "y"/);
+  assert.match(result.warning[0], /unresolved, and 3 jar\(s\) were not inspected/);
+});
+
+test('classifyDependencyProblems returns nothing for an already-resolved dependency regardless of skip count', () => {
+  assert.deepEqual(classifyDependencyProblems([], 5), { failing: [], warning: [] });
 });
