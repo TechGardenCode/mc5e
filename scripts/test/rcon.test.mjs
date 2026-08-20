@@ -47,3 +47,18 @@ test('auth and command types match the protocol constants', () => {
   assert.equal(TYPE_COMMAND, 2);
   assert.equal(TYPE_RESPONSE, 0);
 });
+
+test('a non-ASCII body survives the round trip with its length intact', () => {
+  // Minecraft responses carry § formatting codes and player names with
+  // diacritics. Node's 'ascii' encoding masks these to 8 bits instead of
+  // failing, so the corruption would be silent — and the declared length would
+  // still look self-consistent, hiding it from every framing check.
+  const body = 'say §ahéllo wörld';
+  const buf = encodePacket(7, TYPE_COMMAND, body);
+
+  assert.equal(buf.readInt32LE(0), buf.length - 4, 'length field must exclude itself');
+
+  const { packets, rest } = decodePackets(buf);
+  assert.equal(packets[0].body, body);
+  assert.equal(rest.length, 0);
+});

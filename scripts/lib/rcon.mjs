@@ -9,7 +9,12 @@ export const TYPE_AUTH_RESPONSE = 2;
 export const TYPE_AUTH = 3;
 
 export function encodePacket(id, type, body) {
-  const payload = Buffer.from(body, 'ascii');
+  // utf8, not 'ascii'. Node's 'ascii' is not 7-bit-clean — it masks each code
+  // unit to 8 bits, so a non-ASCII character is silently replaced rather than
+  // rejected. Minecraft's RCON carries UTF-8 in practice, and the length field
+  // below is measured from the encoded bytes either way, so framing is
+  // unaffected. For pure-ASCII bodies the two encodings are byte-identical.
+  const payload = Buffer.from(body, 'utf8');
   const buf = Buffer.alloc(14 + payload.length);
   buf.writeInt32LE(10 + payload.length, 0);
   buf.writeInt32LE(id, 4);
@@ -29,7 +34,7 @@ export function decodePackets(buffer) {
     packets.push({
       id: buffer.readInt32LE(offset + 4),
       type: buffer.readInt32LE(offset + 8),
-      body: buffer.toString('ascii', offset + 12, offset + 4 + length - 2),
+      body: buffer.toString('utf8', offset + 12, offset + 4 + length - 2),
     });
     offset += 4 + length;
   }
