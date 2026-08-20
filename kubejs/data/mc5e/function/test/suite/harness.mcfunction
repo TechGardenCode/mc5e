@@ -1,6 +1,10 @@
-# The harness testing itself. Five assertions, and the count matters: it is the
-# floor that `mc.mjs test --min-assertions` enforces, which is the only defence
-# against assertions vanishing silently (CLAUDE.md trap #2).
+# The harness testing itself. Five counted assertions, and the count matters: it
+# is the floor that `mc.mjs test --min-assertions` enforces, which is the only
+# defence against assertions vanishing silently (CLAUDE.md trap #2).
+#
+# Five counted, from six assert_eq calls: the deliberate failure below is rolled
+# back, so it contributes to neither total. The floor counts the runtime
+# scoreboard totals (pass + fail), not call sites in this file.
 
 # --- 1. assert_eq matches an equal value, and increments pass by exactly 1 ---
 scoreboard players set $h mc5e.harness 7
@@ -15,6 +19,10 @@ function mc5e:test/assert_eq {msg:"a passing assert_eq increments mc5e.test.pass
 # the delta, and restores the snapshot before asserting. Without the restore the
 # self-test would report itself red. A restore (not a reset to 0) so that a real
 # failure earlier in the run survives.
+#
+# Do NOT insert an assertion between the provocation and the restore. The restore
+# overwrites mc5e.test.fail wholesale, so a real failure raised inside that window
+# would be erased with no error and no trace — trap #2 by another route.
 scoreboard players operation $fsnap mc5e.harness = $test mc5e.test.fail
 function mc5e:test/assert_eq {msg:"(deliberate failure - harness self-test, ignore)",holder:"$h",obj:"mc5e.harness",val:"8"}
 scoreboard players operation $fdelta mc5e.harness = $test mc5e.test.fail

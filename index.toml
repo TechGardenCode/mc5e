@@ -46,7 +46,7 @@ hash = "7773cdec2d8a0605b9a40bf6dd9a66ec584393f97816ce013a18a794cebc8235"
 
 [[files]]
 file = "kubejs/data/mc5e/function/test/suite/harness.mcfunction"
-hash = "9fe51b007bf59285a995f49642200e427fc4a58ae89371f764ff5a1f6f0cea7b"
+hash = "6d184e977a3d2d7c9f8996634bac7876187aaa7b331bd9290dad0bcb865fdbc6"
 
 [[files]]
 file = "kubejs/data/minecraft/tags/function/load.json"
