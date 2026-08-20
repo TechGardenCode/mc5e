@@ -1,7 +1,78 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { checkCoverage, checkDependencies, checkSetting, checkSideHeuristic, FORBIDDEN_VOCABULARY } from '../lib/audit.mjs';
+import { createHash } from 'node:crypto';
+import { deflateRawSync } from 'node:zlib';
+import { mkdtemp, readFile, writeFile } from 'node:fs/promises';
+import { tmpdir } from 'node:os';
+import { join } from 'node:path';
+import {
+  checkCoverage, checkDependencies, checkSetting, checkSideHeuristic, FORBIDDEN_VOCABULARY,
+  collectNestedModIds, fetchJarForInspection, partitionSettingHits,
+} from '../lib/audit.mjs';
 import { renderMarkdown } from '../lib/register.mjs';
+import { listEntries } from '../lib/jar.mjs';
+
+// Local zip builder, same shape as jar.test.mjs's — duplicated rather than
+// imported because jar.test.mjs exports nothing and this fix round is
+// explicitly forbidden from touching scripts/lib/jar.mjs or its test. Unlike
+// that one, `contents` may be a Buffer directly, needed to embed one built
+// zip (a nested jar) inside another.
+function buildZip(entries) {
+  const locals = [];
+  const centrals = [];
+  let offset = 0;
+
+  for (const { name, contents, method = 'deflate' } of entries) {
+    const nameBuf = Buffer.from(name, 'utf8');
+    const raw = Buffer.isBuffer(contents) ? contents : Buffer.from(contents, 'utf8');
+    const isStored = method === 'stored';
+    const data = isStored ? raw : deflateRawSync(raw);
+    const methodCode = isStored ? 0 : 8;
+
+    const local = Buffer.alloc(30 + nameBuf.length);
+    local.writeUInt32LE(0x04034b50, 0);
+    local.writeUInt16LE(20, 4);
+    local.writeUInt16LE(methodCode, 8);
+    local.writeUInt32LE(data.length, 18);
+    local.writeUInt32LE(raw.length, 22);
+    local.writeUInt16LE(nameBuf.length, 26);
+    nameBuf.copy(local, 30);
+
+    const central = Buffer.alloc(46 + nameBuf.length);
+    central.writeUInt32LE(0x02014b50, 0);
+    central.writeUInt16LE(methodCode, 10);
+    central.writeUInt32LE(data.length, 20);
+    central.writeUInt32LE(raw.length, 24);
+    central.writeUInt16LE(nameBuf.length, 28);
+    central.writeUInt32LE(offset, 42);
+    nameBuf.copy(central, 46);
+
+    locals.push(local, data);
+    centrals.push(central);
+    offset += local.length + data.length;
+  }
+
+  const localsAll = Buffer.concat(locals);
+  const centralAll = Buffer.concat(centrals);
+
+  const eocd = Buffer.alloc(22);
+  eocd.writeUInt32LE(0x06054b50, 0);
+  eocd.writeUInt16LE(entries.length, 8);
+  eocd.writeUInt16LE(entries.length, 10);
+  eocd.writeUInt32LE(centralAll.length, 12);
+  eocd.writeUInt32LE(localsAll.length, 16);
+
+  return Buffer.concat([localsAll, centralAll, eocd]);
+}
+
+// A response object shaped like the subset of the Fetch API's Response that
+// fetchBuffer (and so fetchJarForInspection) actually uses.
+const okResponse = bytes => ({
+  ok: true,
+  status: 200,
+  statusText: 'OK',
+  arrayBuffer: async () => Uint8Array.from(bytes).buffer,
+});
 
 const ENTRIES = [
   { slug: 'spell-engine', name: 'Spell Engine', side: 'both' },
@@ -92,7 +163,141 @@ test('renderMarkdown emits one row per record with all nine fields', () => {
       },
     },
   });
-  assert.match(md, /Spell Engine/);
-  assert.match(md, /admitted/);
-  assert.match(md, /2026-08-20/);
+  // Fix round 1 (d): the previous version of this test only checked 3 of the
+  // 9 protocol fields (name, verdict, verified) despite its name claiming
+  // full coverage — the third test this phase to make that exact mistake.
+  // Every field gets its own assertion now.
+  assert.match(md, /Spell Engine/);          // Mod
+  assert.match(md, /spell system/);          // 1. Need
+  assert.match(md, /both stores/);           // 2. Platforms
+  assert.match(md, /\bneoforge\b/);          // 3. Loader
+  assert.match(md, /2026-05-14/);            // 4. Last 1.21.1 NeoForge
+  assert.match(md, /none comparable/);       // 5. Alternatives
+  assert.match(md, /both, verified/);        // 6. Side
+  assert.match(md, /\| clean \|/);           // 7. Setting
+  assert.match(md, /owo-lib/);               // 8. Dependencies
+  assert.match(md, /admitted/);              // 9. Verdict
+  assert.match(md, /2026-08-20/);            // 9. verified (date)
+});
+
+// --- Fix round 1 (a): nested jar resolution -------------------------------
+// forgified-fabric-api bundles 44 Fabric submodules under META-INF/jars/,
+// each its own valid nested jar declaring its own modId; kotlin-for-forge
+// has NO top-level mods.toml at all and puts its real modId in a nested
+// META-INF/jarjar/*.jar. Both patterns are real, observed against the
+// actual jars in run/mods/, not hypothetical.
+
+test('collectNestedModIds finds a mod id inside a nested META-INF/jars/*.jar', () => {
+  const inner = buildZip([
+    { name: 'META-INF/neoforge.mods.toml', contents: 'modLoader="javafml"\n[[mods]]\nmodId="fabric_api_base"\n' },
+  ]);
+  const outer = buildZip([{ name: 'META-INF/jars/fabric-api-base-1.jar', contents: inner, method: 'stored' }]);
+  const names = listEntries(outer).map(e => e.name);
+  assert.deepEqual(collectNestedModIds(outer, names), ['fabric_api_base']);
+});
+
+test('collectNestedModIds finds a mod id inside a nested META-INF/jarjar/*.jar', () => {
+  const inner = buildZip([
+    { name: 'META-INF/neoforge.mods.toml', contents: 'modLoader="javafml"\n[[mods]]\nmodId="kotlinforforge"\n' },
+  ]);
+  const outer = buildZip([{ name: 'META-INF/jarjar/thedarkcolour.kffmod.jar', contents: inner, method: 'stored' }]);
+  const names = listEntries(outer).map(e => e.name);
+  assert.deepEqual(collectNestedModIds(outer, names), ['kotlinforforge']);
+});
+
+test('collectNestedModIds combines ids from multiple nested jars', () => {
+  const innerA = buildZip([
+    { name: 'META-INF/neoforge.mods.toml', contents: 'modLoader="javafml"\n[[mods]]\nmodId="mod_a"\n' },
+  ]);
+  const innerB = buildZip([
+    { name: 'META-INF/neoforge.mods.toml', contents: 'modLoader="javafml"\n[[mods]]\nmodId="mod_b"\n' },
+  ]);
+  const outer = buildZip([
+    { name: 'META-INF/jars/a.jar', contents: innerA, method: 'stored' },
+    { name: 'META-INF/jars/b.jar', contents: innerB, method: 'stored' },
+  ]);
+  const names = listEntries(outer).map(e => e.name);
+  assert.deepEqual(collectNestedModIds(outer, names).sort(), ['mod_a', 'mod_b']);
+});
+
+test('collectNestedModIds ignores non-jar entries under META-INF/jars and META-INF/jarjar', () => {
+  const outer = buildZip([
+    { name: 'META-INF/jars/', contents: '' },
+    { name: 'META-INF/jarjar/metadata.json', contents: '{}' },
+  ]);
+  const names = listEntries(outer).map(e => e.name);
+  assert.deepEqual(collectNestedModIds(outer, names), []);
+});
+
+// --- Fix round 1 (b): client-side jar inspection --------------------------
+// A client-only mod's jar never reaches run/mods/, so audit had no way to
+// jar-inspect it at all. fetchJarForInspection fetches it into a cache
+// directory, verified against the hash already pinned in mods/*.pw.toml —
+// exactly what packwiz itself would verify — and skips the fetch on a cache
+// hit. fetchImpl is injectable so these tests never touch the network.
+
+test('fetchJarForInspection fetches, verifies against the pinned hash, and caches a jar not yet present', async () => {
+  const dir = await mkdtemp(join(tmpdir(), 'mc5e-audit-'));
+  const bytes = Buffer.from('pretend jar bytes');
+  const hash = createHash('sha256').update(bytes).digest('hex');
+  let calls = 0;
+  const fetchImpl = async () => { calls++; return okResponse(bytes); };
+  const entry = { slug: 'x', filename: 'x.jar', url: 'https://example.invalid/x.jar', hashFormat: 'sha256', hash };
+
+  const result = await fetchJarForInspection(entry, { cacheDir: dir, fetchImpl });
+  assert.deepEqual(result, bytes);
+  assert.equal(calls, 1);
+  assert.deepEqual(await readFile(join(dir, 'x.jar')), bytes);
+});
+
+test('fetchJarForInspection does not re-fetch a jar already present in the cache', async () => {
+  const dir = await mkdtemp(join(tmpdir(), 'mc5e-audit-'));
+  const cached = Buffer.from('already cached bytes');
+  await writeFile(join(dir, 'x.jar'), cached);
+  const fetchImpl = async () => { throw new Error('fetchImpl should not be called on a cache hit'); };
+  const entry = { slug: 'x', filename: 'x.jar', url: 'https://example.invalid/x.jar', hashFormat: 'sha256', hash: 'unused-on-a-cache-hit' };
+
+  const result = await fetchJarForInspection(entry, { cacheDir: dir, fetchImpl });
+  assert.deepEqual(result, cached);
+});
+
+test('fetchJarForInspection throws and writes nothing when the download does not match the pinned hash', async () => {
+  const dir = await mkdtemp(join(tmpdir(), 'mc5e-audit-'));
+  const bytes = Buffer.from('wrong bytes entirely');
+  const fetchImpl = async () => okResponse(bytes);
+  const entry = { slug: 'x', filename: 'x.jar', url: 'https://example.invalid/x.jar', hashFormat: 'sha256', hash: 'deadbeef' };
+
+  await assert.rejects(fetchJarForInspection(entry, { cacheDir: dir, fetchImpl }));
+  await assert.rejects(readFile(join(dir, 'x.jar')), /ENOENT/);
+});
+
+// --- Fix round 1 (c): setting allowlist ------------------------------------
+// FORBIDDEN_VOCABULARY itself is untouched. A per-record settingAllowlist in
+// register.json can clear a specific term for a specific mod, but the hit is
+// still printed (as an allowed WARN with its justification) rather than
+// silently dropped — a suppressed check must never look like a clean one.
+
+test('partitionSettingHits fails a hit with no matching allowlist entry', () => {
+  const { failing, allowed } = partitionSettingHits(['bullet'], []);
+  assert.deepEqual(failing, ['bullet']);
+  assert.deepEqual(allowed, []);
+});
+
+test('partitionSettingHits allows a hit listed in the allowlist and carries its justification', () => {
+  const { failing, allowed } = partitionSettingHits(
+    ['bullet'],
+    [{ term: 'bullet', justification: 'vanilla Shulker-bullet terminology, not firearms' }],
+  );
+  assert.deepEqual(failing, []);
+  assert.deepEqual(allowed, [{ term: 'bullet', justification: 'vanilla Shulker-bullet terminology, not firearms' }]);
+});
+
+test('partitionSettingHits still fails hits not covered by a narrower allowlist', () => {
+  const { failing, allowed } = partitionSettingHits(
+    ['bullet', 'musket'],
+    [{ term: 'bullet', justification: 'x' }],
+  );
+  assert.deepEqual(failing, ['musket']);
+  assert.equal(allowed.length, 1);
+  assert.equal(allowed[0].term, 'bullet');
 });
