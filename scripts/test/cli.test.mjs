@@ -10,6 +10,7 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { spawnSync } from 'node:child_process';
+import { readFile } from 'node:fs/promises';
 import { join } from 'node:path';
 import { REPO_ROOT } from '../lib/paths.mjs';
 
@@ -55,26 +56,34 @@ test('help and rejection print the same usage text', () => {
   assert.equal(runCli('--help').stdout, runCli('nonsense').stderr);
 });
 
-test('every advertised command is dispatchable', () => {
+test('the usage text and the dispatch table do not drift', async () => {
   // The usage text is hand-written while COMMANDS is a separate object, so they
-  // can drift. A command that is documented but not routed would exit 2 as if
-  // misspelled; one that is routed but undocumented is invisible. Both are bugs.
+  // can drift apart. A command documented but not routed is rejected as if it
+  // were misspelled; one routed but undocumented is invisible. Both are bugs.
   //
-  // Modules for later tasks do not exist yet, so a dispatchable command fails at
-  // import with exit 1 — distinct from the exit 2 that means "not a command",
-  // which is exactly the distinction being asserted.
+  // This check is deliberately STATIC — it reads the source and never invokes a
+  // command. An earlier version of this test ran each advertised command to see
+  // whether the dispatcher accepted it. That was safe only while the modules
+  // were unwritten stubs. The moment they existed it silently began running
+  // `setup`, `mods` and `start` on every suite run, booting a real Minecraft
+  // server three times before anyone noticed. A test must never invoke a verb
+  // whose whole job is a side effect.
+  const source = await readFile(CLI, 'utf8');
+  const table = source.slice(source.indexOf('const COMMANDS'), source.indexOf('const USAGE'));
+  const routed = [...table.matchAll(/^ {2}(\w+):/gm)].map(m => m[1]);
+
+  assert.ok(routed.length >= 10, `parsed only ${routed.length} commands from COMMANDS`);
+
   const usage = runCli('--help').stdout;
-  const advertised = usage
-    .split('\n')
-    .map(line => /^ {2}(\w+)/.exec(line)?.[1])
-    .filter(Boolean);
+  // Commands appear as `  name ...` or share a line as `  stop | status`.
+  const advertised = new Set(
+    [...usage.matchAll(/^ {2}(\w+)|\| (\w+)/gm)].map(m => m[1] ?? m[2]),
+  );
 
-  assert.ok(advertised.length >= 10, `parsed only ${advertised.length} commands from usage`);
-
+  for (const command of routed) {
+    assert.ok(advertised.has(command), `COMMANDS routes "${command}" but the usage text never mentions it`);
+  }
   for (const command of advertised) {
-    assert.notEqual(
-      runCli(command).status, 2,
-      `usage advertises "${command}" but the dispatcher rejects it as unknown`,
-    );
+    assert.ok(routed.includes(command), `the usage text advertises "${command}" but COMMANDS does not route it`);
   }
 });
