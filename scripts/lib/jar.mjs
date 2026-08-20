@@ -24,7 +24,9 @@ export function listEntries(buf) {
 
   const entries = [];
   for (let i = 0; i < count; i++) {
-    if (buf.readUInt32LE(offset) !== CENTRAL_SIG) break;
+    if (buf.readUInt32LE(offset) !== CENTRAL_SIG) {
+      throw new Error(`jar: central directory signature mismatch at entry ${i} of ${count} — truncated or corrupt zip`);
+    }
     const nameLength = buf.readUInt16LE(offset + 28);
     const extraLength = buf.readUInt16LE(offset + 30);
     const commentLength = buf.readUInt16LE(offset + 32);
@@ -55,14 +57,27 @@ export function readEntry(buf, name) {
   throw new Error(`jar: unsupported compression method ${entry.method} for ${name}`);
 }
 
-// A targeted reader for neoforge.mods.toml, not a TOML parser. It needs three
-// things — the mod ids the jar declares, its required dependencies, and its
-// optional ones — and it has to survive triple-quoted description blocks, which
-// routinely contain square brackets that would otherwise read as headers.
+// A targeted reader for neoforge.mods.toml, not a TOML parser. It needs the
+// mod ids the jar declares and its dependencies bucketed by NeoForge's own
+// type (required — the default when absent — optional, incompatible,
+// discouraged, or an unrecognised type), and it has to survive triple-quoted
+// description blocks, which routinely contain square brackets that would
+// otherwise read as headers, and header lines with a trailing NeoForge-style
+// `#comment`.
 export function parseModsToml(text) {
   const modIds = [];
   const requiredDependencies = [];
   const optionalDependencies = [];
+  const incompatibleDependencies = [];
+  const discouragedDependencies = [];
+  const unknownTypeDependencies = [];
+
+  const buckets = {
+    required: requiredDependencies,
+    optional: optionalDependencies,
+    incompatible: incompatibleDependencies,
+    discouraged: discouragedDependencies,
+  };
 
   let section = '';
   let inBlockString = false;
@@ -70,7 +85,10 @@ export function parseModsToml(text) {
 
   const flush = () => {
     if (!pendingDependency?.modId) return;
-    const list = pendingDependency.type === 'optional' ? optionalDependencies : requiredDependencies;
+    // An unrecognised type goes to unknownTypeDependencies, never to a
+    // default bucket — a default bucket is exactly what turned NeoForge's
+    // "incompatible" into "required" before this fix.
+    const list = buckets[pendingDependency.type] ?? unknownTypeDependencies;
     if (!list.includes(pendingDependency.modId)) list.push(pendingDependency.modId);
     pendingDependency = null;
   };
@@ -82,7 +100,7 @@ export function parseModsToml(text) {
     if (inBlockString) { if (quoteCount % 2 === 1) inBlockString = false; continue; }
     if (quoteCount % 2 === 1) { inBlockString = true; continue; }
 
-    const header = /^\[\[?([^\]]+)\]\]?$/.exec(line);
+    const header = /^\[\[?([^\]]+)\]\]?\s*(?:#.*)?$/.exec(line);
     if (header) {
       flush();
       section = header[1];
@@ -102,7 +120,14 @@ export function parseModsToml(text) {
   }
   flush();
 
-  return { modIds, requiredDependencies, optionalDependencies };
+  return {
+    modIds,
+    requiredDependencies,
+    optionalDependencies,
+    incompatibleDependencies,
+    discouragedDependencies,
+    unknownTypeDependencies,
+  };
 }
 
 export function readModsToml(buf) {
