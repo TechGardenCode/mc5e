@@ -1,0 +1,71 @@
+// Lint, reload, run the suite, and judge the result.
+//
+// The scoreboards are the authoritative signal, not the chat output: the suite
+// reports through `tellraw @a`, and on a headless server with no players that
+// goes nowhere. The assertion floor is the second half of the signal — see
+// evaluate().
+import { Rcon } from './rcon.mjs';
+import { runLint } from './lint.mjs';
+
+// The harness self-test makes exactly five assertions (see
+// kubejs/data/mc5e/function/test/suite/harness.mcfunction). Raise this in step
+// with the suite; never lower it to make a red run green.
+export const MIN_ASSERTIONS = 5;
+
+export function parseScore(response) {
+  const match = /\bhas\s+(-?\d+)\b/.exec(response ?? '');
+  return match ? Number(match[1]) : null;
+}
+
+export function evaluate({ passed, failed, minAssertions, lintOk }) {
+  const total = passed + failed;
+
+  if (!lintOk) return { code: 1, reason: 'lint failed' };
+  if (failed > 0) return { code: 1, reason: `${failed} assertion(s) failed` };
+  if (total < minAssertions) {
+    return {
+      code: 1,
+      reason:
+        `only ${total} assertion(s) ran, below the floor of ${minAssertions} — ` +
+        `assertions vanished. An undeclared objective makes assert_eq no-op silently, ` +
+        `and a macro line without $(...) stops its whole function loading`,
+    };
+  }
+  return { code: 0, reason: `${passed} passed, ${failed} failed` };
+}
+
+export async function run(argv = []) {
+  const floorIndex = argv.indexOf('--min-assertions');
+  const minAssertions = floorIndex === -1 ? MIN_ASSERTIONS : Number(argv[floorIndex + 1]);
+
+  console.log('--- lint ---');
+  const lintOk = (await runLint()) === 0;
+
+  const rcon = new Rcon();
+  await rcon.connect();
+  try {
+    console.log('--- reload ---');
+    console.log(await rcon.send('reload'));
+
+    console.log('--- function mc5e:test/run_all ---');
+    await rcon.send('function mc5e:test/run_all');
+
+    const passed = parseScore(await rcon.send('scoreboard players get $test mc5e.test.pass'));
+    const failed = parseScore(await rcon.send('scoreboard players get $test mc5e.test.fail'));
+
+    if (passed === null || failed === null) {
+      console.error(
+        'mc5e: could not read the test scoreboards — the objectives may not be declared, ' +
+        'which is exactly the state that makes assert_eq no-op silently',
+      );
+      return 1;
+    }
+
+    const verdict = evaluate({ passed, failed, minAssertions, lintOk });
+    console.log(`mc5e: ${passed} passed, ${failed} failed`);
+    if (verdict.code !== 0) console.error(`mc5e: FAIL — ${verdict.reason}`);
+    return verdict.code;
+  } finally {
+    rcon.close();
+  }
+}
