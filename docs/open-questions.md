@@ -311,6 +311,88 @@ Ranger and Druid class plans, which is the same sequencing note OQ-10 carries.
 
 ---
 
+## OQ-14 · Hunger Tweaks changes natural regeneration, and nobody decided that 🟡
+
+**Question:** Does the pack keep Hunger Tweaks' stock reduction to natural health regeneration, tune it, or cut the mod?
+
+**Context:** Hunger Tweaks was admitted during the Phase 3 mod audit (2026-08-21) as part of §8.4's committed "RPG Tweaks" family. It was installed **at stock configuration**, per §8.4's instruction to add these at defaults. Reading the jar afterwards showed that its stock config **reduces natural regeneration** — a change nobody in this project chose and no spec requirement asks for.
+
+That matters more here than it would in most packs. 5e's healing model is deliberate and load-bearing: hit dice on a short rest, full hit points on a long rest, and healing otherwise coming from spells, potions and class features. Vanilla Minecraft's passive regeneration already undercuts that model, and a mod quietly making passive regeneration *slower* pushes in the opposite direction from vanilla but not necessarily toward 5e — it may simply make attrition grindier without making rests matter more.
+
+The interaction with OQ-4 (home qualification for long rest) is unexamined. Whatever is decided here should be decided together with how rests restore hit points, not separately.
+
+**Resolve by:** deciding the 5e healing model first, then configuring Hunger Tweaks to serve it — or cutting the mod, if the vanilla curve plus the rest system is closer to 5e than the mod's curve is. Its admission record is in `docs/mods/register.md`.
+
+---
+
+## OQ-15 · The pack now has two party systems 🟡
+
+**Question:** Which party/team system does the pack use — FTB Teams or Open Parties and Claims — and what happens to the other?
+
+**Context:** Both are in the pack as of 2026-08-21, and neither was ever chosen against the other.
+
+Open Parties and Claims was admitted in Phase 3 as Tier B infrastructure serving a §10 requirement. FTB Teams arrived separately, as a **transitive dependency of FTB Quests**, which §8.4 committed to. The overlap is an accident of dependency resolution rather than a decision.
+
+Task 22's alternatives sweep could not settle it at the time: the entire FTB family is CurseForge-exclusive and returns HTTP 404 from the Modrinth API, so OPAC's strongest competitor could not be evaluated through the project's `find` tooling. That sweep was deliberately recorded as **UNDECIDED** rather than concluded in OPAC's favour, and this is the question it deferred.
+
+What turns on it: party identity is what the quest system, land claims, and any future shared-rest or shared-XP rule will key off. Two systems means two answers to "who is in your party", and the 5e layer will eventually have to pick one.
+
+**Resolve by:** deciding whether FTB Quests stays — it is the only reason FTB Teams is present — then choosing the survivor. If FTB Quests stays, check whether FTB Teams can be hidden, or whether OPAC can be configured to defer to it.
+
+---
+
+## OQ-16 · Bard — a PHB class the spec never lists 🟡
+
+**Question:** Should the pack include a Bard class, and if so from where?
+
+**Context:** Task 23's alternatives sweep (2026-08-21) found **Bard (RPG Series Plus)**, a 1.21.1 NeoForge mod in the same family as several classes the pack already ships — Berserker, Forcemaster, Paladins and Priests, Rogues and Warriors, Witcher, Elemental Wizards, Archers.
+
+Bard is a core PHB class. It appears in **neither** the foundation spec's §10 nor the pack, while its siblings appear in both. That pattern suggests an omission rather than a decision, but nothing in the spec records it either way.
+
+The mod was **reported and deliberately not added.** The admission protocol forbids admitting a mod because it looks useful: an addition needs a §10 requirement written down first, and adding a class is a scope change rather than a detail.
+
+**Resolve by:** deciding whether the class roster in §10 is complete as written. If Bard belongs, it needs a §10 requirement and then the full Tier A admission protocol — exactly the route Artifacts took on 2026-08-20.
+
+---
+
+## OQ-17 · "Oathsworn Paladins" may not exist as described 🟢
+
+**Question:** Is the mod named "Oathsworn Paladins" in foundation §10 real, and if not, what did §10 mean?
+
+**Context:** Task 24 (2026-08-21) searched for it and got **zero Modrinth hits**. Control searches in the same session resolved other mods normally, so the empty result is real rather than a broken query.
+
+Two readings, and the difference matters:
+
+1. **It is CurseForge-only.** Precedent exists: Mercenaries and Artificers returned nothing from `find` and turned out to be CurseForge-exclusive with a current 1.21.1 NeoForge release, and the entire FTB family behaves the same way. An empty Modrinth result means *not on Modrinth*, never *no build exists*.
+2. **§10 names a mod that does not exist**, or names it wrongly — in which case the requirement it was meant to serve is either unmet, or already served by something else in the pack. Paladins and Priests is present and admitted.
+
+This is 🟢 because the pack already ships a paladin-capable class mod, so nothing is blocked. But an unverifiable name in §10 is a defect in the spec regardless of which reading is right.
+
+**Resolve by:** searching CurseForge by hand. If it exists, run the admission protocol on it. If it does not, correct §10 and record which requirement Paladins and Priests actually satisfies.
+
+---
+
+## OQ-18 · Spell Engine has moved off Accessories, and the pack is pinned behind it 🟡
+
+**Question:** Does the pack follow Spell Engine to 1.10.x, and what happens to the Accessories slot layer if it does?
+
+**Context:** On 2026-08-20 Spell Engine shipped 1.10.0, and 1.10.1 the next day. Read from the jar manifest, not the project page:
+
+- **1.9.15, which this pack pins:** requires `accessories`.
+- **1.10.0 and 1.10.1:** `accessories` is **absent from the manifest entirely**; `curios` appears as **`type = "optional"`**.
+
+Corroborating file evidence: 1.9.15 ships 7 files under `data/accessories/` and 0 under `data/curios/`; 1.10.0 ships 0 and 7.
+
+Two things this is **not**. It is not a forced migration — Curios is optional, so 1.10.x would load with no Curios present. And Modrinth's API reports that same dependency as `required`, which is false; believing it produced a wrong entry in the mod register that had to be retracted, and became `CLAUDE.md` trap #13.
+
+What is true and unresolved: Spell Engine is a §10 pillar — the spell system — the pack is pinned at 1.9.15, and upstream has left the Accessories camp. Only **one** mod in the pack requires Accessories, and it is Spell Engine itself, so the entanglement is smaller than it looks. Artifacts integrates with Accessories opportunistically rather than depending on it. **Accessories Compatibility Layer** exists (4.9M downloads) to run Curios-targeting mods under Accessories; it provides `accessories_compat_layer`/`tclayer`/`cclayer` but **not** the `curios` mod id, and its only 1.21.1 build is a prerelease from 2026-02-06. It is not installed.
+
+Related and currently blocked: whether Artifacts' Accessories-routed slots consume a 5e attunement slot cannot be answered until the attunement layer exists at all. That is recorded against the `artifacts` register record and in §11.
+
+**Resolve by:** deciding whether the spell system tracks upstream or holds. Holding costs nothing today and the gap grows; following means re-checking Artifacts' slot integration on the Curios path. Revisit when a Spell Engine fix you actually need lands only on 1.10+.
+
+---
+
 ## Deferred by decision (not open questions)
 
 Recorded so they are not mistaken for oversights:
