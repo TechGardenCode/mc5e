@@ -238,3 +238,27 @@ test('summarise does not silently compute a bogus age from an unparseable date_p
   assert.equal(broken.date, null);
   assert.equal(broken.monthsOld, null);
 });
+
+// Fix round 4 (M2): the untreated twin of round 3's finding (2). formatAge's
+// own comment forbids conflating "we could not read a date" with "there is
+// no build", yet it returned NO 1.21.1 NEOFORGE BUILD for both, because both
+// states have date === null. `find` prints this line and Tasks 21-26 read
+// `find` output as admission evidence, so a mod with a live 1.21.1 NeoForge
+// build whose publish date happens not to parse must never render as a mod
+// that has none. Built from real summarise() output rather than hand-rolled
+// summary objects, so the two states are exactly the ones summarise emits.
+const AGE_NOW = new Date('2026-08-20T00:00:00Z');
+
+test('formatAge distinguishes a build with an unreadable date from a mod with no build at all', () => {
+  const unknownDate = summarise('brokenmod', [
+    { id: 'q1', version_number: '2.0.0', loaders: ['neoforge'], game_versions: ['1.21.1'], date_published: null, version_type: 'release' },
+  ], AGE_NOW);
+  const noBuild = summarise('otherloader', [
+    { id: 'f1', version_number: '1.0.0', loaders: ['fabric'], game_versions: ['1.20.1'], date_published: '2026-01-01T00:00:00Z', version_type: 'release' },
+  ], AGE_NOW);
+
+  assert.equal(formatAge(noBuild), 'NO 1.21.1 NEOFORGE BUILD');
+  assert.notEqual(formatAge(unknownDate), formatAge(noBuild));
+  assert.match(formatAge(unknownDate), /unknown/i);
+  assert.match(formatAge(unknownDate), /2\.0\.0/);
+});

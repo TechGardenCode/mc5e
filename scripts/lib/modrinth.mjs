@@ -130,6 +130,14 @@ export async function search(query) {
 // age (e.g. "-3mo"). Never observed in real data; clamp it visibly rather
 // than silently displaying nonsense.
 export function formatAge(summary) {
+  // Both states have date === null, and collapsing them was the very
+  // conflation the comment below forbids: a mod with a live 1.21.1 NeoForge
+  // build whose publish date won't parse would render as a mod that has no
+  // build at all. `find` prints this line and Tasks 21-26 read `find`
+  // output as admission evidence, so that mislabel would reject a mod for
+  // a fact that isn't true of it. dateUnknown is checked first because
+  // summarise() sets it only when a build really does exist.
+  if (summary.dateUnknown) return `BUILD ${summary.latest ?? '(unnamed)'}, PUBLISH DATE UNKNOWN`;
   if (!summary.date) return 'NO 1.21.1 NEOFORGE BUILD';
   if (summary.monthsOld < 0) return `${summary.date} (0mo, future-dated?)`;
   return `${summary.date} (${summary.monthsOld}mo)`;

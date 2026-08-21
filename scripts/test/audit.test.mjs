@@ -10,6 +10,7 @@ import {
   collectNestedModIds, fetchJarForInspection, partitionSettingHits,
   inspectJar, classifyDependencyProblems,
   formatMaintenanceFields, newerBuildWarning,
+  formatSummary, degradationBanner, CacheIntegrityError,
 } from '../lib/audit.mjs';
 import { renderMarkdown } from '../lib/register.mjs';
 import { listEntries } from '../lib/jar.mjs';
@@ -258,7 +259,14 @@ test('fetchJarForInspection does not re-fetch a jar already present in the cache
   const cached = Buffer.from('already cached bytes');
   await writeFile(join(dir, 'x.jar'), cached);
   const fetchImpl = async () => { throw new Error('fetchImpl should not be called on a cache hit'); };
-  const entry = { slug: 'x', filename: 'x.jar', url: 'https://example.invalid/x.jar', hashFormat: 'sha256', hash: 'unused-on-a-cache-hit' };
+  // Fix round 4 (M1): this used to read `hash: 'unused-on-a-cache-hit'`, which
+  // pinned the bug — the cache-read path checked nothing at all. The pinned
+  // hash is now the real one, so the test still proves "no re-fetch" while
+  // the new sibling test below proves the verification actually happens.
+  const entry = {
+    slug: 'x', filename: 'x.jar', url: 'https://example.invalid/x.jar',
+    hashFormat: 'sha256', hash: createHash('sha256').update(cached).digest('hex'),
+  };
 
   const result = await fetchJarForInspection(entry, { cacheDir: dir, fetchImpl });
   assert.deepEqual(result, cached);
@@ -497,4 +505,165 @@ test('newerBuildWarning is null when there is no release at all to sit behind (r
   const summary = summarise('betaonly', betaOnly, NOW);
   assert.equal(summary.prerelease, true);
   assert.equal(newerBuildWarning({ slug: 'betaonly' }, summary), null);
+});
+
+// --- Fix round 4 (C1): a jar-less audit must not read as a clean one -------
+// Round 2 made an unresolved dependency a WARN whenever any jar went
+// uninspected, which is right — but CI has NO run/mods/ at all, so there
+// every jar-level check (dependency closure, side heuristic, setting
+// compliance) is vacuous and the run still prints "0 failure(s)" and exits
+// 0. That is this project's signature failure mode: a skipped check reading
+// as a pass. The fix is not to fail the run — Task 27 needs exit 0 to be
+// reachable in CI — but to make the degradation impossible to misread, on
+// BOTH the one line a log skimmer greps for and a block they cannot scroll
+// past.
+
+test('formatSummary states how many jars went uninspected and names the checks that did not run', () => {
+  const line = formatSummary({ mods: 57, records: 57, failures: 0, warnings: 5, fetched: 0, skipped: 57 });
+  assert.match(line, /57 of 57 jar\(s\) UNINSPECTED/);
+  assert.match(line, /dependency closure/);
+  assert.match(line, /side heuristic/);
+  assert.match(line, /setting compliance/);
+});
+
+test('formatSummary of a fully inspected run says so, so silence never has to be interpreted', () => {
+  const line = formatSummary({ mods: 57, records: 57, failures: 0, warnings: 0, fetched: 0, skipped: 0 });
+  assert.match(line, /57 of 57 jar\(s\) inspected/);
+  assert.doesNotMatch(line, /UNINSPECTED/);
+});
+
+test('formatSummary keeps every count the old summary line carried', () => {
+  const line = formatSummary({ mods: 57, records: 3, failures: 58, warnings: 2, fetched: 1, skipped: 1 });
+  assert.match(line, /57 mod\(s\)/);
+  assert.match(line, /3 record\(s\)/);
+  assert.match(line, /58 failure\(s\)/);
+  assert.match(line, /2 warning\(s\)/);
+  assert.match(line, /1 jar\(s\) fetched for inspection/);
+});
+
+test('degradationBanner is null when every jar was inspected', () => {
+  assert.equal(degradationBanner({ mods: 57, skipped: 0 }), null);
+});
+
+test('degradationBanner for a jar-less run says outright that 0 failures does not mean clean', () => {
+  const banner = degradationBanner({ mods: 57, skipped: 57 });
+  assert.notEqual(banner, null);
+  assert.match(banner, /DEGRADED/);
+  assert.match(banner, /57 of 57/);
+  assert.match(banner, /never ran/);
+  assert.match(banner, /NOT that the pack is clean/);
+  assert.match(banner, /dependency closure/);
+  assert.match(banner, /side heuristic/);
+  assert.match(banner, /setting compliance/);
+});
+
+test('degradationBanner for a partly inspected run names the count without claiming nothing ran', () => {
+  const banner = degradationBanner({ mods: 57, skipped: 1 });
+  assert.notEqual(banner, null);
+  assert.match(banner, /1 of 57/);
+  assert.doesNotMatch(banner, /NOT ONE/);
+});
+
+test('a jar-less run carries the degradation on both channels, so neither alone can be missed', () => {
+  const counts = { mods: 57, records: 57, failures: 0, warnings: 5, fetched: 0, skipped: 57 };
+  assert.match(formatSummary(counts), /UNINSPECTED/);
+  assert.match(degradationBanner(counts), /DEGRADED/);
+});
+
+// --- Fix round 4 (I1): the machine fields must reach register.md ----------
+// Round 3 wrote maintenanceNewestOnTarget into register.json, but
+// renderMarkdown emitted a bare r.maintenance, so a reader of the actual
+// deliverable still saw only the pinned-release date — the exact problem
+// round 3 existed to fix. maintenanceMonths, settingChecked and curseforge
+// had the same gap. Each machine field renders on a sub-line of the column
+// whose hand-written judgment it substantiates, so the table keeps its ten
+// columns.
+
+const RHINO_RECORD = {
+  records: {
+    rhino: {
+      name: 'Rhino', tier: 'C', need: 'kubejs scripting', platforms: 'both stores',
+      loader: 'neoforge (declared in META-INF/neoforge.mods.toml)',
+      maintenance: '2026-06-08', maintenanceMonths: 2,
+      maintenanceNewestOnTarget: 'beta, 2026-07-19 (1mo)',
+      curseforge: 'not checked — set CURSEFORGE_API_KEY to mechanise protocol field 2',
+      alternatives: 'none', side: 'both', setting: 'clean', settingChecked: 'clean',
+      dependencies: [], verdict: 'admitted', verified: '2026-08-20',
+    },
+  },
+};
+
+test('renderMarkdown shows the newer on-target build behind the pinned release, not just the release date', () => {
+  const md = renderMarkdown(RHINO_RECORD);
+  assert.match(md, /2026-06-08/);
+  assert.match(md, /beta, 2026-07-19 \(1mo\)/);
+  assert.match(md, /2mo/);
+});
+
+test('renderMarkdown surfaces the machine-checked setting scan and CurseForge lookup', () => {
+  const md = renderMarkdown(RHINO_RECORD);
+  assert.match(md, /CURSEFORGE_API_KEY/);
+  assert.match(md, /scan: clean/);
+});
+
+test('renderMarkdown omits the machine sub-lines entirely for a record that has none', () => {
+  const md = renderMarkdown({
+    records: { bare: { name: 'Bare', tier: 'A', maintenance: '2026-01-01', verdict: 'admitted' } },
+  });
+  assert.doesNotMatch(md, /newest on target/);
+  assert.doesNotMatch(md, /scan:/);
+  // An unguarded sub-line would render "(undefinedmo)" — a stringified
+  // absent value reading as a measured one, which is the same defect in
+  // miniature as the one this round is fixing.
+  assert.doesNotMatch(md, /undefined/);
+});
+
+// --- Fix round 4 (M1): a cache hit must be hash-verified too ---------------
+// The download path verifies against the pinned hash and only renames the
+// .part into place on a match; the cache-read path returned whatever bytes
+// were on disk, unchecked. Cache keys are version-stamped filenames so a
+// changed pin cannot serve stale bytes today, but nothing enforced that. A
+// mismatch is corruption or tampering, not a transient network problem, so
+// it must escape inspectJar's fetch-failure catch rather than becoming one
+// more WARN in a run that already prints dozens.
+
+test('fetchJarForInspection verifies the cached bytes against the pinned hash on a cache hit', async () => {
+  const dir = await mkdtemp(join(tmpdir(), 'mc5e-audit-'));
+  await writeFile(join(dir, 'x.jar'), Buffer.from('corrupted cache bytes'));
+  let calls = 0;
+  const fetchImpl = async () => { calls++; return okResponse(Buffer.from('whatever')); };
+  const entry = {
+    slug: 'x', filename: 'x.jar', url: 'https://example.invalid/x.jar',
+    hashFormat: 'sha256', hash: createHash('sha256').update(Buffer.from('the real jar')).digest('hex'),
+  };
+
+  await assert.rejects(fetchJarForInspection(entry, { cacheDir: dir, fetchImpl }), /mismatch/);
+  assert.equal(calls, 0, 'a corrupt cache entry must not be silently papered over by a re-fetch');
+});
+
+test('inspectJar rethrows a cache integrity failure instead of downgrading it to a skipped-jar warning', async () => {
+  await assert.rejects(
+    inspectJar(
+      { slug: 'x', name: 'X', filename: 'x.jar', side: 'client' },
+      {
+        skipNetwork: false,
+        readLocalJar: async () => { throw enoent(); },
+        fetchJar: async () => { throw new CacheIntegrityError('x: sha256 mismatch — expected a, got b'); },
+      },
+    ),
+    /mismatch/,
+  );
+});
+
+test('inspectJar still downgrades an ordinary fetch failure to a skipped jar', async () => {
+  const result = await inspectJar(
+    { slug: 'x', name: 'X', filename: 'x.jar', side: 'client' },
+    {
+      skipNetwork: false,
+      readLocalJar: async () => { throw enoent(); },
+      fetchJar: async () => { throw new Error('GET ... failed after 3 attempts'); },
+    },
+  );
+  assert.equal(result.skipped, true);
+  assert.match(result.reason, /network fetch for inspection failed/);
 });

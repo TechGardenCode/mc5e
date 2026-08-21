@@ -27,6 +27,28 @@ const cell = value => {
   return String(Array.isArray(value) ? value.join(', ') : value).replace(/\|/g, '\\|').replace(/\n/g, ' ');
 };
 
+// `audit` computes machine fields (maintenanceNewestOnTarget,
+// maintenanceMonths, settingChecked, curseforge) into register.json, but
+// register.md is the deliverable a human actually reads — a machine field
+// that never renders is a check nobody sees. The table already carries ten
+// columns and must stay readable, so each machine field goes on a sub-line
+// of the column whose hand-written judgment it substantiates (the same
+// <br> stacking the Mod and Verdict columns already use) rather than as a
+// column of its own. That also keeps the evidence next to the claim it
+// backs: the reader sees "clean" and, directly beneath, what the scan
+// actually found.
+const stacked = (primary, ...extras) => [cell(primary), ...extras.filter(Boolean)].join('<br>');
+
+// Column 4 must never show the pinned release date alone while a newer
+// on-target build sits behind it — that lone date reading as the whole
+// story is exactly the defect fix round 3 was written to remove, and it
+// survived because that fix stopped at the JSON.
+const maintenanceCell = r => stacked(
+  r.maintenance,
+  r.maintenanceMonths === null || r.maintenanceMonths === undefined ? null : `(${r.maintenanceMonths}mo)`,
+  r.maintenanceNewestOnTarget ? `newest on target: ${cell(r.maintenanceNewestOnTarget)}` : null,
+);
+
 export function renderMarkdown(register) {
   const records = Object.entries(register.records ?? {}).sort(([a], [b]) => a.localeCompare(b));
 
@@ -54,8 +76,10 @@ ${records.length} record(s).
 | Mod | 1. Need | 2. Platforms | 3. Loader | 4. Last 1.21.1 NeoForge | 5. Alternatives | 6. Side | 7. Setting | 8. Dependencies | 9. Verdict / verified |
 |---|---|---|---|---|---|---|---|---|---|
 ${rows.map(([slug, r]) =>
-  `| **${cell(r.name)}**<br>\`${slug}\` | ${cell(r.need)} | ${cell(r.platforms)} | ${cell(r.loader)} | ` +
-  `${cell(r.maintenance)} | ${cell(r.alternatives)} | ${cell(r.side)} | ${cell(r.setting)} | ` +
+  `| **${cell(r.name)}**<br>\`${slug}\` | ${cell(r.need)} | ` +
+  `${stacked(r.platforms, r.curseforge ? `CurseForge: ${cell(r.curseforge)}` : null)} | ${cell(r.loader)} | ` +
+  `${maintenanceCell(r)} | ${cell(r.alternatives)} | ${cell(r.side)} | ` +
+  `${stacked(r.setting, r.settingChecked ? `scan: ${cell(r.settingChecked)}` : null)} | ` +
   `${cell(r.dependencies)} | ${cell(r.verdict)}<br>${cell(r.verified)} |`).join('\n')}
 
 `;

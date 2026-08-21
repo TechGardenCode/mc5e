@@ -5,7 +5,7 @@ import { join } from 'node:path';
 import { CACHE_DIR, MODS_DIR, RUN_MODS_DIR } from './paths.mjs';
 import { readModEntries } from './pwtoml.mjs';
 import { fetchVersions, summarise } from './modrinth.mjs';
-import { downloadVerified, fetchJson } from './download.mjs';
+import { downloadVerified, fetchJson, verifyBuffer } from './download.mjs';
 import { listEntries, readEntry, readLangText, readModsToml } from './jar.mjs';
 import { readRegister, writeMarkdown, writeRegister } from './register.mjs';
 
@@ -50,12 +50,34 @@ export function collectNestedModIds(buf, names) {
 // mods/*.pw.toml — the same guarantee packwiz itself gives a real install.
 const INSPECT_CACHE_DIR = join(CACHE_DIR, 'inspect');
 
+// Bytes on disk that do not match the pinned hash are corruption or
+// tampering, not a transient network problem — the one fetch-path failure
+// that must NOT be absorbed into inspectJar's "skipped, we'll warn" branch
+// and buried among dozens of routine WARN lines.
+export class CacheIntegrityError extends Error {}
+
 export async function fetchJarForInspection(entry, { cacheDir = INSPECT_CACHE_DIR, fetchImpl = fetch } = {}) {
   const cachePath = join(cacheDir, entry.filename);
+  let cached = null;
   try {
-    return await readFile(cachePath);
+    cached = await readFile(cachePath);
   } catch (err) {
     if (err.code !== 'ENOENT') throw err;
+  }
+  // The download path hash-verifies before the .part is renamed into place,
+  // but that guarantee expires the moment the bytes are at rest: nothing
+  // stops the file being edited, truncated by a full disk, or left over
+  // from a pin that has since changed. Cache keys are version-stamped
+  // filenames, so today a changed pin cannot serve stale bytes — but that
+  // was an accident of naming, not an enforced invariant. Now it is
+  // enforced.
+  if (cached) {
+    try {
+      verifyBuffer(cached, { algorithm: entry.hashFormat, expected: entry.hash, label: `${entry.slug} (cached at ${cachePath})` });
+    } catch (err) {
+      throw new CacheIntegrityError(`${err.message} — delete ${cachePath} and re-run to re-fetch`);
+    }
+    return cached;
   }
   if (!entry.url) throw new Error(`${entry.slug}: no download url recorded in mods/*.pw.toml`);
   await downloadVerified(
@@ -159,6 +181,54 @@ export function newerBuildWarning(entry, summary) {
     `the pinned release ${summary.latest ?? '(unknown)'} (${summary.date ?? 'date unknown'}) — protocol field 4`;
 }
 
+// Every check that needs a jar open in front of it. For a jar that was
+// never opened, each of these found nothing because it never ran — which
+// prints identically to finding nothing because there was nothing to find.
+// Naming them is the difference between the two.
+export const JAR_DEPENDENT_CHECKS = [
+  'dependency closure (protocol field 8)',
+  'side heuristic (protocol field 6)',
+  'setting compliance (protocol field 7)',
+];
+
+// CI has no run/mods/ at all, so there EVERY jar-level check is vacuous and
+// the run still prints "0 failure(s)" and exits 0 — a skipped check reading
+// as a pass, this project's signature failure mode. Exit 0 has to stay
+// reachable (Task 27 requires it), so the fix is loudness, not failure, and
+// it is deliberately redundant: the fact rides on the single line a CI log
+// skimmer greps for AND on a block they cannot scroll past. Either channel
+// alone can be missed; both cannot.
+export function formatSummary({ mods, records, failures, warnings, fetched, skipped }) {
+  const coverage = skipped > 0
+    ? `${skipped} of ${mods} jar(s) UNINSPECTED — ${JAR_DEPENDENT_CHECKS.join(', ')} did not run for them`
+    : `${mods} of ${mods} jar(s) inspected`;
+  return `audit: ${mods} mod(s), ${records} record(s), ${failures} failure(s), `
+    + `${warnings} warning(s), ${fetched} jar(s) fetched for inspection, ${coverage}`;
+}
+
+export function degradationBanner({ mods, skipped }) {
+  if (!skipped) return null;
+  const rule = '='.repeat(78);
+  const total = skipped === mods;
+  return [
+    rule,
+    total
+      ? `DEGRADED AUDIT — NOT ONE of the ${mods} jar(s) was inspected (${skipped} of ${mods}).`
+      : `DEGRADED AUDIT — ${skipped} of ${mods} jar(s) were not inspected.`,
+    total
+      ? 'No jar was opened, so none of these checks ran at all:'
+      : 'These checks did not run for the uninspected mods:',
+    ...JAR_DEPENDENT_CHECKS.map(c => `  - ${c}`),
+    total
+      ? 'A "0 failure(s)" result from this run means those checks found nothing'
+      : 'A clean result for those mods means those checks found nothing',
+    'because they never ran — NOT that the pack is clean. Do not read this run',
+    'as a full pass. Populate run/mods/ (node scripts/mc.mjs mods) and re-audit',
+    'before treating the jar-level fields as verified.',
+    rule,
+  ].join('\n');
+}
+
 export function checkCoverage(entries, records) {
   const problems = [];
   const recorded = new Set(Object.keys(records));
@@ -247,6 +317,11 @@ export async function inspectJar(entry, {
     const buf = await fetchJar(entry);
     return inspectBuffer(buf, { fetched: true });
   } catch (err) {
+    // A cache entry whose bytes don't match the pinned hash is not a fetch
+    // that failed — it is evidence something is wrong with the bytes on
+    // disk. Downgrading that to one more WARN in a run that already prints
+    // dozens is exactly the swallowing this round exists to stop.
+    if (err instanceof CacheIntegrityError) throw err;
     return { skipped: true, reason: `not in run/mods/ (client-side), and the network fetch for inspection failed: ${err.message}` };
   }
 }
@@ -368,10 +443,21 @@ export async function run(argv = []) {
   for (const warning of warnings) console.warn(`audit: WARN ${warning}`);
   for (const problem of problems) console.error(`audit: FAIL ${problem}`);
 
-  console.log(
-    `audit: ${entries.length} mod(s), ${Object.keys(register.records).length} record(s), ` +
-    `${problems.length} failure(s), ${warnings.length} warning(s), ` +
-    `${fetchedForInspectionCount} jar(s) fetched for inspection`,
-  );
+  // Deliberately on both channels. console.error keeps the block visible to
+  // anyone watching stderr (where the FAIL lines already go) and makes it
+  // impossible to scroll past; the stdout summary line carries the same
+  // fact for anyone who greps only for `audit:` totals. A reader who sees
+  // either one cannot mistake "we inspected nothing" for "we found nothing".
+  const banner = degradationBanner({ mods: entries.length, skipped: skippedCount });
+  if (banner) for (const line of banner.split(/\r?\n/)) console.error(`audit: ${line}`);
+
+  console.log(formatSummary({
+    mods: entries.length,
+    records: Object.keys(register.records).length,
+    failures: problems.length,
+    warnings: warnings.length,
+    fetched: fetchedForInspectionCount,
+    skipped: skippedCount,
+  }));
   return problems.length ? 1 : 0;
 }
