@@ -6,7 +6,7 @@ Undecided items carried out of the [foundation design spec](superpowers/specs/20
 
 **Project one-liner:** mc5e is a Minecraft modpack implementing D&D 5e as faithfully as the engine allows — medieval high fantasy, no technology. NeoForge, Minecraft 1.21.1 pinned. Built for 2–5 player parties, running on 50+ player servers.
 
-**Status legend:** 🔴 blocks other work · 🟡 needed before v1 · 🟢 can ship without
+**Status legend:** 🔴 blocks other work · 🟡 needed before v1 · 🟢 can ship without · ✅ CLOSED, decision recorded in the entry
 
 ---
 
@@ -120,17 +120,29 @@ The spec sets three tuning requirements before it can ship: affix tiers remapped
 
 ---
 
-## OQ-8 · Mercenaries and Artificers: firearms check 🟢
+## OQ-8 · Mercenaries and Artificers: firearms check ✅ CLOSED
 
 **Question:** Does the Mercenaries and Artificers mod contain firearms, and can it be included?
 
-**Context:** The pack enforces an absolute setting constraint: medieval high fantasy, no technology, and specifically no guns. This has already disqualified one mod outright (the only viable companion-NPC mod ships firearm-wielding companion roles).
+**Resolved 2026-08-21 — CUT. It ships firearms, and it is not includable.** Cut on admission protocol field 7 (setting). Fields 3 (loader) and 4 (maintenance) both *pass*: a current 1.21.1 NeoForge release exists. The setting is the whole reason, and it would still be the whole reason if every other judgment here were overturned.
 
-**Mercenaries and Artificers** (RPG Series Plus family) is verified available on NeoForge 1.21.1, updated 2026-07-24, and is a Spell Engine add-on so it composes with the rest of the stack. Artificer is also a genuine 5e class, which makes it a natural fit on paper. **However, its own description promises "quality weapons and gadgets,"** which may mean firearms.
+**Method — the jar, not the project page.** `artificers-neoforge-1.19.0+1.21.1.jar` (CurseForge file 8696717, released 2026-08-21, 514,165 bytes, sha1 `8e034b2c5d30ab50efec6f56847998dd389ddbfc`) was downloaded into `run/.cache/inspect/` — never into `mods/`, because a mod that fails field 7 must not reach the pack — and read with `scripts/lib/jar.mjs`. Two scans: `checkSetting()` over the whole of `assets/artificers/lang/en_us.json` (116 keys, the entire file), and the item registry, recipes, tags, data files and class names from all 503 zip entries.
 
-**Resolve by:** inspecting the mod's item registry. If it ships guns and they cannot be config-stripped, reject it.
+**Evidence — the lang scan.** Two forbidden terms, `rifle` and `flintlock`, matching 13 of the 116 keys. Verbatim: `"item.artificers.flintlock": "Flintlock"`, `"item.artificers.ruby_flintlock": "Ruby Flintlock"`, `"item.artificers.diamond_flintlock": "Diamond Flintlock"`, `"item.artificers.netherite_flintlock": "Netherite Flintlock"`, `"item.artificers.iron_rifle": "Iron Rifle"`, `"item.artificers.golden_rifle": "Golden Rifle"`, `"item.artificers.diamond_rifle": "Diamond Rifle"`, `"item.artificers.netherite_rifle": "Netherite rifle"`, `"item.artificers.ruby_rifle": "Ruby Rifle"`, `"item.artificers.rifle.desc_2": "Requires and consumes a Fire Rune per shot."`, and two spell descriptions that key off firearm use ("on hit with a Rifle or Arrow", "until you next hit with a Rifle, Bow, or Crossbow").
 
-**Note:** two sibling mods in this family are already ruled out — Oathsworn Paladins is 1.21.1 but Fabric-only, and Death Knights caps at 1.20.1 Fabric/Quilt despite 6.6M downloads.
+**Evidence — the item registry**, because a lang grep alone would miss an untranslated gun. A Java item class `com/cleannrooster/artificers/items/Rifle.class` with its own renderer, animator and model; nine firearm crafting recipes under `data/artificers/recipe/`; an item tag `data/artificers/tags/item/rifle.json` naming five rifles; `weapon_attributes` and `spell_assignments` for each rifle and for three Firecannons; advancements for `rifle` and `flintlock`; a first-person `pose_rifle` animation; a "Flame Metal Jacket" as ammunition; and a Remote Detonator alongside mines, bombs and mortar turrets. Firearms are a content pillar of this mod, not a stray string.
+
+**Config-stripping does not save it.** The jar carries `ArtificersConfig`, `Default` and `TweaksConfig` classes, so a configuration surface exists — its contents were not decompiled, so whether any toggle disables the guns is *unverified*. It does not matter: the items are registered in Java, not in data. Removing the recipes from a datapack removes the crafting route and leaves every rifle, flintlock and firecannon in the registry, in creative tabs and reachable by `/give` — and the mod's own Artillerist and Mercenary kits are built on firearm hits, so a working toggle would gut the class content this mod was wanted for.
+
+**Two facts that are not the reason, recorded so nobody rediscovers them.** (1) **It is not on Modrinth at all.** `node scripts/mc.mjs find "mercenaries and artificers"` returns nothing, an unfaceted Modrinth search returns zero hits, and four slug guesses 404 — while control queries through the same endpoint resolve normally. It ships on CurseForge only (cleannrooster, 373,876 downloads). An empty `find` result here means "not on Modrinth", **not** "no build for our target"; reading it the other way would have closed this question on the wrong field. (2) **It requires `spell_engine [1.10.0,)`** per its own `META-INF/neoforge.mods.toml`, and this pack pins Spell Engine 1.9.15 — so it could not have loaded here today regardless.
+
+**Counter-evidence** (the case for it, which lost): Artificer is a genuine 5e class the pack covers nowhere else; the mod is an actively released, permissively licensed Spell Engine add-on with the same architecture as the eleven RPG Series mods already admitted; and much of its content — pikes, armour sets, alchemy pouches, spell books, repeating crossbows — is entirely medieval-appropriate. Repeating crossbows are period-plausible and are *not* what cut it.
+
+**Full record, with all evidence and the version cross-check:** `mercenaries-and-artificers` in [docs/mods/register.json](mods/register.json), rendered in [register.md](mods/register.md).
+
+**Note on the siblings.** Death Knights is confirmed ruled out — Modrinth `death-knights` publishes Fabric-only for 1.20/1.20.1. **Oathsworn Paladins could not be confirmed to exist**: Modrinth returns zero hits for both "oathsworn paladins" and "oathsworn". It may be CurseForge-only as this mod is, or misnamed in the spec; either way the claim that it is "1.21.1 but Fabric-only" is unverified.
+
+**Spec follow-up, not done here.** The foundation spec still lists this mod as "⚠️ Candidate — see caveat" in §10 and carries an open OQ-8 row in §11. Both now contradict this file and the register.
 
 ---
 
