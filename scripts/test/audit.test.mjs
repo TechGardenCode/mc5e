@@ -11,6 +11,7 @@ import {
   inspectJar, classifyDependencyProblems,
   formatMaintenanceFields, newerBuildWarning, findPinnedBuild, pinDriftWarning,
   formatSummary, degradationBanner, JarIntegrityError, JAR_DEPENDENT_CHECKS, checkCurseForge,
+  offlineWriteNotice,
 } from '../lib/audit.mjs';
 import { renderMarkdown, cell } from '../lib/register.mjs';
 import { listEntries } from '../lib/jar.mjs';
@@ -1003,4 +1004,27 @@ test('pinDriftWarning is null when the pin already is the newest build', () => {
     pinDriftWarning({ slug: 'opac', modrinthVersion: 'AzM8UF04' }, summary, findPinnedBuild(OPAC_VERSIONS, 'AzM8UF04', NOW)),
     null,
   );
+});
+
+// --- Queued correction 4: --offline --write must not read as a refresh ----
+// `audit --offline --write` writes the register while leaving every
+// network-derived field (maintenance*, pinned, curseforge) at whatever it
+// already held — see the `if (!skipNetwork && ...)` guards in run(). Nothing
+// on stdout distinguished that from a run that actually refreshed them. This
+// is stderr-only: it must fire for exactly the --offline --write combination
+// and must not fire for a plain --write (which does refresh those fields).
+
+test('offlineWriteNotice fires only for the --offline --write combination', () => {
+  assert.equal(typeof offlineWriteNotice({ skipNetwork: true, write: true }), 'string');
+  assert.equal(offlineWriteNotice({ skipNetwork: true, write: false }), null);
+  assert.equal(offlineWriteNotice({ skipNetwork: false, write: true }), null);
+  assert.equal(offlineWriteNotice({ skipNetwork: false, write: false }), null);
+});
+
+test('offlineWriteNotice names the fields it did not refresh', () => {
+  const notice = offlineWriteNotice({ skipNetwork: true, write: true });
+  assert.match(notice, /not (?:been )?refresh/i);
+  for (const field of ['maintenance', 'pinned', 'curseforge']) {
+    assert.ok(notice.includes(field), `expected the notice to name "${field}", got: ${notice}`);
+  }
 });

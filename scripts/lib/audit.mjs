@@ -458,6 +458,28 @@ export function classifyDependencyProblems(depProblems, skippedCount) {
   return { failing: depProblems, warning: [] };
 }
 
+// `--offline --write` writes the register (register.json and register.md)
+// while every network-derived field — maintenance, maintenanceNewestOnTarget,
+// maintenancePrereleaseOnly, pinned, curseforge — is left exactly as it was:
+// the `if (!skipNetwork && ...)` guards in run() simply never touch a
+// `record` in this mode. That is deliberate and stays deliberate: a later
+// task wires `audit --write --offline` into CI specifically because it does
+// NOT refresh those fields, and refreshing them would make CI go red every
+// time any of the pack's ~55 mods publishes a build. But nothing on stdout
+// told a reader which case a given `--write` run was — "these fields are
+// current" and "these fields are whatever they were the last time someone
+// ran a network audit" printed identically. This is the fourth time in this
+// project that two materially different states were externally
+// indistinguishable. stderr-only and additive: it changes no return value,
+// no summary field and no exit code, so it cannot affect CI's pass/fail —
+// only what a human watching the run understands about it.
+export function offlineWriteNotice({ skipNetwork, write }) {
+  if (!skipNetwork || !write) return null;
+  return 'audit: NOTE this run was --offline --write — maintenance, maintenanceNewestOnTarget, ' +
+    'maintenancePrereleaseOnly, pinned and curseforge were NOT refreshed and retain whatever values ' +
+    'they already held before this run';
+}
+
 export async function run(argv = []) {
   const write = argv.includes('--write');
   const skipNetwork = argv.includes('--offline');
@@ -557,6 +579,8 @@ export async function run(argv = []) {
     await writeMarkdown(register);
     console.log('audit: register.json updated and register.md regenerated');
   }
+  const skippedRefreshNotice = offlineWriteNotice({ skipNetwork, write });
+  if (skippedRefreshNotice) console.error(skippedRefreshNotice);
 
   for (const warning of warnings) console.warn(`audit: WARN ${warning}`);
   for (const problem of problems) console.error(`audit: FAIL ${problem}`);

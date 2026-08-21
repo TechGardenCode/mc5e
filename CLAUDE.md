@@ -83,6 +83,16 @@ pollute the tracked tree or ship to clients through `index.toml`.
     its own console window regardless of `windowsHide`. `start` resolves the
     real binary first (`JAVA_HOME`, else `java`'s own reported `java.home`)
     and spawns that absolute path, so the tracked pid is always the JVM.
+13. **Modrinth's API dependency metadata can disagree with the jar's own
+    manifest, and the jar is what NeoForge enforces.** Observed directly:
+    Modrinth's version API reports Spell Engine 1.10.0 as requiring Curios
+    API (project `vvuO3ImH`, `dependency_type: "required"`), but
+    `META-INF/neoforge.mods.toml` inside
+    `spell_engine-neoforge-1.10.0+1.21.1.jar` declares `curios` with
+    `type = "optional"`. Acting on the metadata produced a false statement
+    in the permanent mod register, which had to be retracted. Trap #7
+    already covers Modrinth `side` values being wrong; this is the same
+    source wrong in a different field. Read the jar, not the project page.
 
 ## Where to read more
 
