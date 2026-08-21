@@ -5,3 +5,10 @@
 
 # Local test server
 /run/
+
+# Isolated worktrees for implementation work
+/.claude/worktrees/
+
+# KubeJS writes these itself on first boot; they are not part of the pack.
+kubejs/config/
+kubejs/exported/

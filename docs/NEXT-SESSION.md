@@ -1,91 +1,139 @@
-# Handoff prompt — next mc5e session
+# Handoff — next mc5e session
 
-Copy everything below the line into a new session.
+Written 2026-08-21, at the Phase 3 checkpoint of the pack baseline and mod audit plan.
+This replaces the previous handoff, which predated Phases 2 and 3.
+
+**Project one-liner:** mc5e is a Minecraft modpack implementing D&D 5e as faithfully as the
+engine allows — medieval high fantasy, no technology. NeoForge, Minecraft 1.21.1 pinned.
+Built for 2–5 player parties, running on 50+ player servers.
 
 ---
 
-I'm building **mc5e**, a Minecraft modpack implementing D&D 5th Edition as faithfully as the engine allows. Medieval high fantasy, no technology. NeoForge, Minecraft 1.21.1 pinned.
+## What to do, in order
 
-Repo: `/Users/kianalikhani/Development/Minecraft/mc5e`
+1. **Walk the open questions one at a time.** `docs/open-questions.md` holds 18 entries;
+   OQ-8 is closed, so 17 are open. Each is self-contained and readable cold. Five of them
+   (OQ-14 … OQ-18) came out of the Phase 3 mod audit and have never been discussed.
+   One question per message, wait for the answer — working agreement #3 in `CLAUDE.md`,
+   and several of this project's better decisions came out of exactly that rhythm.
+2. **Then continue the plan** at Task 28, in
+   `docs/superpowers/plans/2026-08-20-pack-baseline-and-mod-audit.md`.
+   Phase 4 is the inventory pass: Task 28 boot-log triage, 29 `census`, 30 boot the full
+   pack, 30b the Tier A implementation review, then the two human gates.
 
-**This session executes an already-approved plan.** Don't re-brainstorm it. Design and planning are done and committed; the job is implementation.
+---
 
-## Three rules
-
-1. **Always use a git worktree for implementation work.** Invoke `superpowers:using-git-worktrees` before touching code. Never implement on `main`.
-2. **Always use the superpowers skills** — `subagent-driven-development` to execute, `systematic-debugging` for bugs, `verification-before-completion` before any success claim.
-3. **Ask me questions one at a time.** One per message, wait for the answer.
-
-Also in `CLAUDE.md`, which loads automatically. Read it — its "Traps that have already cost time" section is nine real bugs, not boilerplate.
-
-## What to do
-
-1. Read `docs/superpowers/plans/2026-08-03-phb-races.md` — the plan, 13 tasks.
-2. Read `docs/superpowers/specs/2026-08-03-phb-races-design.md` — the spec behind it.
-3. Create a worktree.
-4. Execute with `superpowers:subagent-driven-development`, fresh subagent per task, review between each.
-
-**Start with Task 1, Step 1: boot the server and record the baseline assertion total.** Every later task states its delta against that number, and static counting gives the wrong answer because some assertions sit behind conditionals.
-
-## What the plan builds
-
-All nine PHB races with subraces, as a two-screen Neo Origins wizard — `mc5e:race` (9 entries) then `mc5e:heritage` (19 entries, each filtered to its parent race). Plus the saving-throw advantage and proficiency primitives four races need, an origin-pack lint, and a UI theme styled to look like vanilla.
-
-Tasks 1–7 build the machinery and two races. **Task 8 is a hard stop for human verification.** Tasks 9–13 author the remaining seven races.
-
-## What already exists and is proven
-
-- **5e resolution layer** in `kubejs/data/mc5e/` — six ability scores, modifiers, proficiency, d20 with advantage/disadvantage, saving throws, 18 skill checks with expertise, AC as damage reduction, point-buy creation
-- **A 57-mod packwiz pack** on NeoForge 1.21.1 that boots clean
-- **Dwarf** via Neo Origins, full gain→lose→regain lifecycle verified through the real GUI
-- **Fighter levels 1–5** via Pufferfish's Skills — level-gated JSON firing datapack functions, no Java
-- 91 `assert_eq` calls, run with `scripts/mc.sh test`
-
-## Three things in the plan that are NOT confirmed
-
-Each has a probe step before anything scales on it. Do not skip them.
-
-1. **`ConditionedOrigin`'s wrapper field name** (Task 3, Step 3). Recovered `OriginCondition`'s fields from bytecode but not the wrapper's. **This one has a stop-and-report gate** — the entire two-screen design rests on it, and the fallback is a flat 14-entry list, which is my call, not yours.
-2. **The UI theme declaration path** (Task 6, Step 1). The `ui_themes` folder and the field list are confirmed; which file declares a theme active is not.
-3. **Breath weapon power fields** (Task 12, Step 1). Build one and confirm it loads before writing the other nine.
-
-Several individual power types also carry verify-against-schema commands at their point of use — `sneaky`, `enhanced_vision`, `size_scaling`, `modify_damage`'s `damage_type`.
-
-## Testing
+## State at this checkpoint — all verified, not assumed
 
 ```
-scripts/mc.sh start          # boot, waits for RCON
-scripts/mc.sh test           # both lints + reload + suite; exits non-zero on failure
-scripts/mc.sh cmd "<cmd>"    # one command, NO leading slash
-scripts/mc.sh stop
+branch   pack-baseline-and-mod-audit, pushed, in sync with origin
+PR       TechGardenCode/mc5e#1
+suite    node --test scripts/test/   ->  259 pass / 0 fail / 0 skipped
+audit    node scripts/mc.mjs audit   ->  73 mods, 85 records, 0 failures, exit 0
+pack     73 mods (was 55 at the start of Phase 3)
 ```
 
-`kubejs/` is symlinked into the server, so edits apply on `/reload`.
+Phases 0–3 are complete: the custom 5e layer is parked, the bash and Python tooling is
+replaced by zero-dependency Node under `scripts/`, the pack boots, and every mod in the
+pack has a written admission record.
 
-**The suite verifies functions, not seams.** It calls datapack functions directly, so it cannot exercise mod event dispatch, client-side jar delivery, or attribute application through a real player. Four of the foundation's real bugs were found only by a human playing the game, every one against a green suite.
+`docs/mods/register.md` is the deliverable — generated from `register.json`, never edited
+by hand. It renders every record's reasoning, and carries a **Human verification required**
+index at the top.
 
-**Never claim in-game verification you couldn't perform.** Task 8 exists because I have to do it, not you. I have a Prism Launcher instance and will connect when you ask.
+---
 
-## The traps most likely to bite this plan
+## Blocked on a human with a Minecraft client
 
-Full list in `CLAUDE.md`. The three that apply hardest here:
+**22 records carry a `humanVerification` entry.** That index is generated from a structured
+field rather than a text search, so a record worded unusually cannot drop out of it
+silently. Read it at the top of `docs/mods/register.md`.
 
-1. **`assert_eq` silently no-ops on an unknown objective** — neither pass nor fail increments. A red step run before objectives are declared reports a **false green**. The cumulative total is the integrity check: a total that doesn't match the task's stated delta is a failure even at 0 failed.
-2. **Macro `$` prefix is per-line and fatal.** A line gets `$` only if it contains `$(...)`. A prefixed line without one throws at **load** time, so the function never loads and its assertions vanish silently.
-3. **A missing revoke fails completely silently** — no error, no log line, no test failure. It just leaves stats wrong forever. Every apply gets its revoke in the same commit; `scripts/check_origins.py` (built in Task 7) enforces the pairing.
+The two that matter most, because a decision already rests on them:
 
-## Open questions this plan deliberately does not touch
+- **`simply-tooltips`** — its `side` was changed from `client` to `both` by reasoning from
+  jar contents, never observed, and Simply Swords' own manifest declares that dependency
+  `side = "CLIENT"`, which directly contradicts the change. This currently ships to every
+  client. `CLAUDE.md` trap #7 in both directions.
+- **`spark`** — has never been run. §7's performance budget is unverified by the one
+  instrument §10 names for verifying it, which means every performance claim in the
+  register is unmeasured.
 
-`docs/open-questions.md` has 13. Four are referenced by deferred traits: **OQ-10** (equipment restriction), **OQ-11** (skill proficiency gating crafting), **OQ-13** (beasts and pets), plus the unbuilt rest cycle and spell list.
+Task 31a (install the client export into Prism, launch, join, check the mod list) **gates
+Phase 5**. Task 31b (actually play it) does not. Neither can be done without a human.
 
-**OQ-10 and OQ-13 should be resolved before the class plans**, not after — weapon and armour proficiency defines most 5e classes, and Beast Master is an entire subclass identity.
+---
 
-## Relevant commits
+## Known-red and deliberately deferred — do not "fix" these
 
-```
-bc3b73f  docs: PHB races implementation plan
-04fb423  docs: record OQ-13 beasts and pets, uncut Speak with Small Beasts
-8dc6b17  docs: record OQ-10 to OQ-12, move seven traits from cut to deferred
-800c98b  docs: PHB races design spec
-354a423  Merge foundation: 5e resolution layer, 57-mod pack, race and class pipelines
-```
+- **CI fails at `Verify index is current`.** Almost certainly line endings: the working
+  tree is CRLF on Windows, the runner checks out LF, packwiz hashes file contents, so the
+  index disagrees across platforms. The author has explicitly chosen to ignore this.
+- **Every CI step below that one now carries `if: always()`.** Before that guard was added
+  on 2026-08-21, the failing index step was silently skipping the Puffish lint,
+  **`packwiz mr export`, and the mrpack artifact upload** — so CI had not built the
+  artifact a player installs, and a broken export would have looked identical to a missing
+  one. If `packwiz mr export` now fails, that failure is **newly visible, not newly
+  caused**, and the fix is not to remove the guard.
+- **`lint` prints "no Puffish categories registered — nothing to check".** Deliberate, and
+  deliberately distinct from a clean pass, because the Puffish tree is parked.
+- **`gh` is not installed on this machine.** CI results must be read off the PR.
+
+---
+
+## Carried work, small and specific
+
+- **`mods` aborts on a missing CurseForge jar rather than listing them.** Three FTB mods
+  are CurseForge-sourced and carry no download URL — packwiz's standard representation,
+  since CurseForge's terms bar redistributing direct links. `mods.mjs` never prunes them,
+  but a fresh clone missing all three is told about **one at a time**, three failed runs,
+  with nothing saying where to get them. Aggregate them into one error naming each
+  project-id and file-id.
+- **Task 33 owes §12 an "attunement" line item.** The Artifacts attunement question is
+  recorded in §11 and in the `artifacts` record, but an implementer working from §12's
+  list has no trigger to go read §11.
+- **Foundation §10/§11 still call Mercenaries and Artificers a candidate**, and §11 lacks
+  §8.5's mandated Embeddium divergence row. Both contradict `docs/open-questions.md` and
+  the register. Task 33 territory.
+- **`durability-tweaks` and `hunger-tweaks` cross the 12-month stale line on 2026-09-01.**
+
+---
+
+## How this project fails
+
+Read `CLAUDE.md`'s numbered trap list — all **14** entries. Two were added during Phase 3:
+
+- **#13 — Modrinth's API dependency metadata can disagree with the jar's own manifest, and
+  the jar is what NeoForge enforces.** This cost a false statement in the permanent
+  register. Read the jar, not the project page.
+- **#14 — `packwiz cf add` can silently rewrite an unrelated existing mod entry** from
+  Modrinth to CurseForge. Run `git status` after every one and read what it touched.
+
+The governing principle, and it has earned its place: **things in this stack fail quietly
+and every failure looks like success. Assume silence is failure until proven otherwise.**
+
+Phase 3 found five Criticals, four of them inside code the plan supplied verbatim — a regex
+that silently emptied 4 of 56 jars, dependency types inverting "incompatible" into
+"required", a mod with 52 real builds reported as having none, and its mirror image. Every
+one was invisible to fixtures and appeared only when the code met the real pack.
+
+Three habits that did the catching, worth keeping:
+
+1. **Verify against reality, not fixtures.** Run it over the actual 73 jars.
+2. **A test that passes with its feature deleted is not a test.** Three tests in Phase 3
+   had names that were false claims about coverage.
+3. **Write the counter-evidence.** A record presenting only what supports its conclusion is
+   an argument, not a record. Where you reasoned rather than observed, say so.
+
+---
+
+## Where to read more
+
+| Doc | For |
+|---|---|
+| `docs/open-questions.md` | 18 questions, 17 open. Start here. |
+| `docs/superpowers/plans/2026-08-20-pack-baseline-and-mod-audit.md` | The plan. Resume at Task 28. |
+| `docs/mods/register.md` | Every mod's admission record, and the human-verification index. |
+| `docs/superpowers/specs/2026-08-02-mc5e-foundation-design.md` | The design. §10 requirements, §11 divergence register. |
+| `docs/inventory/2026-08-20-baseline-boot.md` | The 57-mod baseline boot, with all 66 WARN/ERROR lines verbatim. |
+| `docs/testing.md` | Test harness detail. |

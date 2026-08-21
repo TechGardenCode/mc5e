@@ -12,12 +12,19 @@ jobs:
     steps:
       - uses: actions/checkout@v4
 
+      - uses: actions/setup-node@v4
+        with:
+          node-version: "20"
+
       - uses: actions/setup-go@v5
         with:
           go-version: "1.22"
 
       - name: Install packwiz
         run: go install github.com/packwiz/packwiz@latest
+
+      - name: Unit tests
+        run: node --test scripts/test/
 
       - name: Verify index is current
         run: |
@@ -26,12 +33,72 @@ jobs:
             || (echo "::error::index.toml is stale — run 'packwiz refresh' and commit" && exit 1)
 
       - name: Lint Puffish Skills trees for silent stub nodes
-        run: python3 scripts/check_puffish_tree.py
+        if: always()
+        run: node scripts/mc.mjs lint
 
+      # What this pair of steps does and does not check.
+      #
+      # CI has NO run/mods/, so the only jars it can inspect are the
+      # side="client" ones `audit` fetches from Modrinth on demand. For every
+      # other mod in the pack the jar-level checks — dependency closure
+      # (protocol field 8), the side heuristic (field 6) and setting
+      # compliance (field 7) — DO NOT RUN HERE. `audit` says so itself: it
+      # prints a DEGRADED banner and an "N of M jar(s) UNINSPECTED" clause
+      # whenever that happens, and downgrades unresolved dependencies to
+      # warnings because it cannot confirm absence from jars it never read.
+      # Read a green build as "the checks that ran found nothing", never as
+      # "the protocol passed in full". A skipped check is not a pass.
+      #
+      # What CI does enforce: coverage — every mod in mods/ has a record in
+      # docs/mods/register.json and every record names a mod the pack still
+      # ships — and register currency. Those are the two failure modes that
+      # depend on a human remembering, which is exactly why they belong here.
+      # Full jar-level coverage needs a populated run/mods/
+      # (`node scripts/mc.mjs mods`) and is a local step.
+      #
+      # `if: always()` on both steps is not cosmetic. Steps run in order and
+      # Actions abandons a job at its first failing step, so while "Verify
+      # index is current" is red — it is, for a deferred CRLF/LF hashing
+      # reason unrelated to any of this — everything below it is SKIPPED.
+      # Without the guard these two would sit in the file gating nothing,
+      # which from the outside is indistinguishable from never having added
+      # them. A protocol that never runs is not a protocol. The guard changes
+      # nothing else: the job still fails, the index step still fails on its
+      # own merits, and these steps now fail on theirs.
+      - name: Mod admission audit
+        if: always()
+        run: node scripts/mc.mjs audit
+
+      # --offline is load-bearing here. A networked `--write` refreshes
+      # maintenance, maintenanceNewestOnTarget, maintenancePrereleaseOnly,
+      # pinned and curseforge from the live Modrinth API, so this diff would
+      # go red whenever any of the pack's ~73 mods publishes a build — a red
+      # build about someone else's release schedule rather than about
+      # anything wrong in this repo, and one that would further depend on
+      # whether CURSEFORGE_API_KEY happened to be set. With --offline every
+      # externally derived field is left exactly as committed, so this step
+      # checks precisely one thing: that register.md is regenerated from the
+      # committed register.json. The stderr NOTE the run prints about those
+      # unrefreshed fields is intentional — leave it visible.
+      - name: Verify the mod register is current
+        if: always()
+        run: |
+          node scripts/mc.mjs audit --write --offline
+          git diff --exit-code docs/mods/register.md docs/mods/register.json \
+            || (echo "::error::the mod register is stale — run 'node scripts/mc.mjs audit --write' and commit" && exit 1)
+
+      # Guarded for the same reason as the audit steps, and this one had a cost
+      # nobody chose: while "Verify index is current" was red these two never
+      # ran, so the .mrpack — the export a human later installs into Prism for
+      # the smoke gate — had not been built by CI in weeks, and a broken export
+      # looked exactly like a deferred index failure from outside. If this step
+      # fails now, the failure is newly VISIBLE, not newly caused.
       - name: Export Modrinth pack
+        if: always()
         run: packwiz mr export
 
       - uses: actions/upload-artifact@v4
+        if: always()
         with:
           name: mc5e-mrpack
           path: "*.mrpack"

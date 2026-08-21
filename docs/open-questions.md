@@ -6,7 +6,7 @@ Undecided items carried out of the [foundation design spec](superpowers/specs/20
 
 **Project one-liner:** mc5e is a Minecraft modpack implementing D&D 5e as faithfully as the engine allows — medieval high fantasy, no technology. NeoForge, Minecraft 1.21.1 pinned. Built for 2–5 player parties, running on 50+ player servers.
 
-**Status legend:** 🔴 blocks other work · 🟡 needed before v1 · 🟢 can ship without
+**Status legend:** 🔴 blocks other work · 🟡 needed before v1 · 🟢 can ship without · ✅ CLOSED, decision recorded in the entry
 
 ---
 
@@ -120,17 +120,29 @@ The spec sets three tuning requirements before it can ship: affix tiers remapped
 
 ---
 
-## OQ-8 · Mercenaries and Artificers: firearms check 🟢
+## OQ-8 · Mercenaries and Artificers: firearms check ✅ CLOSED
 
 **Question:** Does the Mercenaries and Artificers mod contain firearms, and can it be included?
 
-**Context:** The pack enforces an absolute setting constraint: medieval high fantasy, no technology, and specifically no guns. This has already disqualified one mod outright (the only viable companion-NPC mod ships firearm-wielding companion roles).
+**Resolved 2026-08-21 — CUT. It ships firearms, and it is not includable.** Cut on admission protocol field 7 (setting). Fields 3 (loader) and 4 (maintenance) both *pass*: a current 1.21.1 NeoForge release exists. The setting is the whole reason, and it would still be the whole reason if every other judgment here were overturned.
 
-**Mercenaries and Artificers** (RPG Series Plus family) is verified available on NeoForge 1.21.1, updated 2026-07-24, and is a Spell Engine add-on so it composes with the rest of the stack. Artificer is also a genuine 5e class, which makes it a natural fit on paper. **However, its own description promises "quality weapons and gadgets,"** which may mean firearms.
+**Method — the jar, not the project page.** `artificers-neoforge-1.19.0+1.21.1.jar` (CurseForge file 8696717, released 2026-08-21, 514,165 bytes, sha1 `8e034b2c5d30ab50efec6f56847998dd389ddbfc`) was downloaded into `run/.cache/inspect/` — never into `mods/`, because a mod that fails field 7 must not reach the pack — and read with `scripts/lib/jar.mjs`. Two scans: `checkSetting()` over the whole of `assets/artificers/lang/en_us.json` (116 keys, the entire file), and the item registry, recipes, tags, data files and class names from all 503 zip entries.
 
-**Resolve by:** inspecting the mod's item registry. If it ships guns and they cannot be config-stripped, reject it.
+**Evidence — the lang scan.** Two forbidden terms, `rifle` and `flintlock`, matching 13 of the 116 keys. Verbatim: `"item.artificers.flintlock": "Flintlock"`, `"item.artificers.ruby_flintlock": "Ruby Flintlock"`, `"item.artificers.diamond_flintlock": "Diamond Flintlock"`, `"item.artificers.netherite_flintlock": "Netherite Flintlock"`, `"item.artificers.iron_rifle": "Iron Rifle"`, `"item.artificers.golden_rifle": "Golden Rifle"`, `"item.artificers.diamond_rifle": "Diamond Rifle"`, `"item.artificers.netherite_rifle": "Netherite rifle"`, `"item.artificers.ruby_rifle": "Ruby Rifle"`, `"item.artificers.rifle.desc_2": "Requires and consumes a Fire Rune per shot."`, and two spell descriptions that key off firearm use ("on hit with a Rifle or Arrow", "until you next hit with a Rifle, Bow, or Crossbow").
 
-**Note:** two sibling mods in this family are already ruled out — Oathsworn Paladins is 1.21.1 but Fabric-only, and Death Knights caps at 1.20.1 Fabric/Quilt despite 6.6M downloads.
+**Evidence — the item registry**, because a lang grep alone would miss an untranslated gun. A Java item class `com/cleannrooster/artificers/items/Rifle.class` with its own renderer, animator and model; nine firearm crafting recipes under `data/artificers/recipe/`; an item tag `data/artificers/tags/item/rifle.json` naming five rifles; `weapon_attributes` and `spell_assignments` for each rifle and for three Firecannons; advancements for `rifle` and `flintlock`; a first-person `pose_rifle` animation; a "Flame Metal Jacket" as ammunition; and a Remote Detonator alongside mines, bombs and mortar turrets. Firearms are a content pillar of this mod, not a stray string.
+
+**Config-stripping does not save it.** The jar carries `ArtificersConfig`, `Default` and `TweaksConfig` classes, so a configuration surface exists — its contents were not decompiled, so whether any toggle disables the guns is *unverified*. It does not matter: the items are registered in Java, not in data. Removing the recipes from a datapack removes the crafting route and leaves every rifle, flintlock and firecannon in the registry, in creative tabs and reachable by `/give` — and the mod's own Artillerist and Mercenary kits are built on firearm hits, so a working toggle would gut the class content this mod was wanted for.
+
+**Two facts that are not the reason, recorded so nobody rediscovers them.** (1) **It is not on Modrinth at all.** `node scripts/mc.mjs find "mercenaries and artificers"` returns nothing, an unfaceted Modrinth search returns zero hits, and four slug guesses 404 — while control queries through the same endpoint resolve normally. It ships on CurseForge only (cleannrooster, 373,876 downloads). An empty `find` result here means "not on Modrinth", **not** "no build for our target"; reading it the other way would have closed this question on the wrong field. (2) **It requires `spell_engine [1.10.0,)`** per its own `META-INF/neoforge.mods.toml`, and this pack pins Spell Engine 1.9.15 — so it could not have loaded here today regardless.
+
+**Counter-evidence** (the case for it, which lost): Artificer is a genuine 5e class the pack covers nowhere else; the mod is an actively released, permissively licensed Spell Engine add-on with the same architecture as the eleven RPG Series mods already admitted; and much of its content — pikes, armour sets, alchemy pouches, spell books, repeating crossbows — is entirely medieval-appropriate. Repeating crossbows are period-plausible and are *not* what cut it.
+
+**Full record, with all evidence and the version cross-check:** `mercenaries-and-artificers` in [docs/mods/register.json](mods/register.json), rendered in [register.md](mods/register.md).
+
+**Note on the siblings.** Death Knights is confirmed ruled out — Modrinth `death-knights` publishes Fabric-only for 1.20/1.20.1. **Oathsworn Paladins could not be confirmed to exist**: Modrinth returns zero hits for both "oathsworn paladins" and "oathsworn". It may be CurseForge-only as this mod is, or misnamed in the spec; either way the claim that it is "1.21.1 but Fabric-only" is unverified.
+
+**Spec follow-up, not done here.** The foundation spec still lists this mod as "⚠️ Candidate — see caveat" in §10 and carries an open OQ-8 row in §11. Both now contradict this file and the register.
 
 ---
 
@@ -296,6 +308,88 @@ pass the medieval-fantasy filter; must not evaluate per tick.
 
 **Status:** post-MVP. Does not block the races plan. Worth resolving before the
 Ranger and Druid class plans, which is the same sequencing note OQ-10 carries.
+
+---
+
+## OQ-14 · Hunger Tweaks changes natural regeneration, and nobody decided that 🟡
+
+**Question:** Does the pack keep Hunger Tweaks' stock reduction to natural health regeneration, tune it, or cut the mod?
+
+**Context:** Hunger Tweaks was admitted during the Phase 3 mod audit (2026-08-21) as part of §8.4's committed "RPG Tweaks" family. It was installed **at stock configuration**, per §8.4's instruction to add these at defaults. Reading the jar afterwards showed that its stock config **reduces natural regeneration** — a change nobody in this project chose and no spec requirement asks for.
+
+That matters more here than it would in most packs. 5e's healing model is deliberate and load-bearing: hit dice on a short rest, full hit points on a long rest, and healing otherwise coming from spells, potions and class features. Vanilla Minecraft's passive regeneration already undercuts that model, and a mod quietly making passive regeneration *slower* pushes in the opposite direction from vanilla but not necessarily toward 5e — it may simply make attrition grindier without making rests matter more.
+
+The interaction with OQ-4 (home qualification for long rest) is unexamined. Whatever is decided here should be decided together with how rests restore hit points, not separately.
+
+**Resolve by:** deciding the 5e healing model first, then configuring Hunger Tweaks to serve it — or cutting the mod, if the vanilla curve plus the rest system is closer to 5e than the mod's curve is. Its admission record is in `docs/mods/register.md`.
+
+---
+
+## OQ-15 · The pack now has two party systems 🟡
+
+**Question:** Which party/team system does the pack use — FTB Teams or Open Parties and Claims — and what happens to the other?
+
+**Context:** Both are in the pack as of 2026-08-21, and neither was ever chosen against the other.
+
+Open Parties and Claims was admitted in Phase 3 as Tier B infrastructure serving a §10 requirement. FTB Teams arrived separately, as a **transitive dependency of FTB Quests**, which §8.4 committed to. The overlap is an accident of dependency resolution rather than a decision.
+
+Task 22's alternatives sweep could not settle it at the time: the entire FTB family is CurseForge-exclusive and returns HTTP 404 from the Modrinth API, so OPAC's strongest competitor could not be evaluated through the project's `find` tooling. That sweep was deliberately recorded as **UNDECIDED** rather than concluded in OPAC's favour, and this is the question it deferred.
+
+What turns on it: party identity is what the quest system, land claims, and any future shared-rest or shared-XP rule will key off. Two systems means two answers to "who is in your party", and the 5e layer will eventually have to pick one.
+
+**Resolve by:** deciding whether FTB Quests stays — it is the only reason FTB Teams is present — then choosing the survivor. If FTB Quests stays, check whether FTB Teams can be hidden, or whether OPAC can be configured to defer to it.
+
+---
+
+## OQ-16 · Bard — a PHB class the spec never lists 🟡
+
+**Question:** Should the pack include a Bard class, and if so from where?
+
+**Context:** Task 23's alternatives sweep (2026-08-21) found **Bard (RPG Series Plus)**, a 1.21.1 NeoForge mod in the same family as several classes the pack already ships — Berserker, Forcemaster, Paladins and Priests, Rogues and Warriors, Witcher, Elemental Wizards, Archers.
+
+Bard is a core PHB class. It appears in **neither** the foundation spec's §10 nor the pack, while its siblings appear in both. That pattern suggests an omission rather than a decision, but nothing in the spec records it either way.
+
+The mod was **reported and deliberately not added.** The admission protocol forbids admitting a mod because it looks useful: an addition needs a §10 requirement written down first, and adding a class is a scope change rather than a detail.
+
+**Resolve by:** deciding whether the class roster in §10 is complete as written. If Bard belongs, it needs a §10 requirement and then the full Tier A admission protocol — exactly the route Artifacts took on 2026-08-20.
+
+---
+
+## OQ-17 · "Oathsworn Paladins" may not exist as described 🟢
+
+**Question:** Is the mod named "Oathsworn Paladins" in foundation §10 real, and if not, what did §10 mean?
+
+**Context:** Task 24 (2026-08-21) searched for it and got **zero Modrinth hits**. Control searches in the same session resolved other mods normally, so the empty result is real rather than a broken query.
+
+Two readings, and the difference matters:
+
+1. **It is CurseForge-only.** Precedent exists: Mercenaries and Artificers returned nothing from `find` and turned out to be CurseForge-exclusive with a current 1.21.1 NeoForge release, and the entire FTB family behaves the same way. An empty Modrinth result means *not on Modrinth*, never *no build exists*.
+2. **§10 names a mod that does not exist**, or names it wrongly — in which case the requirement it was meant to serve is either unmet, or already served by something else in the pack. Paladins and Priests is present and admitted.
+
+This is 🟢 because the pack already ships a paladin-capable class mod, so nothing is blocked. But an unverifiable name in §10 is a defect in the spec regardless of which reading is right.
+
+**Resolve by:** searching CurseForge by hand. If it exists, run the admission protocol on it. If it does not, correct §10 and record which requirement Paladins and Priests actually satisfies.
+
+---
+
+## OQ-18 · Spell Engine has moved off Accessories, and the pack is pinned behind it 🟡
+
+**Question:** Does the pack follow Spell Engine to 1.10.x, and what happens to the Accessories slot layer if it does?
+
+**Context:** On 2026-08-20 Spell Engine shipped 1.10.0, and 1.10.1 the next day. Read from the jar manifest, not the project page:
+
+- **1.9.15, which this pack pins:** requires `accessories`.
+- **1.10.0 and 1.10.1:** `accessories` is **absent from the manifest entirely**; `curios` appears as **`type = "optional"`**.
+
+Corroborating file evidence: 1.9.15 ships 7 files under `data/accessories/` and 0 under `data/curios/`; 1.10.0 ships 0 and 7.
+
+Two things this is **not**. It is not a forced migration — Curios is optional, so 1.10.x would load with no Curios present. And Modrinth's API reports that same dependency as `required`, which is false; believing it produced a wrong entry in the mod register that had to be retracted, and became `CLAUDE.md` trap #13.
+
+What is true and unresolved: Spell Engine is a §10 pillar — the spell system — the pack is pinned at 1.9.15, and upstream has left the Accessories camp. Only **one** mod in the pack requires Accessories, and it is Spell Engine itself, so the entanglement is smaller than it looks. Artifacts integrates with Accessories opportunistically rather than depending on it. **Accessories Compatibility Layer** exists (4.9M downloads) to run Curios-targeting mods under Accessories; it provides `accessories_compat_layer`/`tclayer`/`cclayer` but **not** the `curios` mod id, and its only 1.21.1 build is a prerelease from 2026-02-06. It is not installed.
+
+Related and currently blocked: whether Artifacts' Accessories-routed slots consume a 5e attunement slot cannot be answered until the attunement layer exists at all. That is recorded against the `artifacts` register record and in §11.
+
+**Resolve by:** deciding whether the spell system tracks upstream or holds. Holding costs nothing today and the gap grows; following means re-checking Artifacts' slot integration on the Curios path. Revisit when a Spell Engine fix you actually need lands only on 1.10+.
 
 ---
 
