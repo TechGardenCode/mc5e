@@ -84,6 +84,82 @@ const maintenanceCell = r => {
   return lines.join('<br>');
 };
 
+// --- Rendering the written judgment ---------------------------------------
+// `notes` is where this audit's counter-evidence, corrections, labelled
+// inferences and human-verification flags were written — 53 of 55 admitted
+// records carry one. renderMarkdown printed them for REJECTED records only,
+// so every word of judgment about an ADMITTED mod lived solely in the JSON
+// and a reader of this deliverable could not reach it. That is the same
+// defect the machine-fields fix removed one layer up: the work was done, the
+// reader never saw it.
+//
+// LAYOUT DECISION. The table already carries ten columns and a note averages
+// over a thousand characters, so a cell was never an option — it would have
+// destroyed the table to save a heading. Notes go in a per-record block in a
+// judgment subsection beneath each tier's table: the table stays the
+// scannable index it is, and the record's full reasoning sits one screen
+// below its own row, grouped with its tier, in register order.
+const NO_NOTES = '*(no notes recorded — nobody has written the judgment for this record down)*';
+
+// Notes are stored as one line with `  ///  ` between paragraphs. Rendering
+// that separator as a paragraph break is presentation only; the JSON keeps
+// the separator, so nothing is rewritten to make the deliverable readable.
+export const notesBody = notes => {
+  const text = typeof notes === 'string' ? notes.trim() : '';
+  if (!text) return NO_NOTES;
+  return text.split(/\s*\/{3}\s*/).map(part => part.trim()).filter(Boolean).join('\n\n');
+};
+
+const inline = value => String(value).replace(/\n+/g, ' ').trim();
+
+// The index below is built from this field and from nothing else. Deriving
+// it by searching notes for marker words would miss any record phrased
+// differently — which is the same class of defect as hiding the notes in the
+// first place, so the fix must not reintroduce it in its own index.
+export const humanVerification = record => {
+  const text = typeof record?.humanVerification === 'string' ? record.humanVerification.trim() : '';
+  return text || null;
+};
+
+export const HUMAN_VERIFICATION_HEADING = '## Human verification required';
+
+// A flag forty records deep is not a flag. This sits above the first table
+// because it is what a person acts on, and because the human smoke-test gate
+// consumes exactly this list.
+const humanVerificationSection = records => {
+  const flagged = records.filter(([, r]) => humanVerification(r));
+  const body = flagged.length
+    ? flagged.map(([slug, r]) =>
+        `- **\`${slug}\`** — ${cell(r.name)}, Tier ${cell(r.tier)}. ${inline(humanVerification(r))}`).join('\n')
+    : '*(none — no record currently carries a `humanVerification` entry. Read that as a fact '
+      + 'about this register, not about the pack: it means nobody has written one down.)*';
+
+  return `${HUMAN_VERIFICATION_HEADING} (${flagged.length})
+
+These record(s) carry a question **jar inspection cannot settle**. Each needs a running
+game — in most cases a client connected to a dedicated server — because the thing in
+doubt is what a player sees or what the two sides actually exchange, and a headless
+server is blind to both. \`node scripts/mc.mjs test\` cannot close any of these; only a
+person playing can.
+
+This list is generated from the \`humanVerification\` field in \`docs/mods/register.json\`
+and from nothing else. It is deliberately NOT a search of \`notes\` for phrases like
+"requires verification": a record worded unusually would drop out of such a search
+silently, and a check that quietly stops checking is the failure this whole register is
+built against.
+
+${body}
+
+`;
+};
+
+const judgmentBlocks = rows => rows.map(([slug, r]) => {
+  const flag = humanVerification(r)
+    ? `> **⚠ Human verification required.** ${inline(humanVerification(r))}\n\n`
+    : '';
+  return `#### ${cell(r.name)} — \`${slug}\`\n\n${flag}${notesBody(r.notes)}\n`;
+}).join('\n');
+
 export function renderMarkdown(register) {
   const records = Object.entries(register.records ?? {}).sort(([a], [b]) => a.localeCompare(b));
 
@@ -122,6 +198,15 @@ effort. An empty \`implementation\` therefore means the inventory has not reache
 yet, never that the mod has nothing to declare — and because the field never renders here,
 reading this table alone cannot tell you which. Open the JSON.
 
+**The judgment behind every row is printed below its tier's table**, under *Recorded
+judgment*, in register order — that is the \`notes\` field: the counter-evidence, the
+corrections, the inferences labelled as inferences, and the reasons a pin was held. A block
+reading
+\`${NO_NOTES}\`
+means none was written, which is a gap in the record rather than a mod with nothing to
+say. Paragraph breaks in those blocks are rendered from the
+\` /// \` separators the JSON stores on a single line; no wording is altered.
+
 `;
 
   const byTier = ['A', 'B', 'C'].map(tier => {
@@ -136,21 +221,31 @@ ${rows.map(([slug, r]) =>
   `${stacked(r.platforms, r.curseforge == null ? null : `CurseForge: ${cell(r.curseforge)}`)} | ${cell(r.loader)} | ` +
   `${maintenanceCell(r)} | ${cell(r.alternatives)} | ${cell(r.side)} | ` +
   `${stacked(r.setting, r.settingChecked == null ? null : `scan: ${cell(r.settingChecked)}`)} | ` +
-  `${cell(r.dependencies)} | ${cell(r.verdict)}<br>${cell(r.verified)} |`).join('\n')}
+  `${cell(r.dependencies)} | ${cell(r.verdict)}<br>${cell(r.verified)}` +
+  `${humanVerification(r) ? '<br>**⚠ needs a human**' : ''} |`).join('\n')}
 
+### Recorded judgment — Tier ${tier}
+
+${judgmentBlocks(rows)}
 `;
   }).join('');
 
   const untiered = records.filter(([, r]) => !['A', 'B', 'C'].includes(r.tier));
   const orphanSection = untiered.length
-    ? `## Untiered (${untiered.length})\n\n${untiered.map(([s]) => `- \`${s}\``).join('\n')}\n\n` : '';
+    ? `## Untiered (${untiered.length})\n\n${untiered.map(([s]) => `- \`${s}\``).join('\n')}\n\n`
+      + `### Recorded judgment — untiered\n\n${judgmentBlocks(untiered)}\n` : '';
 
   const rejected = records.filter(([, r]) => r.verdict && r.verdict !== 'admitted');
+  // A cut record keeps its tier, so its reasoning is already printed in that
+  // tier's judgment section above. Repeating the notes here would put the same
+  // two thousand words in the file twice and make one of the two copies the one
+  // someone edits. This stays an index; the reasoning has exactly one home.
   const rejectedSection = rejected.length
     ? `## Rejected and deferred\n\n${rejected.map(([slug, r]) =>
-        `- \`${slug}\` — **${r.verdict}** (${cell(r.verified)}): ${cell(r.notes ?? r.need)}`).join('\n')}\n` : '';
+        `- \`${slug}\` — **${r.verdict}** (${cell(r.verified)}). ` +
+        `Full reasoning in its *Recorded judgment* block above.`).join('\n')}\n` : '';
 
-  return header + byTier + orphanSection + rejectedSection;
+  return header + humanVerificationSection(records) + byTier + orphanSection + rejectedSection;
 }
 
 export async function writeMarkdown(register, path = REGISTER_MD) {

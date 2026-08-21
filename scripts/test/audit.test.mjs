@@ -1028,3 +1028,93 @@ test('offlineWriteNotice names the fields it did not refresh', () => {
     assert.ok(notice.includes(field), `expected the notice to name "${field}", got: ${notice}`);
   }
 });
+
+// --- Queued correction 5: the deliverable hid its own judgment ------------
+// `notes` is where this audit's counter-evidence, corrections and
+// human-verification flags were written: 53 of 55 admitted records carry
+// one, 56,834 characters in all. renderMarkdown printed them for REJECTED
+// records only, so every word of judgment about an ADMITTED mod existed
+// solely in register.json. simply-tooltips was marked REQUIRES HUMAN IN-GAME
+// VERIFICATION and a reader of register.md could not learn that. Same defect
+// shape as the machine-fields fix: the check ran, the reader never saw it.
+
+test('renderMarkdown prints the notes of an admitted record, not only of a rejected one', () => {
+  const md = renderMarkdown({
+    records: {
+      'simply-tooltips': {
+        name: 'Simply Tooltips', tier: 'C', verdict: 'admitted', verified: '2026-08-20',
+        notes: 'Corrected from side="client" after reading the item tag out of the jar.',
+      },
+    },
+  });
+  assert.match(md, /Corrected from side="client" after reading the item tag out of the jar\./);
+});
+
+test('renderMarkdown still prints the notes of a rejected record', () => {
+  const md = renderMarkdown({
+    records: {
+      'shield-api': {
+        name: 'Shield API', tier: 'C', verdict: 'cut', verified: '2026-08-20',
+        notes: 'No parent in the pack; the capability survives as a jar-in-jar.',
+      },
+    },
+  });
+  assert.match(md, /No parent in the pack; the capability survives as a jar-in-jar\./);
+});
+
+// A flag buried forty records deep is not a flag. The index is what the
+// human smoke-test gate consumes, so it goes near the top, above the tables.
+test('renderMarkdown indexes a record carrying humanVerification, above the first tier table', () => {
+  const md = renderMarkdown({
+    records: {
+      'simply-tooltips': {
+        name: 'Simply Tooltips', tier: 'C', verdict: 'admitted', notes: 'x',
+        humanVerification: 'Client plus dedicated server: confirm Simply Swords unique weapons still get themed tooltips.',
+      },
+    },
+  });
+  assert.match(md, /## Human verification required \(1\)/);
+  assert.match(md, /Client plus dedicated server: confirm Simply Swords unique weapons still get themed tooltips\./);
+  assert.ok(
+    md.indexOf('## Human verification required') < md.indexOf('## Tier C'),
+    'the index must sit above the first tier table',
+  );
+});
+
+// THE POINT OF THE STRUCTURED FIELD. An index built by grepping notes for
+// marker words silently misses any record phrased differently — the same
+// class of defect as the one being fixed. These two records prove the index
+// reads `humanVerification` and nothing else: the one whose NOTES shout the
+// marker but which carries no field is absent, and the one whose field is
+// set but whose notes are bland is present.
+test('renderMarkdown builds the index from humanVerification alone, never from notes wording', () => {
+  const md = renderMarkdown({
+    records: {
+      'grep-bait': {
+        name: 'Grep Bait', tier: 'A', verdict: 'admitted',
+        notes: 'REQUIRES HUMAN IN-GAME VERIFICATION of absolutely everything.',
+      },
+      'quiet-flag': {
+        name: 'Quiet Flag', tier: 'A', verdict: 'admitted',
+        notes: 'Nothing alarming was written here at all.',
+        humanVerification: 'Boot a client and watch the glyphs.',
+      },
+    },
+  });
+  assert.match(md, /## Human verification required \(1\)/);
+  const index = md.slice(md.indexOf('## Human verification required'), md.indexOf('## Tier A'));
+  assert.match(index, /quiet-flag/);
+  assert.match(index, /Boot a client and watch the glyphs\./);
+  assert.doesNotMatch(index, /grep-bait/);
+});
+
+// Absence of evidence printed as evidence of absence is this file's signature
+// defect; a section that vanishes when empty makes "nothing needs a human"
+// and "nobody rendered the section" the same page.
+test('renderMarkdown renders the human-verification section with an explicit empty state', () => {
+  const md = renderMarkdown({
+    records: { x: { name: 'X', tier: 'A', verdict: 'admitted', notes: 'n' } },
+  });
+  assert.match(md, /## Human verification required \(0\)/);
+  assert.match(md, /no record currently carries/i);
+});
