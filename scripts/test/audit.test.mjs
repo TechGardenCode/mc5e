@@ -807,6 +807,29 @@ test('renderMarkdown explains both markers once, so neither has to be guessed', 
   assert.match(md, /\(none\)/);
 });
 
+// Tier A's tenth field is JSON-only by design — the table already carries ten
+// columns and an implementation review is paragraphs, not a cell. But a field
+// that renders nowhere is a field a reader of register.md cannot know exists,
+// and this project's signature failure is a check that is invisible rather
+// than absent. The legend is the only place that can say so, so the legend is
+// held to saying it — and held to the reason it is needed, which is that the
+// value really does not appear in the row.
+test('the legend names the JSON-only implementation field that Tier A rows do not show', () => {
+  const md = renderMarkdown({
+    records: {
+      x: {
+        name: 'X', tier: 'A', verdict: 'admitted',
+        implementation: 'REGISTERS-42-ITEMS',
+      },
+    },
+  });
+  assert.match(md, /implementation/);
+  assert.match(md, /register\.json/);
+  const rows = md.split('\n').filter(l => l.startsWith('| **'));
+  assert.equal(rows.length, 1);
+  assert.doesNotMatch(rows[0], /REGISTERS-42-ITEMS/);
+});
+
 test('an empty-but-present settingChecked still renders its sub-line rather than vanishing', () => {
   const md = renderMarkdown({
     records: { x: { name: 'X', tier: 'A', setting: 'clean', settingChecked: '', verdict: 'admitted' } },

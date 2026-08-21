@@ -114,6 +114,14 @@ Sub-lines under a column are
 machine-computed by \`audit\`; the line above them is the hand-written judgment they
 substantiate.
 
+**Tier A records carry a tenth field this table does not show.** \`implementation\` — what the
+mod registers, its configuration surface, which systems it hooks — is the depth §8.3 gives
+Tier A on top of the nine fields, and it lives only in \`docs/mods/register.json\`. It is
+written empty at admission and filled by the Phase 4 inventory pass, which is the same
+effort. An empty \`implementation\` therefore means the inventory has not reached that mod
+yet, never that the mod has nothing to declare — and because the field never renders here,
+reading this table alone cannot tell you which. Open the JSON.
+
 `;
 
   const byTier = ['A', 'B', 'C'].map(tier => {
