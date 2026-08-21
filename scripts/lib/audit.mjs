@@ -4,7 +4,7 @@ import { readFile } from 'node:fs/promises';
 import { join } from 'node:path';
 import { CACHE_DIR, MODS_DIR, RUN_MODS_DIR } from './paths.mjs';
 import { readModEntries } from './pwtoml.mjs';
-import { fetchVersions, summarise } from './modrinth.mjs';
+import { fetchVersions, monthsSince, summarise } from './modrinth.mjs';
 import { downloadVerified, fetchJson, verifyBuffer } from './download.mjs';
 import { listEntries, readEntry, readLangText, readModsToml } from './jar.mjs';
 import { readRegister, writeMarkdown, writeRegister } from './register.mjs';
@@ -169,7 +169,7 @@ export async function checkCurseForge(name) {
 // story. Also keeps "no build exists" and "a build exists but its
 // publish date didn't parse" as distinct register text — collapsing them
 // into the same string would record a mod with builds as having none.
-export function formatMaintenanceFields(summary) {
+export function formatMaintenanceFields(summary, pinned = null) {
   const maintenance = summary.dateUnknown
     ? `build ${summary.latest ?? summary.versionId ?? '(unknown)'} exists, but its publish date is missing or unparseable`
     : summary.date ?? 'no 1.21.1 NeoForge build';
@@ -179,6 +179,27 @@ export function formatMaintenanceFields(summary) {
   if (summary.newestOnTarget) {
     const { date, type, monthsOld } = summary.newestOnTarget;
     fields.maintenanceNewestOnTarget = date ? `${type}, ${date} (${monthsOld}mo)` : `${type}, date unknown`;
+  }
+
+  // 11 of the pack's 55 Modrinth-tracked mods have a prerelease as their
+  // newest on-target build. summarise() computed that and the register
+  // dropped it — the third time in this phase a producer’s fact died at
+  // its consumer. Written as a real boolean either way rather than only
+  // when alarming, so it is never the absence of a marker that has to be
+  // interpreted. It is absent only when the network check did not run,
+  // and maintenanceNewestOnTarget is absent then too, so those two states
+  // stay distinguishable (fix round 5's rule).
+  fields.maintenancePrereleaseOnly = summary.prerelease === true;
+
+  // What we actually install, recorded beside what the project last
+  // shipped. Same shape as maintenanceNewestOnTarget so the column reads
+  // consistently, and always labelled in register.md so neither date can
+  // stand in for the other.
+  if (pinned) {
+    const when = pinned.dateUnknown
+      ? 'publish date unknown'
+      : `${pinned.date} (${pinned.monthsOld}mo)`;
+    fields.pinned = `${pinned.number} (${pinned.type}), ${when}`;
   }
 
   return fields;
@@ -259,6 +280,59 @@ export function degradationBanner({ mods, skipped }) {
     'before treating the jar-level fields as verified.',
     rule,
   ].join('\n');
+}
+
+// `summarise` answers "how maintained is this project for our target".
+// It does not answer "what do we actually install", and 24 of the pack's
+// 55 Modrinth-tracked mods pin something other than the newest on-target
+// build — open-parties-and-claims recorded a 0-month-old date describing
+// 0.30.3 while shipping 0.29.3. A reader of register.md saw the fresh date
+// and reasonably concluded that was what was installed. This resolves the
+// pinned version id (already in mods/*.pw.toml, already in the version
+// list summarise was handed) to the build it names, so both facts can be
+// recorded side by side and neither can stand in for the other.
+export function findPinnedBuild(versions, versionId, now = new Date()) {
+  if (!versionId) return null;
+  const version = (versions ?? []).find(v => v.id === versionId);
+  if (!version) return null;
+
+  const iso = version.date_published;
+  const parsed = iso ? new Date(iso) : null;
+  const readable = parsed !== null && !Number.isNaN(parsed.getTime());
+
+  return {
+    id: version.id,
+    number: version.version_number ?? version.id,
+    type: version.version_type ?? 'unknown channel',
+    date: readable ? iso.slice(0, 10) : null,
+    monthsOld: readable ? monthsSince(iso, now) : null,
+    dateUnknown: !readable,
+  };
+}
+
+// The old text said "pinned version is not the newest 1.21.1 NeoForge
+// release" and named a build that, for the 11 prerelease-only mods in this
+// pack, is a beta. That told a reader to move to a stable build which does
+// not exist. The channel changes the decision: being behind a release is
+// usually something to fix, being behind a beta is often a deliberate hold
+// — Task 22 held open-parties-and-claims at 0.29.3 for a written reason —
+// so the two must not render as the same sentence.
+export function pinDriftWarning(entry, summary, pinned) {
+  if (!summary.versionId || !entry.modrinthVersion) return null;
+  if (summary.versionId === entry.modrinthVersion) return null;
+
+  // summarise reports a release when one exists and falls back to the
+  // newest build of any channel otherwise, so `prerelease` tells us exactly
+  // which of the two `versionId` refers to.
+  const channel = summary.prerelease ? (summary.newestOnTarget?.type ?? 'prerelease') : 'release';
+  const ahead = summary.prerelease ? 'newest 1.21.1 NeoForge build' : 'newest 1.21.1 NeoForge release';
+  const ours = pinned
+    ? `${pinned.number} (${pinned.type}, ${pinned.date ?? 'publish date unknown'})`
+    : `${entry.modrinthVersion} (not among the project's published versions)`;
+
+  return `${entry.slug}: pinned build ${ours} is behind the ${ahead} ` +
+    `(${summary.latest ?? '(unknown)'}, ${channel}, ${summary.date ?? 'publish date unknown'}) — ` +
+    `a pin held behind a ${channel} is often deliberate; record the reason in the register if so`;
 }
 
 export function checkCoverage(entries, records) {
@@ -455,14 +529,18 @@ export async function run(argv = []) {
     }
 
     if (!skipNetwork && entry.modrinthId) {
-      const summary = summarise(entry.slug, await fetchVersions(entry.modrinthId));
-      if (record) Object.assign(record, formatMaintenanceFields(summary));
+      // The version list is kept rather than discarded into summarise():
+      // resolving which build we pinned needs the same data, and fetching
+      // it again would be a second round trip for facts already in hand.
+      const versions = await fetchVersions(entry.modrinthId);
+      const summary = summarise(entry.slug, versions);
+      const pinned = findPinnedBuild(versions, entry.modrinthVersion);
+      if (record) Object.assign(record, formatMaintenanceFields(summary, pinned));
       if (summary.stale) warnings.push(`${entry.slug}: ${summary.note}`);
       const newerBuild = newerBuildWarning(entry, summary);
       if (newerBuild) warnings.push(newerBuild);
-      if (summary.versionId && entry.modrinthVersion && summary.versionId !== entry.modrinthVersion) {
-        warnings.push(`${entry.slug}: pinned version is not the newest 1.21.1 NeoForge release (${summary.latest}, ${summary.date})`);
-      }
+      const drift = pinDriftWarning(entry, summary, pinned);
+      if (drift) warnings.push(drift);
     }
 
     if (!skipNetwork && record) record.curseforge = await checkCurseForge(entry.name);

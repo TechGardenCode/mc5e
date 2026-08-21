@@ -56,11 +56,33 @@ const stacked = (primary, ...extras) => [cell(primary), ...extras.filter(Boolean
 // on-target build sits behind it — that lone date reading as the whole
 // story is exactly the defect fix round 3 was written to remove, and it
 // survived because that fix stopped at the JSON.
-const maintenanceCell = r => stacked(
-  r.maintenance,
-  r.maintenanceMonths === null || r.maintenanceMonths === undefined ? null : `(${r.maintenanceMonths}mo)`,
-  r.maintenanceNewestOnTarget == null ? null : `newest on target: ${cell(r.maintenanceNewestOnTarget)}`,
-);
+// Every line in this column is labelled, because the unlabelled lead line
+// was being read as the pin. open-parties-and-claims showed a bare
+// "2026-08-20 (0mo)" describing build 0.30.3 while the pack ships 0.29.3;
+// 24 of 55 mods pin something other than the project’s newest on-target
+// build, so that misreading was available on nearly half the table. "We
+// ship" leads because it is the fact a reader assumes the top line means.
+const maintenanceCell = r => {
+  const lines = [];
+  const labelled = r.pinned != null;
+
+  if (labelled) lines.push(`**we ship:** ${cell(r.pinned)}`);
+
+  const age = r.maintenanceMonths === null || r.maintenanceMonths === undefined
+    ? ''
+    : ` (${r.maintenanceMonths}mo)`;
+  lines.push(`${labelled ? 'project last built: ' : ''}${cell(r.maintenance)}${age}`);
+
+  if (r.maintenanceNewestOnTarget != null) lines.push(`newest on target: ${cell(r.maintenanceNewestOnTarget)}`);
+
+  // Only the notable state gets a line. Its absence is not ambiguous: a
+  // record where the network check ran carries `newest on target`, whose
+  // channel is the evidence a release build exists, and a record where it
+  // did not run carries neither line.
+  if (r.maintenancePrereleaseOnly === true) lines.push('**prerelease only** — no release-channel build targets 1.21.1');
+
+  return lines.join('<br>');
+};
 
 export function renderMarkdown(register) {
   const records = Object.entries(register.records ?? {}).sort(([a], [b]) => a.localeCompare(b));
@@ -84,7 +106,11 @@ checked it, and an empty cell is never a pass. \`${VERIFIED_EMPTY}\` means it *w
 and the answer is genuinely empty (no dependencies, no setting hits). A row reading
 \`CurseForge: not checked\` means \`CURSEFORGE_API_KEY\` was unset when the audit last
 ran, so protocol field 2 was not mechanised for that mod — set the key and re-run
-\`node scripts/mc.mjs audit --write\` to fill it in. Sub-lines under a column are
+\`node scripts/mc.mjs audit --write\` to fill it in. In column 4, **we ship** is the build this pack actually pins and **project last built**
+is the project's own newest — they differ for roughly half the pack, so read the label, not
+the position. **prerelease only** means no release-channel build targets 1.21.1 at all, so
+every build available to us is a beta.
+Sub-lines under a column are
 machine-computed by \`audit\`; the line above them is the hand-written judgment they
 substantiate.
 

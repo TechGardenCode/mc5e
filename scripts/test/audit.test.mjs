@@ -9,7 +9,7 @@ import {
   checkCoverage, checkDependencies, checkSetting, checkSideHeuristic, FORBIDDEN_VOCABULARY,
   collectNestedModIds, fetchJarForInspection, partitionSettingHits,
   inspectJar, classifyDependencyProblems,
-  formatMaintenanceFields, newerBuildWarning,
+  formatMaintenanceFields, newerBuildWarning, findPinnedBuild, pinDriftWarning,
   formatSummary, degradationBanner, JarIntegrityError, JAR_DEPENDENT_CHECKS, checkCurseForge,
 } from '../lib/audit.mjs';
 import { renderMarkdown, cell } from '../lib/register.mjs';
@@ -848,4 +848,136 @@ test('renderMarkdown states the CurseForge condition once in the legend, not per
     assert.doesNotMatch(row, /CURSEFORGE_API_KEY/);
   }
   assert.equal(md.split('CURSEFORGE_API_KEY').length - 1, 1);
+});
+
+// --- Task 22 findings (1)(2)(3): what we ship vs what the project ships ---
+// summarise() already returns prerelease, newestOnTarget, versionId and the
+// full version list is in hand; all three defects were on the consumer side.
+// The OPAC shape is the real one: every on-target build published as beta,
+// and a pin deliberately held two minors back.
+
+const OPAC_VERSIONS = [
+  onTarget({ id: 'h4aUy171', version_number: 'neoforge-1.21.1-0.29.3', version_type: 'beta', date_published: '2026-07-25T00:00:00Z' }),
+  onTarget({ id: 'AzM8UF04', version_number: 'neoforge-1.21.1-0.30.3', version_type: 'beta', date_published: '2026-08-20T00:00:00Z' }),
+];
+const OPAC_ENTRY = { slug: 'open-parties-and-claims', name: 'OPAC', modrinthVersion: 'h4aUy171' };
+
+test('OPAC fixture sanity: every on-target build is a beta and the pin is not the newest', () => {
+  const summary = summarise('open-parties-and-claims', OPAC_VERSIONS, NOW);
+  assert.equal(summary.prerelease, true);
+  assert.equal(summary.versionId, 'AzM8UF04');
+  assert.notEqual(summary.versionId, OPAC_ENTRY.modrinthVersion);
+});
+
+// (1) 11 of 55 mods in the real pack have a prerelease as their newest
+// on-target build. summarise computes it; the register recorded neither the
+// flag nor the note. "Every build for our target is a beta" is exactly the
+// maintenance fact protocol field 4 exists to capture.
+test('formatMaintenanceFields records that every on-target build is a prerelease', () => {
+  const fields = formatMaintenanceFields(summarise('opac', OPAC_VERSIONS, NOW));
+  assert.equal(fields.maintenancePrereleaseOnly, true);
+});
+
+test('formatMaintenanceFields records the release-channel-alive case too, not only the alarming one', () => {
+  const fields = formatMaintenanceFields(summarise('rhino', RHINO_VERSIONS, NOW));
+  assert.equal(fields.maintenancePrereleaseOnly, false);
+});
+
+test('renderMarkdown shows the prerelease-only marker in column 4', () => {
+  const md = renderMarkdown({
+    records: { x: { name: 'X', tier: 'A', maintenance: '2026-08-20', maintenancePrereleaseOnly: true, verdict: 'admitted' } },
+  });
+  const row = md.split('\n').find(l => l.includes('**X**'));
+  assert.match(row, /prerelease only/);
+});
+
+test('renderMarkdown withholds the prerelease-only marker when a release build exists', () => {
+  const md = renderMarkdown({
+    records: { x: { name: 'X', tier: 'A', maintenance: '2026-08-20', maintenancePrereleaseOnly: false, verdict: 'admitted' } },
+  });
+  const row = md.split('\n').find(l => l.includes('**X**'));
+  assert.doesNotMatch(row, /prerelease only/);
+});
+
+// (2) 24 of 55 mods pin something other than the newest on-target build.
+// OPAC recorded maintenance "2026-08-20" (0mo) — which describes 0.30.3,
+// not the 0.29.3 we actually ship. A reader saw a zero-month-old date and
+// reasonably concluded that was what was installed.
+test('findPinnedBuild resolves the pinned version id to its build number, channel and date', () => {
+  const pinned = findPinnedBuild(OPAC_VERSIONS, 'h4aUy171', NOW);
+  assert.equal(pinned.number, 'neoforge-1.21.1-0.29.3');
+  assert.equal(pinned.type, 'beta');
+  assert.equal(pinned.date, '2026-07-25');
+  assert.equal(pinned.monthsOld, 0);
+});
+
+test('findPinnedBuild returns null for a pin the project no longer publishes', () => {
+  assert.equal(findPinnedBuild(OPAC_VERSIONS, 'deleted-version-id', NOW), null);
+  assert.equal(findPinnedBuild(OPAC_VERSIONS, undefined, NOW), null);
+});
+
+test('formatMaintenanceFields records what we ship alongside what the project ships', () => {
+  const summary = summarise('opac', OPAC_VERSIONS, NOW);
+  const fields = formatMaintenanceFields(summary, findPinnedBuild(OPAC_VERSIONS, 'h4aUy171', NOW));
+  // field 4 still answers "how maintained is this project for our target"
+  assert.equal(fields.maintenance, '2026-08-20');
+  assert.equal(fields.maintenanceMonths, 0);
+  // and the register now also says what we actually install
+  assert.match(fields.pinned, /neoforge-1\.21\.1-0\.29\.3/);
+  assert.match(fields.pinned, /beta/);
+  assert.match(fields.pinned, /2026-07-25/);
+});
+
+test('renderMarkdown labels the pinned build and the project build so they cannot be confused', () => {
+  const md = renderMarkdown({
+    records: {
+      opac: {
+        name: 'OPAC', tier: 'B', maintenance: '2026-08-20', maintenanceMonths: 0,
+        maintenanceNewestOnTarget: 'beta, 2026-08-20 (0mo)',
+        pinned: 'neoforge-1.21.1-0.29.3 (beta), 2026-07-25 (0mo)',
+        maintenancePrereleaseOnly: true, verdict: 'admitted',
+      },
+    },
+  });
+  const row = md.split('\n').find(l => l.includes('**OPAC**'));
+  assert.match(row, /we ship/);
+  assert.match(row, /0\.29\.3/);
+  // the project's own newest build must still be there, and must be labelled
+  // rather than sitting bare at the head of the cell where it reads as the pin
+  assert.match(row, /project/);
+  assert.match(row, /2026-08-20/);
+  assert.doesNotMatch(row, /\| 2026-08-20/);
+});
+
+// (3) The warning called 0.30.3 a "release". It is a beta. For the 11
+// prerelease-only mods that told a reader to upgrade to a stable build that
+// does not exist — and holding a pin behind a beta is often correct, which
+// is exactly what Task 22 did here, with a written reason.
+test('pinDriftWarning says "build" and names the channel when no release exists', () => {
+  const summary = summarise('open-parties-and-claims', OPAC_VERSIONS, NOW);
+  const warning = pinDriftWarning(OPAC_ENTRY, summary, findPinnedBuild(OPAC_VERSIONS, 'h4aUy171', NOW));
+  assert.notEqual(warning, null);
+  assert.match(warning, /beta/);
+  assert.match(warning, /build/);
+  assert.doesNotMatch(warning, /\brelease\b/);
+  assert.match(warning, /neoforge-1\.21\.1-0\.29\.3/);
+});
+
+test('pinDriftWarning still says release when the pin really is behind a stable build', () => {
+  const versions = [
+    onTarget({ id: 'old', version_number: '1.0.0', version_type: 'release', date_published: '2026-01-10T00:00:00Z' }),
+    onTarget({ id: 'new', version_number: '1.2.0', version_type: 'release', date_published: '2026-07-10T00:00:00Z' }),
+  ];
+  const summary = summarise('m', versions, NOW);
+  const warning = pinDriftWarning({ slug: 'm', modrinthVersion: 'old' }, summary, findPinnedBuild(versions, 'old', NOW));
+  assert.match(warning, /\brelease\b/);
+  assert.match(warning, /1\.2\.0/);
+});
+
+test('pinDriftWarning is null when the pin already is the newest build', () => {
+  const summary = summarise('opac', OPAC_VERSIONS, NOW);
+  assert.equal(
+    pinDriftWarning({ slug: 'opac', modrinthVersion: 'AzM8UF04' }, summary, findPinnedBuild(OPAC_VERSIONS, 'AzM8UF04', NOW)),
+    null,
+  );
 });

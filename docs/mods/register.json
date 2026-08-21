@@ -21,7 +21,9 @@
       "dependencies": [
         "owo"
       ],
-      "loader": "neoforge (declared in META-INF/neoforge.mods.toml)"
+      "loader": "neoforge (declared in META-INF/neoforge.mods.toml)",
+      "maintenancePrereleaseOnly": true,
+      "pinned": "1.1.0-beta.53+1.21.1 (beta), 2026-02-06 (6mo)"
     },
     "almanac": {
       "name": "Almanac",
@@ -42,7 +44,9 @@
       "maintenanceNewestOnTarget": "release, 2026-01-19 (7mo)",
       "curseforge": "not checked",
       "dependencies": [],
-      "loader": "neoforge (declared in META-INF/neoforge.mods.toml)"
+      "loader": "neoforge (declared in META-INF/neoforge.mods.toml)",
+      "maintenancePrereleaseOnly": false,
+      "pinned": "1.5.2 (release), 2026-01-19 (7mo)"
     },
     "architectury-api": {
       "name": "Architectury API",
@@ -65,7 +69,9 @@
       "maintenanceNewestOnTarget": "release, 2026-07-23 (0mo)",
       "curseforge": "not checked",
       "dependencies": [],
-      "loader": "neoforge (declared in META-INF/neoforge.mods.toml)"
+      "loader": "neoforge (declared in META-INF/neoforge.mods.toml)",
+      "maintenancePrereleaseOnly": false,
+      "pinned": "13.0.11+neoforge (release), 2026-07-23 (0mo)"
     },
     "azurelib-armor": {
       "name": "AzureLib Armor",
@@ -94,7 +100,9 @@
       "maintenanceNewestOnTarget": "release, 2026-03-23 (4mo)",
       "curseforge": "not checked",
       "dependencies": [],
-      "loader": "neoforge (declared in META-INF/neoforge.mods.toml)"
+      "loader": "neoforge (declared in META-INF/neoforge.mods.toml)",
+      "maintenancePrereleaseOnly": false,
+      "pinned": "3.1.3 (release), 2026-03-23 (4mo)"
     },
     "bundle-api": {
       "name": "Bundle API",
@@ -115,7 +123,9 @@
       "maintenanceNewestOnTarget": "release, 2025-09-17 (11mo)",
       "curseforge": "not checked",
       "dependencies": [],
-      "loader": "neoforge (declared in META-INF/neoforge.mods.toml)"
+      "loader": "neoforge (declared in META-INF/neoforge.mods.toml)",
+      "maintenancePrereleaseOnly": false,
+      "pinned": "1.1.0-neoforge (release), 2025-09-17 (11mo)"
     },
     "cloth-config": {
       "name": "Cloth Config API",
@@ -138,7 +148,9 @@
       "maintenanceNewestOnTarget": "release, 2024-09-16 (23mo)",
       "curseforge": "not checked",
       "dependencies": [],
-      "loader": "neoforge (declared in META-INF/neoforge.mods.toml)"
+      "loader": "neoforge (declared in META-INF/neoforge.mods.toml)",
+      "maintenancePrereleaseOnly": false,
+      "pinned": "15.0.140+neoforge (release), 2024-09-16 (23mo)"
     },
     "forgified-fabric-api": {
       "name": "Forgified Fabric API",
@@ -159,7 +171,9 @@
       "maintenanceNewestOnTarget": "release, 2026-08-18 (0mo)",
       "curseforge": "not checked",
       "dependencies": [],
-      "loader": "neoforge (declared in META-INF/neoforge.mods.toml)"
+      "loader": "neoforge (declared in META-INF/neoforge.mods.toml)",
+      "maintenancePrereleaseOnly": false,
+      "pinned": "0.116.15+2.3.1+1.21.1 (release), 2026-07-30 (0mo)"
     },
     "fzzy-config": {
       "name": "Fzzy Config",
@@ -183,7 +197,9 @@
       "dependencies": [
         "kotlinforforge"
       ],
-      "loader": "neoforge (declared in META-INF/neoforge.mods.toml)"
+      "loader": "neoforge (declared in META-INF/neoforge.mods.toml)",
+      "maintenancePrereleaseOnly": false,
+      "pinned": "0.7.6+1.21+neoforge (release), 2026-02-03 (6mo)"
     },
     "gottschcore": {
       "name": "GottschCore",
@@ -204,7 +220,9 @@
       "maintenanceNewestOnTarget": "release, 2026-06-05 (2mo)",
       "curseforge": "not checked",
       "dependencies": [],
-      "loader": "neoforge (declared in META-INF/neoforge.mods.toml)"
+      "loader": "neoforge (declared in META-INF/neoforge.mods.toml)",
+      "maintenancePrereleaseOnly": false,
+      "pinned": "2.6.0 (release), 2026-06-05 (2mo)"
     },
     "kotlin-for-forge": {
       "name": "Kotlin for Forge",
@@ -223,7 +241,9 @@
       "maintenance": "2026-06-28",
       "maintenanceMonths": 1,
       "maintenanceNewestOnTarget": "release, 2026-06-28 (1mo)",
-      "curseforge": "not checked"
+      "curseforge": "not checked",
+      "maintenancePrereleaseOnly": false,
+      "pinned": "5.12.0 (release), 2026-06-28 (1mo)"
     },
     "more-rpg-library": {
       "name": "More RPG Library",
@@ -248,7 +268,9 @@
       "dependencies": [
         "spell_engine"
       ],
-      "loader": "neoforge (declared in META-INF/neoforge.mods.toml)"
+      "loader": "neoforge (declared in META-INF/neoforge.mods.toml)",
+      "maintenancePrereleaseOnly": true,
+      "pinned": "2.6.2+1.21.1-neoforge (beta), 2026-07-29 (0mo)"
     },
     "owo-lib": {
       "name": "oωo (owo-lib)",
@@ -269,7 +291,9 @@
       "maintenanceNewestOnTarget": "beta, 2025-07-19 (13mo)",
       "curseforge": "not checked",
       "dependencies": [],
-      "loader": "neoforge (declared in META-INF/neoforge.mods.toml)"
+      "loader": "neoforge (declared in META-INF/neoforge.mods.toml)",
+      "maintenancePrereleaseOnly": true,
+      "pinned": "0.12.15.5-beta.1+1.21 (beta), 2025-07-19 (13mo)"
     },
     "playeranimator": {
       "name": "playerAnimator",
@@ -292,7 +316,9 @@
       "maintenanceNewestOnTarget": "beta, 2025-12-28 (7mo)",
       "curseforge": "not checked",
       "dependencies": [],
-      "loader": "neoforge (declared in META-INF/neoforge.mods.toml)"
+      "loader": "neoforge (declared in META-INF/neoforge.mods.toml)",
+      "maintenancePrereleaseOnly": true,
+      "pinned": "2.0.4+1.21.1-forge (beta), 2025-12-28 (7mo)"
     },
     "ranged-weapon-api": {
       "name": "Ranged Weapon API",
@@ -317,7 +343,9 @@
       "maintenanceNewestOnTarget": "release, 2026-08-19 (0mo)",
       "curseforge": "not checked",
       "dependencies": [],
-      "loader": "neoforge (declared in META-INF/neoforge.mods.toml)"
+      "loader": "neoforge (declared in META-INF/neoforge.mods.toml)",
+      "maintenancePrereleaseOnly": false,
+      "pinned": "2.3.3+1.21.1-neoforge (release), 2025-12-03 (8mo)"
     },
     "rhino": {
       "name": "Rhino",
@@ -338,7 +366,9 @@
       "maintenanceNewestOnTarget": "beta, 2026-07-19 (1mo)",
       "curseforge": "not checked",
       "dependencies": [],
-      "loader": "neoforge (declared in META-INF/neoforge.mods.toml)"
+      "loader": "neoforge (declared in META-INF/neoforge.mods.toml)",
+      "maintenancePrereleaseOnly": false,
+      "pinned": "2101.2.7-build.85+Rhino-1.21 (release), 2026-06-08 (2mo)"
     },
     "runes": {
       "name": "Runes",
@@ -362,7 +392,9 @@
       "dependencies": [
         "fabric_api_base"
       ],
-      "loader": "neoforge (declared in META-INF/neoforge.mods.toml)"
+      "loader": "neoforge (declared in META-INF/neoforge.mods.toml)",
+      "maintenancePrereleaseOnly": false,
+      "pinned": "1.2.2+1.21.1-neoforge (release), 2026-07-09 (1mo)"
     },
     "simply-tooltips": {
       "name": "Simply Tooltips",
@@ -386,7 +418,9 @@
         "architectury",
         "fzzy_config"
       ],
-      "loader": "neoforge (declared in META-INF/neoforge.mods.toml)"
+      "loader": "neoforge (declared in META-INF/neoforge.mods.toml)",
+      "maintenancePrereleaseOnly": false,
+      "pinned": "0.1.3 (release), 2026-03-06 (5mo)"
     },
     "spell-power": {
       "name": "Spell Power Attributes",
@@ -410,7 +444,9 @@
       "dependencies": [
         "fabric_api_base"
       ],
-      "loader": "neoforge (declared in META-INF/neoforge.mods.toml)"
+      "loader": "neoforge (declared in META-INF/neoforge.mods.toml)",
+      "maintenancePrereleaseOnly": false,
+      "pinned": "1.5.0+1.21.1-neoforge (release), 2026-07-20 (1mo)"
     },
     "structure-pool-api": {
       "name": "Structure Pool API",
@@ -433,7 +469,9 @@
       "maintenanceNewestOnTarget": "release, 2025-10-24 (9mo)",
       "curseforge": "not checked",
       "dependencies": [],
-      "loader": "neoforge (declared in META-INF/neoforge.mods.toml)"
+      "loader": "neoforge (declared in META-INF/neoforge.mods.toml)",
+      "maintenancePrereleaseOnly": false,
+      "pinned": "1.2.1+1.21.1-neoforge (release), 2025-10-24 (9mo)"
     },
     "attributes": {
       "name": "Pufferfish's Attributes",
@@ -473,7 +511,9 @@
       "maintenanceNewestOnTarget": "release, 2026-08-19 (0mo)",
       "curseforge": "not checked",
       "dependencies": [],
-      "loader": "neoforge (declared in META-INF/neoforge.mods.toml)"
+      "loader": "neoforge (declared in META-INF/neoforge.mods.toml)",
+      "maintenancePrereleaseOnly": false,
+      "pinned": "13.2.1 (release), 2026-04-04 (4mo)"
     },
     "clumps": {
       "name": "Clumps",
@@ -491,7 +531,9 @@
       "maintenanceNewestOnTarget": "release, 2024-08-13 (24mo)",
       "curseforge": "not checked",
       "dependencies": [],
-      "loader": "neoforge (declared in META-INF/neoforge.mods.toml)"
+      "loader": "neoforge (declared in META-INF/neoforge.mods.toml)",
+      "maintenancePrereleaseOnly": false,
+      "pinned": "19.0.0.1 (release), 2024-08-13 (24mo)"
     },
     "cristel-lib": {
       "name": "Cristel Lib",
@@ -509,7 +551,9 @@
       "maintenanceNewestOnTarget": "release, 2026-06-13 (2mo)",
       "curseforge": "not checked",
       "dependencies": [],
-      "loader": "neoforge (declared in META-INF/neoforge.mods.toml)"
+      "loader": "neoforge (declared in META-INF/neoforge.mods.toml)",
+      "maintenancePrereleaseOnly": false,
+      "pinned": "neoforge-1.21.1-3.1.7 (release), 2026-06-13 (2mo)"
     },
     "ferrite-core": {
       "name": "FerriteCore",
@@ -527,7 +571,9 @@
       "maintenanceNewestOnTarget": "release, 2026-01-25 (6mo)",
       "curseforge": "not checked",
       "dependencies": [],
-      "loader": "neoforge (declared in META-INF/neoforge.mods.toml)"
+      "loader": "neoforge (declared in META-INF/neoforge.mods.toml)",
+      "maintenancePrereleaseOnly": false,
+      "pinned": "7.0.3-neoforge (release), 2026-01-25 (6mo)"
     },
     "kubejs": {
       "name": "KubeJS",
@@ -547,7 +593,9 @@
       "dependencies": [
         "rhino"
       ],
-      "loader": "neoforge (declared in META-INF/neoforge.mods.toml)"
+      "loader": "neoforge (declared in META-INF/neoforge.mods.toml)",
+      "maintenancePrereleaseOnly": false,
+      "pinned": "2101.7.2-build.368 (release), 2026-05-13 (3mo)"
     },
     "lithium": {
       "name": "Lithium",
@@ -565,7 +613,9 @@
       "maintenanceNewestOnTarget": "release, 2026-06-27 (1mo)",
       "curseforge": "not checked",
       "dependencies": [],
-      "loader": "neoforge (declared in META-INF/neoforge.mods.toml)"
+      "loader": "neoforge (declared in META-INF/neoforge.mods.toml)",
+      "maintenancePrereleaseOnly": false,
+      "pinned": "mc1.21.1-0.15.4-neoforge (release), 2026-06-27 (1mo)"
     },
     "lmd": {
       "name": "Let Me Despawn",
@@ -585,7 +635,9 @@
       "dependencies": [
         "almanac"
       ],
-      "loader": "neoforge (declared in META-INF/neoforge.mods.toml)"
+      "loader": "neoforge (declared in META-INF/neoforge.mods.toml)",
+      "maintenancePrereleaseOnly": false,
+      "pinned": "1.5.0 (release), 2025-03-16 (17mo)"
     },
     "modernfix": {
       "name": "ModernFix",
@@ -603,7 +655,9 @@
       "maintenanceNewestOnTarget": "release, 2026-07-18 (1mo)",
       "curseforge": "not checked",
       "dependencies": [],
-      "loader": "neoforge (declared in META-INF/neoforge.mods.toml)"
+      "loader": "neoforge (declared in META-INF/neoforge.mods.toml)",
+      "maintenancePrereleaseOnly": false,
+      "pinned": "5.27.20+mc1.21.1 (release), 2026-07-18 (1mo)"
     },
     "packet-fixer": {
       "name": "Packet Fixer",
@@ -621,7 +675,9 @@
       "maintenanceNewestOnTarget": "release, 2025-11-14 (9mo)",
       "curseforge": "not checked",
       "dependencies": [],
-      "loader": "neoforge (declared in META-INF/neoforge.mods.toml)"
+      "loader": "neoforge (declared in META-INF/neoforge.mods.toml)",
+      "maintenancePrereleaseOnly": false,
+      "pinned": "3.3.1 (release), 2025-11-14 (9mo)"
     },
     "servercore": {
       "name": "ServerCore",
@@ -639,7 +695,9 @@
       "maintenanceNewestOnTarget": "release, 2026-06-24 (1mo)",
       "curseforge": "not checked",
       "dependencies": [],
-      "loader": "neoforge (declared in META-INF/neoforge.mods.toml)"
+      "loader": "neoforge (declared in META-INF/neoforge.mods.toml)",
+      "maintenancePrereleaseOnly": false,
+      "pinned": "1.5.19+1.21.1 (release), 2026-06-24 (1mo)"
     },
     "spark": {
       "name": "spark",
@@ -657,7 +715,9 @@
       "maintenanceNewestOnTarget": "release, 2025-02-23 (17mo)",
       "curseforge": "not checked",
       "dependencies": [],
-      "loader": "neoforge (declared in META-INF/neoforge.mods.toml)"
+      "loader": "neoforge (declared in META-INF/neoforge.mods.toml)",
+      "maintenancePrereleaseOnly": false,
+      "pinned": "1.10.124-neoforge-1.21.1 (release), 2025-02-23 (17mo)"
     },
     "open-parties-and-claims": {
       "name": "Open Parties and Claims",
@@ -675,7 +735,9 @@
       "maintenanceNewestOnTarget": "beta, 2026-08-20 (0mo)",
       "curseforge": "not checked",
       "dependencies": [],
-      "loader": "neoforge (declared in META-INF/neoforge.mods.toml)"
+      "loader": "neoforge (declared in META-INF/neoforge.mods.toml)",
+      "maintenancePrereleaseOnly": true,
+      "pinned": "neoforge-1.21.1-0.29.3 (beta), 2026-07-25 (0mo)"
     }
   }
 }
