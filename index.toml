@@ -106,6 +106,11 @@ hash = "18678c0213d2d6893c90961e4eb80e42b8259bb05be91740c61b0b156de429ff"
 metafile = true
 
 [[files]]
+file = "mods/badoptimizations.pw.toml"
+hash = "dd56ff2bcc4253d1d70c08333632743fb56cdc4cf5518dc6afc024164633145d"
+metafile = true
+
+[[files]]
 file = "mods/berserker-rpg-class.pw.toml"
 hash = "17b10ba28b20c73e3073703bc03af648cb25caeee067470c06432a5b2cd12027"
 metafile = true
@@ -118,6 +123,11 @@ metafile = true
 [[files]]
 file = "mods/bundle-api.pw.toml"
 hash = "cacefab66958bf3e198231722a22bae8c725e9ff937d1a3d6168259464017325"
+metafile = true
+
+[[files]]
+file = "mods/chunky.pw.toml"
+hash = "1d5cc2b6dcfd1fc3adba4566b1c29b57ff1175316678c1f22e63cbc3e28a5ba0"
 metafile = true
 
 [[files]]
@@ -151,8 +161,18 @@ hash = "d61e7c293320e36b310113afe3eaa3e76aff61522343621c5e3543cb0370512f"
 metafile = true
 
 [[files]]
+file = "mods/dynamic-fps.pw.toml"
+hash = "ae6fd52d8bdcbeca5bbe6db840f22f92c1928fe0fda22017b19612b9b00a245a"
+metafile = true
+
+[[files]]
 file = "mods/elemental-wizards-rpg.pw.toml"
 hash = "8774477a6ce6acfc83563a402f0bfeef35eafed9c0c6bdc96372e790b6c49464"
+metafile = true
+
+[[files]]
+file = "mods/entityculling.pw.toml"
+hash = "4fbe037c1ec3570be84f68e075c3e8293b15f64dda22bca4735924705fb38236"
 metafile = true
 
 [[files]]
@@ -183,6 +203,16 @@ metafile = true
 [[files]]
 file = "mods/gottschcore.pw.toml"
 hash = "3967c8cf4a3a409114b572e4c450651c37210ebb584fa2a5aadb87d077294143"
+metafile = true
+
+[[files]]
+file = "mods/immediatelyfast.pw.toml"
+hash = "6828b28c310ae427da625473c55b79eb0c7ca42acc76591948644af0c04e3933"
+metafile = true
+
+[[files]]
+file = "mods/iris.pw.toml"
+hash = "db1c1e6382878b78e994dba1b9026935f8d1c5ca685c89d2437858e0a0dcab58"
 metafile = true
 
 [[files]]
@@ -223,6 +253,11 @@ metafile = true
 [[files]]
 file = "mods/more-rpg-library.pw.toml"
 hash = "248731a9e255490082708aca69f840fc2c459e0222647a9366dd0a09070e23a5"
+metafile = true
+
+[[files]]
+file = "mods/moreculling.pw.toml"
+hash = "096a419c3be0fb56ea9ae7b9d0da0aabf62fbdebb91d62eafb9c7500f2cc7e6b"
 metafile = true
 
 [[files]]
@@ -281,6 +316,11 @@ hash = "0cc26bfcaf57f6f3a67a4c080e32fb3b2b37ab63469af1d0c9b22c4e412df7c8"
 metafile = true
 
 [[files]]
+file = "mods/scalablelux.pw.toml"
+hash = "2c1661e65d47c2942d2c3e926698d0762672224f1925c7f25105b964ce25b093"
+metafile = true
+
+[[files]]
 file = "mods/servercore.pw.toml"
 hash = "e6bfb33055c9c6e32034c2c2ac03768a8978d3f7200a266b00849ff76b9e6816"
 metafile = true
@@ -298,6 +338,11 @@ metafile = true
 [[files]]
 file = "mods/skills.pw.toml"
 hash = "67961c5a3581e51fb2ba88c9457300c40dfe99c9c972a99f207764c4082922ef"
+metafile = true
+
+[[files]]
+file = "mods/sodium.pw.toml"
+hash = "abc285fb28b8df872e4c2bb31e04fc23e2724d9c84b4cb6fbc4320fc569c758f"
 metafile = true
 
 [[files]]

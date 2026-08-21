@@ -345,6 +345,16 @@ export function checkCoverage(entries, records) {
     }
   }
   for (const slug of recorded) {
+    const record = records[slug];
+    // Rejected, deferred and cut mods are not in mods/ BY DESIGN — that is
+    // what the verdict means. Before this, every such record was reported as
+    // a coverage failure, so recording a decision not to install something
+    // made the audit go red: the register's own purpose fought its own
+    // checker, and the cheap way out was to leave the decision unrecorded.
+    // Keyed on the verdict alone. A record with NO verdict is still failed,
+    // because "nobody has decided yet" is exactly the half-written record
+    // this check exists to surface, and it must not inherit the exemption.
+    if (record.verdict && record.verdict !== 'admitted') continue;
     if (!entries.some(e => e.slug === slug)) {
       problems.push(`${slug}: has a register record but no mods/${slug}.pw.toml`);
     }

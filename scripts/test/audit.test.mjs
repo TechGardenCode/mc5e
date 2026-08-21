@@ -107,6 +107,33 @@ test('checkCoverage accepts a fully covered pack', () => {
   );
 });
 
+test('checkCoverage does not demand a mod file for a rejected record', () => {
+  assert.deepEqual(
+    checkCoverage(ENTRIES, {
+      'spell-engine': { verdict: 'admitted' },
+      artifacts: { verdict: 'admitted' },
+      embeddium: { verdict: 'rejected' },
+      distanthorizons: { verdict: 'deferred' },
+      'mercenaries-and-artificers': { verdict: 'cut' },
+    }),
+    [],
+  );
+});
+
+// The exemption keys off the verdict and nothing else, so a record with no
+// verdict at all must stay a failure. Without this, a typo'd or half-written
+// record — the exact thing checkCoverage exists to catch — would slip through
+// the same door the rejections walk out of.
+test('checkCoverage still demands a mod file for a record with no verdict', () => {
+  const problems = checkCoverage(ENTRIES, {
+    'spell-engine': { verdict: 'admitted' },
+    artifacts: { verdict: 'admitted' },
+    ghost: {},
+  });
+  assert.equal(problems.length, 1);
+  assert.match(problems[0], /ghost/);
+});
+
 test('checkDependencies flags a required dependency that is not in the pack', () => {
   const problems = checkDependencies(
     { slug: 'spell-engine', name: 'Spell Engine' },
