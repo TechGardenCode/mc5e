@@ -35,6 +35,45 @@ jobs:
       - name: Lint Puffish Skills trees for silent stub nodes
         run: node scripts/mc.mjs lint
 
+      # What this pair of steps does and does not check.
+      #
+      # CI has NO run/mods/, so the only jars it can inspect are the
+      # side="client" ones `audit` fetches from Modrinth on demand. For every
+      # other mod in the pack the jar-level checks — dependency closure
+      # (protocol field 8), the side heuristic (field 6) and setting
+      # compliance (field 7) — DO NOT RUN HERE. `audit` says so itself: it
+      # prints a DEGRADED banner and an "N of M jar(s) UNINSPECTED" clause
+      # whenever that happens, and downgrades unresolved dependencies to
+      # warnings because it cannot confirm absence from jars it never read.
+      # Read a green build as "the checks that ran found nothing", never as
+      # "the protocol passed in full". A skipped check is not a pass.
+      #
+      # What CI does enforce: coverage — every mod in mods/ has a record in
+      # docs/mods/register.json and every record names a mod the pack still
+      # ships — and register currency. Those are the two failure modes that
+      # depend on a human remembering, which is exactly why they belong here.
+      # Full jar-level coverage needs a populated run/mods/
+      # (`node scripts/mc.mjs mods`) and is a local step.
+      - name: Mod admission audit
+        run: node scripts/mc.mjs audit
+
+      # --offline is load-bearing here. A networked `--write` refreshes
+      # maintenance, maintenanceNewestOnTarget, maintenancePrereleaseOnly,
+      # pinned and curseforge from the live Modrinth API, so this diff would
+      # go red whenever any of the pack's ~73 mods publishes a build — a red
+      # build about someone else's release schedule rather than about
+      # anything wrong in this repo, and one that would further depend on
+      # whether CURSEFORGE_API_KEY happened to be set. With --offline every
+      # externally derived field is left exactly as committed, so this step
+      # checks precisely one thing: that register.md is regenerated from the
+      # committed register.json. The stderr NOTE the run prints about those
+      # unrefreshed fields is intentional — leave it visible.
+      - name: Verify the mod register is current
+        run: |
+          node scripts/mc.mjs audit --write --offline
+          git diff --exit-code docs/mods/register.md docs/mods/register.json \
+            || (echo "::error::the mod register is stale — run 'node scripts/mc.mjs audit --write' and commit" && exit 1)
+
       - name: Export Modrinth pack
         run: packwiz mr export
 
