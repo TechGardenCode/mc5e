@@ -161,6 +161,11 @@ hash = "d61e7c293320e36b310113afe3eaa3e76aff61522343621c5e3543cb0370512f"
 metafile = true
 
 [[files]]
+file = "mods/durability-tweaks.pw.toml"
+hash = "e04fe821bd296b1ec2b7934e7ae4ebe815d482583a1ab89893fa0f242e765b85"
+metafile = true
+
+[[files]]
 file = "mods/dynamic-fps.pw.toml"
 hash = "ae6fd52d8bdcbeca5bbe6db840f22f92c1928fe0fda22017b19612b9b00a245a"
 metafile = true
@@ -168,6 +173,11 @@ metafile = true
 [[files]]
 file = "mods/elemental-wizards-rpg.pw.toml"
 hash = "8774477a6ce6acfc83563a402f0bfeef35eafed9c0c6bdc96372e790b6c49464"
+metafile = true
+
+[[files]]
+file = "mods/enchant-limiter.pw.toml"
+hash = "4e0c85a0106f7ba26baf893fa687979535d88ba3d668449e05ff85fcd79f13e3"
 metafile = true
 
 [[files]]
@@ -196,13 +206,38 @@ hash = "fd746172c0611b854669cd607d10452a6fe7a5d915c269dd31997619aa3c89d7"
 metafile = true
 
 [[files]]
+file = "mods/ftb-library-forge.pw.toml"
+hash = "276e79d919c3a698ab2881d784544b7e60bef69b43f44808353bb65d38633cb3"
+metafile = true
+
+[[files]]
+file = "mods/ftb-quests-forge.pw.toml"
+hash = "7baf8ef642d3c40608b344fbbfe3634c09b38f8670099b2f307df8f7a4143d99"
+metafile = true
+
+[[files]]
+file = "mods/ftb-teams-forge.pw.toml"
+hash = "e717bb275a54a5caadaa7cf82bc34df3589f49402074adf93c31eaac43860313"
+metafile = true
+
+[[files]]
 file = "mods/fzzy-config.pw.toml"
 hash = "1aa70effe08b00be46d4461301e327ddfa635cb09a9cd79d802522ec979464ad"
 metafile = true
 
 [[files]]
+file = "mods/gazebos.pw.toml"
+hash = "0bb3914b7acbcd3f25714ac0d0e2c1926cf990d00a628bfcc8d61379df3fb6d8"
+metafile = true
+
+[[files]]
 file = "mods/gottschcore.pw.toml"
 hash = "3967c8cf4a3a409114b572e4c450651c37210ebb584fa2a5aadb87d077294143"
+metafile = true
+
+[[files]]
+file = "mods/hunger-tweaks.pw.toml"
+hash = "468554b572064b4bb325946d279c772252b98a9ddb900117be628ccc97cf1a5c"
 metafile = true
 
 [[files]]
@@ -238,6 +273,11 @@ metafile = true
 [[files]]
 file = "mods/lmd.pw.toml"
 hash = "4656b6a7e50d6590335c3d009994485da8619449a3c78d61bf53965c1ef57ddb"
+metafile = true
+
+[[files]]
+file = "mods/lootr.pw.toml"
+hash = "aebccf191b62a1a51562b84a95028caeada48f69bb9bf2ddb0280c91b1014ceb"
 metafile = true
 
 [[files]]
@@ -358,6 +398,11 @@ metafile = true
 [[files]]
 file = "mods/spell-power.pw.toml"
 hash = "0691a327b8e0e4543a5dd927f2529e7df7e7adc58edd74d20cfa56cfd94dadab"
+metafile = true
+
+[[files]]
+file = "mods/structory.pw.toml"
+hash = "3c4da8a221086153d491104bba4fd8796dac92d5c3e0b2dc111a6c5d53b65484"
 metafile = true
 
 [[files]]
