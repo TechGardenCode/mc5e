@@ -93,6 +93,18 @@ pollute the tracked tree or ship to clients through `index.toml`.
     in the permanent mod register, which had to be retracted. Trap #7
     already covers Modrinth `side` values being wrong; this is the same
     source wrong in a different field. Read the jar, not the project page.
+14. **`packwiz cf add` can silently rewrite an UNRELATED existing mod entry
+    from Modrinth to CurseForge.** Observed during Task 26: adding FTB
+    Quests also rewrote `mods/architectury-api.pw.toml`, which nobody had
+    asked it to touch, from a Modrinth entry (`[download] url` +
+    `[update.modrinth]`) into a url-less `mode = "metadata:curseforge"`
+    entry with `[update.curseforge]`. packwiz said nothing, and nothing
+    broke: the mod still resolves, it has just left Modrinth, lost its
+    direct download url, and now needs packwiz-installer's CurseForge path
+    on every client for a jar that never needed it. It was caught and
+    reverted only because someone read `git status` afterwards and noticed
+    a second file modified. **Run `git status` after every `packwiz cf add`
+    and inspect everything it touched beyond the mod you asked for.**
 
 ## Where to read more
 

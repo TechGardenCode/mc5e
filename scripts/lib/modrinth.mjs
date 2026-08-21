@@ -160,7 +160,18 @@ export async function runFind(argv) {
   if (!query) { console.error('usage: node scripts/mc.mjs find "<query>"'); return 2; }
 
   const hits = await search(query);
-  if (!hits.length) { console.log(`find: nothing on Modrinth for "${query}" on ${LOADER} ${MINECRAFT_VERSION}`); return 1; }
+  if (!hits.length) {
+    // An empty result has twice been read as "no build exists" and twice been
+    // wrong — Mercenaries and Artificers and the whole FTB family are
+    // CurseForge-only with current 1.21.1 NeoForge releases, and every one of
+    // them looks exactly like this.
+    console.log(`find: nothing on Modrinth for "${query}" on ${LOADER} ${MINECRAFT_VERSION}`);
+    console.log(
+      'find: this means NOT ON MODRINTH, not that no build exists — a CurseForge-only ' +
+      'mod always looks like this. Check CurseForge before concluding anything.',
+    );
+    return 1;
+  }
 
   for (const hit of hits) {
     // One bad hit (deleted/private/rate-limited project) must not discard
