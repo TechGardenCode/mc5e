@@ -54,7 +54,18 @@ jobs:
       # depend on a human remembering, which is exactly why they belong here.
       # Full jar-level coverage needs a populated run/mods/
       # (`node scripts/mc.mjs mods`) and is a local step.
+      #
+      # `if: always()` on both steps is not cosmetic. Steps run in order and
+      # Actions abandons a job at its first failing step, so while "Verify
+      # index is current" is red — it is, for a deferred CRLF/LF hashing
+      # reason unrelated to any of this — everything below it is SKIPPED.
+      # Without the guard these two would sit in the file gating nothing,
+      # which from the outside is indistinguishable from never having added
+      # them. A protocol that never runs is not a protocol. The guard changes
+      # nothing else: the job still fails, the index step still fails on its
+      # own merits, and these steps now fail on theirs.
       - name: Mod admission audit
+        if: always()
         run: node scripts/mc.mjs audit
 
       # --offline is load-bearing here. A networked `--write` refreshes
@@ -69,6 +80,7 @@ jobs:
       # committed register.json. The stderr NOTE the run prints about those
       # unrefreshed fields is intentional — leave it visible.
       - name: Verify the mod register is current
+        if: always()
         run: |
           node scripts/mc.mjs audit --write --offline
           git diff --exit-code docs/mods/register.md docs/mods/register.json \
