@@ -22,9 +22,22 @@ export async function writeRegister(register, path = REGISTER_JSON) {
   await writeFile(path, `${JSON.stringify(register, null, 2)}\n`);
 }
 
-const cell = value => {
-  if (value === null || value === undefined || value === '') return '—';
-  return String(Array.isArray(value) ? value.join(', ') : value).replace(/\|/g, '\\|').replace(/\n/g, ' ');
+// "Checked, and the answer is nothing" and "nobody has looked" are not the
+// same fact, and rendering both as an em dash put this project's signature
+// failure mode inside the deliverable itself: absence of evidence printed
+// as evidence of absence. A reader could not tell a mod verified to have no
+// dependencies from a mod no one had examined. Two markers, explained once
+// in the legend below.
+export const ABSENT = '—';
+export const VERIFIED_EMPTY = '*(none)*';
+
+const escape = text => text.replace(/\|/g, '\\|').replace(/\n/g, ' ');
+
+export const cell = value => {
+  if (value === null || value === undefined) return ABSENT;
+  if (Array.isArray(value)) return value.length ? escape(value.join(', ')) : VERIFIED_EMPTY;
+  const text = String(value);
+  return text === '' ? VERIFIED_EMPTY : escape(text);
 };
 
 // `audit` computes machine fields (maintenanceNewestOnTarget,
@@ -46,7 +59,7 @@ const stacked = (primary, ...extras) => [cell(primary), ...extras.filter(Boolean
 const maintenanceCell = r => stacked(
   r.maintenance,
   r.maintenanceMonths === null || r.maintenanceMonths === undefined ? null : `(${r.maintenanceMonths}mo)`,
-  r.maintenanceNewestOnTarget ? `newest on target: ${cell(r.maintenanceNewestOnTarget)}` : null,
+  r.maintenanceNewestOnTarget == null ? null : `newest on target: ${cell(r.maintenanceNewestOnTarget)}`,
 );
 
 export function renderMarkdown(register) {
@@ -66,6 +79,15 @@ remember.
 
 ${records.length} record(s).
 
+**Reading the table.** \`${ABSENT}\` means the field has never been recorded — nobody has
+checked it, and an empty cell is never a pass. \`${VERIFIED_EMPTY}\` means it *was* checked
+and the answer is genuinely empty (no dependencies, no setting hits). A row reading
+\`CurseForge: not checked\` means \`CURSEFORGE_API_KEY\` was unset when the audit last
+ran, so protocol field 2 was not mechanised for that mod — set the key and re-run
+\`node scripts/mc.mjs audit --write\` to fill it in. Sub-lines under a column are
+machine-computed by \`audit\`; the line above them is the hand-written judgment they
+substantiate.
+
 `;
 
   const byTier = ['A', 'B', 'C'].map(tier => {
@@ -77,9 +99,9 @@ ${records.length} record(s).
 |---|---|---|---|---|---|---|---|---|---|
 ${rows.map(([slug, r]) =>
   `| **${cell(r.name)}**<br>\`${slug}\` | ${cell(r.need)} | ` +
-  `${stacked(r.platforms, r.curseforge ? `CurseForge: ${cell(r.curseforge)}` : null)} | ${cell(r.loader)} | ` +
+  `${stacked(r.platforms, r.curseforge == null ? null : `CurseForge: ${cell(r.curseforge)}`)} | ${cell(r.loader)} | ` +
   `${maintenanceCell(r)} | ${cell(r.alternatives)} | ${cell(r.side)} | ` +
-  `${stacked(r.setting, r.settingChecked ? `scan: ${cell(r.settingChecked)}` : null)} | ` +
+  `${stacked(r.setting, r.settingChecked == null ? null : `scan: ${cell(r.settingChecked)}`)} | ` +
   `${cell(r.dependencies)} | ${cell(r.verdict)}<br>${cell(r.verified)} |`).join('\n')}
 
 `;

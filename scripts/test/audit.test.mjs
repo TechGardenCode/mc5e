@@ -10,9 +10,9 @@ import {
   collectNestedModIds, fetchJarForInspection, partitionSettingHits,
   inspectJar, classifyDependencyProblems,
   formatMaintenanceFields, newerBuildWarning,
-  formatSummary, degradationBanner, CacheIntegrityError,
+  formatSummary, degradationBanner, JarIntegrityError, JAR_DEPENDENT_CHECKS, checkCurseForge,
 } from '../lib/audit.mjs';
-import { renderMarkdown } from '../lib/register.mjs';
+import { renderMarkdown, cell } from '../lib/register.mjs';
 import { listEntries } from '../lib/jar.mjs';
 import { summarise } from '../lib/modrinth.mjs';
 
@@ -383,7 +383,12 @@ test('inspectJar reads a jar found locally without ever calling fetchJar, regard
   let fetchCalls = 0;
   const zip = modsTomlZip('x');
   const result = await inspectJar(
-    { slug: 'x', name: 'X', filename: 'x.jar', side: 'both' },
+    // Fix round 5 (A): the pinned hash is now load-bearing — a local jar is
+    // only "inspected" once its bytes are known to be the pinned ones.
+    {
+      slug: 'x', name: 'X', filename: 'x.jar', side: 'both',
+      hashFormat: 'sha512', hash: createHash('sha512').update(zip).digest('hex'),
+    },
     {
       skipNetwork: false,
       readLocalJar: async () => zip,
@@ -641,14 +646,14 @@ test('fetchJarForInspection verifies the cached bytes against the pinned hash on
   assert.equal(calls, 0, 'a corrupt cache entry must not be silently papered over by a re-fetch');
 });
 
-test('inspectJar rethrows a cache integrity failure instead of downgrading it to a skipped-jar warning', async () => {
+test('inspectJar rethrows a jar integrity failure instead of downgrading it to a skipped-jar warning', async () => {
   await assert.rejects(
     inspectJar(
       { slug: 'x', name: 'X', filename: 'x.jar', side: 'client' },
       {
         skipNetwork: false,
         readLocalJar: async () => { throw enoent(); },
-        fetchJar: async () => { throw new CacheIntegrityError('x: sha256 mismatch — expected a, got b'); },
+        fetchJar: async () => { throw new JarIntegrityError('x: sha256 mismatch — expected a, got b'); },
       },
     ),
     /mismatch/,
@@ -666,4 +671,181 @@ test('inspectJar still downgrades an ordinary fetch failure to a skipped jar', a
   );
   assert.equal(result.skipped, true);
   assert.match(result.reason, /network fetch for inspection failed/);
+});
+
+// --- Fix round 5 (A): "inspected" must mean "verified" on the local path ---
+// M1 closed this for the cache; jars read straight out of run/mods/ were
+// still trusted unread. The realistic trigger is not tampering but ordinary
+// workflow: change a pin in mods/*.pw.toml, forget to re-run `mc.mjs mods`,
+// and the audit inspects the OLD jar while reporting against the NEW pin —
+// a false statement in the deliverable produced by a normal sequence of
+// actions. Inspecting the wrong bytes is worse than not inspecting, because
+// it looks like evidence, so a mismatch aborts rather than warns.
+
+test('inspectJar rejects a local jar whose bytes do not match the pinned hash', async () => {
+  const zip = modsTomlZip('x');
+  await assert.rejects(
+    inspectJar(
+      {
+        slug: 'x', name: 'X', filename: 'x.jar', side: 'both',
+        hashFormat: 'sha512', hash: createHash('sha512').update(Buffer.from('a different jar')).digest('hex'),
+      },
+      { skipNetwork: true, readLocalJar: async () => zip, fetchJar: async () => zip },
+    ),
+    /mismatch/,
+  );
+});
+
+test('a stale local jar names the fix rather than just failing', async () => {
+  const zip = modsTomlZip('x');
+  await assert.rejects(
+    inspectJar(
+      {
+        slug: 'x', name: 'X', filename: 'x.jar', side: 'both',
+        hashFormat: 'sha512', hash: createHash('sha512').update(Buffer.from('a different jar')).digest('hex'),
+      },
+      { skipNetwork: true, readLocalJar: async () => zip, fetchJar: async () => zip },
+    ),
+    /mc\.mjs mods/,
+  );
+});
+
+test('inspectJar accepts a local jar whose bytes match the pinned hash', async () => {
+  const zip = modsTomlZip('x');
+  const result = await inspectJar(
+    {
+      slug: 'x', name: 'X', filename: 'x.jar', side: 'both',
+      hashFormat: 'sha512', hash: createHash('sha512').update(zip).digest('hex'),
+    },
+    { skipNetwork: true, readLocalJar: async () => zip, fetchJar: async () => zip },
+  );
+  assert.equal(result.skipped, false);
+  assert.deepEqual(result.modsToml.modIds, ['x']);
+});
+
+test('inspectJar refuses to call a local jar inspected when nothing pins its hash', async () => {
+  const zip = modsTomlZip('x');
+  await assert.rejects(
+    inspectJar(
+      { slug: 'x', name: 'X', filename: 'x.jar', side: 'both' },
+      { skipNetwork: true, readLocalJar: async () => zip, fetchJar: async () => zip },
+    ),
+    /no .* hash/i,
+  );
+});
+
+// --- Fix round 5 (B): the "did not run" list must track reality -----------
+// JAR_DEPENDENT_CHECKS is what the degradation banner enumerates. Hand-
+// maintained, nothing tied it to the checks that actually exist, so a future
+// jar-level check added to run() without updating the list would be silently
+// absent from the enumeration — the same defect class the banner exists to
+// prevent, one level up. Keying the labels by check-function name lets this
+// test read run()'s real jar-inspected branch and assert the two agree in
+// BOTH directions. The marker assertions below are deliberate: if a refactor
+// moves them, this test fails loudly rather than quietly matching nothing
+// and reporting a false green (CLAUDE.md trap 2).
+
+test('every jar-dependent check called in run() has a label in JAR_DEPENDENT_CHECKS, and vice versa', async () => {
+  const source = await readFile(new URL('../lib/audit.mjs', import.meta.url), 'utf8');
+
+  const runAt = source.indexOf('export async function run(');
+  assert.notEqual(runAt, -1, 'run() not found — this test has stopped checking anything');
+  const branchAt = source.indexOf('if (inspection.skipped) {', runAt);
+  assert.notEqual(branchAt, -1, 'the jar-inspected branch marker moved — update this test, do not delete it');
+  const endAt = source.indexOf('if (!skipNetwork && entry.modrinthId)', branchAt);
+  assert.notEqual(endAt, -1, 'the end-of-branch marker moved — update this test, do not delete it');
+
+  const called = new Set([...source.slice(branchAt, endAt).matchAll(/\b(check[A-Z]\w*)\s*\(/g)].map(m => m[1]));
+  assert.ok(called.size >= 3, `expected at least the 3 known jar-level checks, found ${[...called]}`);
+
+  for (const fn of called) {
+    assert.ok(
+      Object.hasOwn(JAR_DEPENDENT_CHECKS, fn),
+      `${fn}() runs on jar bytes but has no label in JAR_DEPENDENT_CHECKS — ` +
+      'the degradation banner would not name it, so a jar-less run would not report it as skipped',
+    );
+  }
+  for (const fn of Object.keys(JAR_DEPENDENT_CHECKS)) {
+    assert.ok(called.has(fn), `${fn} is labelled as jar-dependent but run() no longer calls it`);
+  }
+});
+
+test('the degradation banner names every labelled check', () => {
+  const banner = degradationBanner({ mods: 57, skipped: 57 });
+  for (const label of Object.values(JAR_DEPENDENT_CHECKS)) assert.ok(banner.includes(label), `${label} missing`);
+});
+
+// --- Fix round 5 (C): checked-and-empty is not the same as never checked --
+// Both rendered as an em dash, byte-identical: absence of evidence rendering
+// as evidence of absence, inside the deliverable itself. A reader could not
+// tell a mod verified to have no dependencies from a mod nobody examined.
+
+test('cell renders a verified-empty value differently from an absent one', () => {
+  assert.notEqual(cell([]), cell(undefined));
+  assert.notEqual(cell(''), cell(null));
+  assert.equal(cell(undefined), cell(null));
+});
+
+test('renderMarkdown distinguishes verified-empty dependencies from never-recorded ones', () => {
+  const md = renderMarkdown({
+    records: {
+      checked: { name: 'Checked', tier: 'A', dependencies: [], verdict: 'admitted' },
+      unchecked: { name: 'Unchecked', tier: 'A', verdict: 'admitted' },
+      real: { name: 'Real', tier: 'A', dependencies: ['owo-lib', 'architectury'], verdict: 'admitted' },
+    },
+  });
+  const row = n => md.split('\n').find(l => l.includes(`**${n}**`));
+  assert.notEqual(row('Checked'), row('Unchecked'));
+  assert.match(row('Checked'), /\(none\)/);
+  assert.doesNotMatch(row('Unchecked'), /\(none\)/);
+  assert.match(row('Real'), /owo-lib, architectury/);
+});
+
+test('renderMarkdown explains both markers once, so neither has to be guessed', () => {
+  const md = renderMarkdown({ records: { x: { name: 'X', tier: 'A', verdict: 'admitted' } } });
+  assert.match(md, /never been recorded/);
+  assert.match(md, /\(none\)/);
+});
+
+test('an empty-but-present settingChecked still renders its sub-line rather than vanishing', () => {
+  const md = renderMarkdown({
+    records: { x: { name: 'X', tier: 'A', setting: 'clean', settingChecked: '', verdict: 'admitted' } },
+  });
+  assert.match(md, /scan: /);
+});
+
+// --- Fix round 5 (D): stop repeating 60 characters of instructions 57x -----
+// The unchecked state must stay visible — an unchecked field must never be
+// mistaken for a passed one — but the remedy belongs in the legend, once,
+// not in every row where it crowds out the genuinely variable facts.
+
+test('checkCurseForge reports the unchecked state tersely when no API key is set', async () => {
+  const saved = process.env.CURSEFORGE_API_KEY;
+  delete process.env.CURSEFORGE_API_KEY;
+  try {
+    const value = await checkCurseForge('Rhino');
+    assert.match(value, /not checked/);
+    assert.ok(value.length <= 20, `marker is ${value.length} chars, still boilerplate: ${value}`);
+    assert.doesNotMatch(value, /CURSEFORGE_API_KEY/);
+  } finally {
+    if (saved !== undefined) process.env.CURSEFORGE_API_KEY = saved;
+  }
+});
+
+test('renderMarkdown states the CurseForge condition once in the legend, not per row', () => {
+  const md = renderMarkdown({
+    records: {
+      a: { name: 'A', tier: 'A', curseforge: 'not checked', verdict: 'admitted' },
+      b: { name: 'B', tier: 'A', curseforge: 'not checked', verdict: 'admitted' },
+    },
+  });
+  const rows = md.split('\n').filter(l => l.startsWith('| **'));
+  assert.equal(rows.length, 2);
+  // Each row still says the field was not checked — that must never be
+  // mistaken for a pass — but the remedy appears once, in the legend.
+  for (const row of rows) {
+    assert.match(row, /CurseForge: not checked/);
+    assert.doesNotMatch(row, /CURSEFORGE_API_KEY/);
+  }
+  assert.equal(md.split('CURSEFORGE_API_KEY').length - 1, 1);
 });

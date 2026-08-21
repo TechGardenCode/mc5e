@@ -50,11 +50,35 @@ export function collectNestedModIds(buf, names) {
 // mods/*.pw.toml — the same guarantee packwiz itself gives a real install.
 const INSPECT_CACHE_DIR = join(CACHE_DIR, 'inspect');
 
-// Bytes on disk that do not match the pinned hash are corruption or
-// tampering, not a transient network problem — the one fetch-path failure
-// that must NOT be absorbed into inspectJar's "skipped, we'll warn" branch
-// and buried among dozens of routine WARN lines.
-export class CacheIntegrityError extends Error {}
+// Bytes that do not match the pinned hash are the wrong bytes, whatever
+// put them there — a stale run/mods/, a corrupt cache, tampering. This is
+// the one failure that must NOT be absorbed into inspectJar's "skipped,
+// we'll warn" branch and buried among dozens of routine WARN lines,
+// because an inspection of the wrong jar is worse than no inspection: it
+// looks like evidence.
+export class JarIntegrityError extends Error {}
+
+// "Inspected" has to mean "we know which bytes we read". Without this,
+// `57 of 57 jar(s) inspected` can be literally true while a jar is the
+// wrong version, and every field the register then records about that mod
+// is derived from bytes nobody checked. The realistic trigger is not
+// tampering but ordinary workflow: change a pin in mods/*.pw.toml, forget
+// to re-run `mc.mjs mods`, and the audit reads the OLD jar while reporting
+// against the NEW pin. A missing pin is failed the same way — an
+// unverifiable jar cannot be called verified.
+function verifyPinnedBytes(entry, buf, where, remedy) {
+  if (!entry.hash || !entry.hashFormat) {
+    throw new JarIntegrityError(
+      `${entry.slug}: no download hash pinned in mods/${entry.slug}.pw.toml, so ${where} cannot be ` +
+      'verified — nothing derived from it may be recorded as checked',
+    );
+  }
+  try {
+    verifyBuffer(buf, { algorithm: entry.hashFormat, expected: entry.hash, label: `${entry.slug} (${where})` });
+  } catch (err) {
+    throw new JarIntegrityError(`${err.message} — ${remedy}`);
+  }
+}
 
 export async function fetchJarForInspection(entry, { cacheDir = INSPECT_CACHE_DIR, fetchImpl = fetch } = {}) {
   const cachePath = join(cacheDir, entry.filename);
@@ -72,11 +96,7 @@ export async function fetchJarForInspection(entry, { cacheDir = INSPECT_CACHE_DI
   // was an accident of naming, not an enforced invariant. Now it is
   // enforced.
   if (cached) {
-    try {
-      verifyBuffer(cached, { algorithm: entry.hashFormat, expected: entry.hash, label: `${entry.slug} (cached at ${cachePath})` });
-    } catch (err) {
-      throw new CacheIntegrityError(`${err.message} — delete ${cachePath} and re-run to re-fetch`);
-    }
+    verifyPinnedBytes(entry, cached, `the cached jar at ${cachePath}`, `delete ${cachePath} and re-run to re-fetch`);
     return cached;
   }
   if (!entry.url) throw new Error(`${entry.slug}: no download url recorded in mods/*.pw.toml`);
@@ -125,7 +145,10 @@ const PSEUDO_DEPENDENCIES = new Set(['neoforge', 'forge', 'minecraft', 'java', '
 // modLoaderType 6 is NeoForge.
 export async function checkCurseForge(name) {
   const key = process.env.CURSEFORGE_API_KEY;
-  if (!key) return 'not checked — set CURSEFORGE_API_KEY to mechanise protocol field 2';
+  // Terse on purpose: this lands in all 57 rows. The remedy is stated once,
+  // in register.md's legend, rather than 57 times where it would crowd out
+  // the facts that actually vary between mods.
+  if (!key) return 'not checked';
   try {
     const url = `https://api.curseforge.com/v1/mods/search?gameId=432&classId=6`
       + `&searchFilter=${encodeURIComponent(name)}&gameVersion=1.21.1&modLoaderType=6`;
@@ -185,11 +208,20 @@ export function newerBuildWarning(entry, summary) {
 // never opened, each of these found nothing because it never ran — which
 // prints identically to finding nothing because there was nothing to find.
 // Naming them is the difference between the two.
-export const JAR_DEPENDENT_CHECKS = [
-  'dependency closure (protocol field 8)',
-  'side heuristic (protocol field 6)',
-  'setting compliance (protocol field 7)',
-];
+// Keyed by the name of the function that implements the check, so the list
+// can be held to run()'s real call sites instead of to somebody's memory: a
+// test reads the jar-inspected branch of run(), pulls out every check*()
+// it calls, and requires the two to agree in both directions. That is the
+// cheapest guard that makes an omission self-evident — a new jar-level
+// check added without a label fails the suite naming itself, and a label
+// left behind by a deleted check fails too. A registry that each check
+// registered itself with would be the same guarantee at several times the
+// machinery, for three checks.
+export const JAR_DEPENDENT_CHECKS = {
+  checkDependencies: 'dependency closure (protocol field 8)',
+  checkSideHeuristic: 'side heuristic (protocol field 6)',
+  checkSetting: 'setting compliance (protocol field 7)',
+};
 
 // CI has no run/mods/ at all, so there EVERY jar-level check is vacuous and
 // the run still prints "0 failure(s)" and exits 0 — a skipped check reading
@@ -200,7 +232,7 @@ export const JAR_DEPENDENT_CHECKS = [
 // alone can be missed; both cannot.
 export function formatSummary({ mods, records, failures, warnings, fetched, skipped }) {
   const coverage = skipped > 0
-    ? `${skipped} of ${mods} jar(s) UNINSPECTED — ${JAR_DEPENDENT_CHECKS.join(', ')} did not run for them`
+    ? `${skipped} of ${mods} jar(s) UNINSPECTED — ${Object.values(JAR_DEPENDENT_CHECKS).join(', ')} did not run for them`
     : `${mods} of ${mods} jar(s) inspected`;
   return `audit: ${mods} mod(s), ${records} record(s), ${failures} failure(s), `
     + `${warnings} warning(s), ${fetched} jar(s) fetched for inspection, ${coverage}`;
@@ -218,7 +250,7 @@ export function degradationBanner({ mods, skipped }) {
     total
       ? 'No jar was opened, so none of these checks ran at all:'
       : 'These checks did not run for the uninspected mods:',
-    ...JAR_DEPENDENT_CHECKS.map(c => `  - ${c}`),
+    ...Object.values(JAR_DEPENDENT_CHECKS).map(c => `  - ${c}`),
     total
       ? 'A "0 failure(s)" result from this run means those checks found nothing'
       : 'A clean result for those mods means those checks found nothing',
@@ -297,11 +329,19 @@ export async function inspectJar(entry, {
   readLocalJar = filename => readFile(join(RUN_MODS_DIR, filename)),
   fetchJar = fetchJarForInspection,
 } = {}) {
+  let local = null;
   try {
-    const buf = await readLocalJar(entry.filename);
-    return inspectBuffer(buf);
+    local = await readLocalJar(entry.filename);
   } catch (err) {
     if (err.code !== 'ENOENT') throw err;
+  }
+  if (local) {
+    verifyPinnedBytes(
+      entry, local, `the jar in run/mods/ (${entry.filename})`,
+      'the jar in run/mods/ is not the bytes mods/*.pw.toml pins; the usual cause is a changed pin ' +
+      'with a stale run/mods/, so re-run `node scripts/mc.mjs mods`',
+    );
+    return inspectBuffer(local);
   }
 
   if (entry.side !== 'client') {
@@ -317,11 +357,11 @@ export async function inspectJar(entry, {
     const buf = await fetchJar(entry);
     return inspectBuffer(buf, { fetched: true });
   } catch (err) {
-    // A cache entry whose bytes don't match the pinned hash is not a fetch
+    // Bytes that don't match the pinned hash are not a fetch
     // that failed — it is evidence something is wrong with the bytes on
     // disk. Downgrading that to one more WARN in a run that already prints
     // dozens is exactly the swallowing this round exists to stop.
-    if (err instanceof CacheIntegrityError) throw err;
+    if (err instanceof JarIntegrityError) throw err;
     return { skipped: true, reason: `not in run/mods/ (client-side), and the network fetch for inspection failed: ${err.message}` };
   }
 }
