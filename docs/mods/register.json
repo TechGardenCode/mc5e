@@ -1,3 +1,479 @@
 {
-  "records": {}
+  "records": {
+    "accessories": {
+      "name": "Accessories",
+      "tier": "C",
+      "need": "dependency — required by spell-engine (declares modId \"accessories\"); also named in foundation §10 as the attunement layer",
+      "parents": [
+        "spell-engine"
+      ],
+      "platforms": "Modrinth, pinned; CurseForge per sub-line. Field 2 gates a choice between candidates — a hard dependency is not one",
+      "alternatives": "Curios — rejected in foundation §10: Spell Engine's declared hard dependency is Accessories, and running both would mean two competing accessory systems. Known migration debt: Curios has 26.x builds, Accessories does not",
+      "side": "both",
+      "verdict": "admitted",
+      "verified": "2026-08-20",
+      "notes": "Tier C depth (existence, version, parent) is what a hard dependency earns. Its gameplay role — attunement slots — is a design pillar and deserves a Tier A content pass later; this record is not one.",
+      "settingChecked": "clean",
+      "maintenance": "2026-02-06",
+      "maintenanceMonths": 6,
+      "maintenanceNewestOnTarget": "beta, 2026-02-06 (6mo)",
+      "curseforge": "not checked",
+      "dependencies": [
+        "owo"
+      ],
+      "loader": "neoforge (declared in META-INF/neoforge.mods.toml)"
+    },
+    "almanac": {
+      "name": "Almanac",
+      "tier": "C",
+      "need": "dependency — required by lmd (Let Me Despawn)",
+      "parents": [
+        "lmd"
+      ],
+      "platforms": "Modrinth, pinned; CurseForge per sub-line. Field 2 gates a choice between candidates — a hard dependency is not one",
+      "alternatives": "none — a hard dependency, not a choice",
+      "side": "server",
+      "verdict": "admitted",
+      "verified": "2026-08-20",
+      "notes": "One of the three mods §8.1 flags as present with no explanation in any spec. The explanation is that Let Me Despawn declares it. Ships no assets/ and no data/ — pure code, consistent with side=\"server\".",
+      "settingChecked": "clean",
+      "maintenance": "2026-01-19",
+      "maintenanceMonths": 7,
+      "maintenanceNewestOnTarget": "release, 2026-01-19 (7mo)",
+      "curseforge": "not checked",
+      "dependencies": [],
+      "loader": "neoforge (declared in META-INF/neoforge.mods.toml)"
+    },
+    "architectury-api": {
+      "name": "Architectury API",
+      "tier": "C",
+      "need": "dependency — required by epic-knights-shields-armor-and-weapons, simply-swords, simply-tooltips",
+      "parents": [
+        "epic-knights-shields-armor-and-weapons",
+        "simply-swords",
+        "simply-tooltips"
+      ],
+      "platforms": "Modrinth, pinned; CurseForge per sub-line. Field 2 gates a choice between candidates — a hard dependency is not one",
+      "alternatives": "none — a hard dependency, not a choice",
+      "side": "both",
+      "verdict": "admitted",
+      "verified": "2026-08-20",
+      "notes": "simply-tooltips is a parent the pre-computed dependency graph missed, because it was the pack's only side=\"client\" mod and so was never in run/mods/ to be read.",
+      "settingChecked": "clean",
+      "maintenance": "2026-07-23",
+      "maintenanceMonths": 0,
+      "maintenanceNewestOnTarget": "release, 2026-07-23 (0mo)",
+      "curseforge": "not checked",
+      "dependencies": [],
+      "loader": "neoforge (declared in META-INF/neoforge.mods.toml)"
+    },
+    "azurelib-armor": {
+      "name": "AzureLib Armor",
+      "tier": "C",
+      "need": "dependency — required by nine RPG-class mods: archers, archers-expansion, armory-rpg-series, berserker-rpg-class, forcemaster-rpg-class, paladins-and-priests, rogues-and-warriors, witcher-rpg-class, wizards",
+      "parents": [
+        "archers",
+        "archers-expansion",
+        "armory-rpg-series",
+        "berserker-rpg-class",
+        "forcemaster-rpg-class",
+        "paladins-and-priests",
+        "rogues-and-warriors",
+        "witcher-rpg-class",
+        "wizards"
+      ],
+      "platforms": "Modrinth, pinned; CurseForge per sub-line. Field 2 gates a choice between candidates — a hard dependency is not one",
+      "alternatives": "none — a hard dependency, not a choice",
+      "side": "both",
+      "verdict": "admitted",
+      "verified": "2026-08-20",
+      "notes": "In no spec, but the most heavily depended-on library in the pack: the armour-rendering layer under the whole RPG Series. Ships no assets/ and no data/.",
+      "settingChecked": "clean",
+      "maintenance": "2026-03-23",
+      "maintenanceMonths": 4,
+      "maintenanceNewestOnTarget": "release, 2026-03-23 (4mo)",
+      "curseforge": "not checked",
+      "dependencies": [],
+      "loader": "neoforge (declared in META-INF/neoforge.mods.toml)"
+    },
+    "bundle-api": {
+      "name": "Bundle API",
+      "tier": "C",
+      "need": "dependency — required by archers (declares modId \"bundleapi\")",
+      "parents": [
+        "archers"
+      ],
+      "platforms": "Modrinth, pinned; CurseForge per sub-line. Field 2 gates a choice between candidates — a hard dependency is not one",
+      "alternatives": "none — a hard dependency, not a choice",
+      "side": "both",
+      "verdict": "admitted",
+      "verified": "2026-08-20",
+      "notes": "The pre-computed graph called this an ORPHAN, and a Tier C orphan is a cut. It is not one: archers declares \"bundleapi\" and this jar provides it at top level. The graph missed it because runes ALSO ships bundleapi as a jar-in-jar, and attributing the id to the nested copy leaves the standalone jar looking parentless. That redundancy is real and worth a later look — runes' bundled copy may make this jar removable — but removing a declared dependency on a jar-in-jar resolution guess is not a Tier C judgment.",
+      "settingChecked": "clean",
+      "maintenance": "2025-09-17",
+      "maintenanceMonths": 11,
+      "maintenanceNewestOnTarget": "release, 2025-09-17 (11mo)",
+      "curseforge": "not checked",
+      "dependencies": [],
+      "loader": "neoforge (declared in META-INF/neoforge.mods.toml)"
+    },
+    "cloth-config": {
+      "name": "Cloth Config API",
+      "tier": "C",
+      "need": "dependency — required by better-combat, epic-knights-shields-armor-and-weapons, spell-engine",
+      "parents": [
+        "better-combat",
+        "epic-knights-shields-armor-and-weapons",
+        "spell-engine"
+      ],
+      "platforms": "Modrinth, pinned; CurseForge per sub-line. Field 2 gates a choice between candidates — a hard dependency is not one",
+      "alternatives": "none — a hard dependency, not a choice",
+      "side": "both",
+      "verdict": "admitted",
+      "verified": "2026-08-20",
+      "notes": "",
+      "settingChecked": "clean",
+      "maintenance": "2024-09-16",
+      "maintenanceMonths": 23,
+      "maintenanceNewestOnTarget": "release, 2024-09-16 (23mo)",
+      "curseforge": "not checked",
+      "dependencies": [],
+      "loader": "neoforge (declared in META-INF/neoforge.mods.toml)"
+    },
+    "forgified-fabric-api": {
+      "name": "Forgified Fabric API",
+      "tier": "C",
+      "need": "dependency — required by spell-engine (declares modId \"forgified_fabric_api\"); its bundled fabric_api_base also satisfies dungeon-difficulty, runes and spell-power",
+      "parents": [
+        "spell-engine"
+      ],
+      "platforms": "Modrinth, pinned; CurseForge per sub-line. Field 2 gates a choice between candidates — a hard dependency is not one",
+      "alternatives": "none — a hard dependency, not a choice",
+      "side": "both",
+      "verdict": "admitted",
+      "verified": "2026-08-20",
+      "notes": "Named in foundation §10 among Spell Engine's hard dependencies. Parentage is only partly crisp, and this record says so rather than guessing: dungeon-difficulty, runes and spell-power require \"fabric_api_base\", which no jar in the pack provides at top level and which BOTH this jar and owo-lib bundle as a jar-in-jar. Which copy actually loads is a jar-in-jar resolution question this record does not settle, so those three are recorded as consumers of the id rather than as parents of a specific jar. The direct, unambiguous parent is spell-engine.",
+      "settingChecked": "clean",
+      "maintenance": "2026-08-18",
+      "maintenanceMonths": 0,
+      "maintenanceNewestOnTarget": "release, 2026-08-18 (0mo)",
+      "curseforge": "not checked",
+      "dependencies": [],
+      "loader": "neoforge (declared in META-INF/neoforge.mods.toml)"
+    },
+    "fzzy-config": {
+      "name": "Fzzy Config",
+      "tier": "C",
+      "need": "dependency — required by simply-swords, simply-tooltips",
+      "parents": [
+        "simply-swords",
+        "simply-tooltips"
+      ],
+      "platforms": "Modrinth, pinned; CurseForge per sub-line. Field 2 gates a choice between candidates — a hard dependency is not one",
+      "alternatives": "none — a hard dependency, not a choice",
+      "side": "both",
+      "verdict": "admitted",
+      "verified": "2026-08-20",
+      "notes": "simply-tooltips is a parent the pre-computed graph missed (client-only, never in run/mods/). fzzy-config declares its own kotlinforforge dependency with the legacy `mandatory = true` key rather than `type = \"required\"`; an untyped dependency defaults to required, so it is still counted.",
+      "settingChecked": "clean",
+      "maintenance": "2026-02-03",
+      "maintenanceMonths": 6,
+      "maintenanceNewestOnTarget": "release, 2026-02-03 (6mo)",
+      "curseforge": "not checked",
+      "dependencies": [
+        "kotlinforforge"
+      ],
+      "loader": "neoforge (declared in META-INF/neoforge.mods.toml)"
+    },
+    "gottschcore": {
+      "name": "GottschCore",
+      "tier": "C",
+      "need": "dependency — required by mob-dice-attributes",
+      "parents": [
+        "mob-dice-attributes"
+      ],
+      "platforms": "Modrinth, pinned; CurseForge per sub-line. Field 2 gates a choice between candidates — a hard dependency is not one",
+      "alternatives": "none — a hard dependency, not a choice",
+      "side": "both",
+      "verdict": "admitted",
+      "verified": "2026-08-20",
+      "notes": "One of the three mods §8.1 flags as present with no explanation in any spec. The explanation is Mob Dice Attributes, which foundation §10 does require. Ships no assets/ and no data/.",
+      "settingChecked": "clean",
+      "maintenance": "2026-06-05",
+      "maintenanceMonths": 2,
+      "maintenanceNewestOnTarget": "release, 2026-06-05 (2mo)",
+      "curseforge": "not checked",
+      "dependencies": [],
+      "loader": "neoforge (declared in META-INF/neoforge.mods.toml)"
+    },
+    "kotlin-for-forge": {
+      "name": "Kotlin for Forge",
+      "tier": "C",
+      "need": "dependency — required by fzzy-config (declares modId \"kotlinforforge\")",
+      "parents": [
+        "fzzy-config"
+      ],
+      "platforms": "Modrinth, pinned; CurseForge per sub-line. Field 2 gates a choice between candidates — a hard dependency is not one",
+      "alternatives": "none — a hard dependency, not a choice",
+      "side": "both",
+      "verdict": "admitted",
+      "verified": "2026-08-20",
+      "notes": "This jar has NO top-level META-INF/neoforge.mods.toml at all — its \"kotlinforforge\" id lives in a nested META-INF/jarjar/ jar. A top-level-only read of the pack therefore shows it providing nothing and reports it as a parentless library, i.e. a cut. It is not: fzzy-config declares it, and the nested read finds the id.",
+      "settingChecked": "clean",
+      "maintenance": "2026-06-28",
+      "maintenanceMonths": 1,
+      "maintenanceNewestOnTarget": "release, 2026-06-28 (1mo)",
+      "curseforge": "not checked"
+    },
+    "more-rpg-library": {
+      "name": "More RPG Library",
+      "tier": "C",
+      "need": "dependency — required by berserker-rpg-class, forcemaster-rpg-class, witcher-rpg-class",
+      "parents": [
+        "berserker-rpg-class",
+        "forcemaster-rpg-class",
+        "witcher-rpg-class"
+      ],
+      "platforms": "Modrinth, pinned; CurseForge per sub-line. Field 2 gates a choice between candidates — a hard dependency is not one",
+      "alternatives": "none — a hard dependency, not a choice",
+      "side": "both",
+      "verdict": "admitted",
+      "verified": "2026-08-20",
+      "notes": "Named in foundation §10 as part of the More RPG Classes family. \"Library\" understates it: the jar ships 328 assets/ and 95 data/ files, so it carries real content and belongs in a Tier A implementation review as well. Tier C settles its right to exist (three declared parents); it does not settle what it adds to the game.",
+      "settingChecked": "clean",
+      "maintenance": "2026-08-18",
+      "maintenanceMonths": 0,
+      "maintenanceNewestOnTarget": "beta, 2026-08-18 (0mo)",
+      "curseforge": "not checked",
+      "dependencies": [
+        "spell_engine"
+      ],
+      "loader": "neoforge (declared in META-INF/neoforge.mods.toml)"
+    },
+    "owo-lib": {
+      "name": "oωo (owo-lib)",
+      "tier": "C",
+      "need": "dependency — required by accessories (declares modId \"owo\")",
+      "parents": [
+        "accessories"
+      ],
+      "platforms": "Modrinth, pinned; CurseForge per sub-line. Field 2 gates a choice between candidates — a hard dependency is not one",
+      "alternatives": "none — a hard dependency, not a choice",
+      "side": "both",
+      "verdict": "admitted",
+      "verified": "2026-08-20",
+      "notes": "Also bundles fabric_api_base as a jar-in-jar, the same id forgified-fabric-api bundles — see that record for why dungeon-difficulty, runes and spell-power are not attributed to either jar as parents. accessories is the unambiguous parent.",
+      "settingChecked": "clean",
+      "maintenance": "2025-07-19",
+      "maintenanceMonths": 13,
+      "maintenanceNewestOnTarget": "beta, 2025-07-19 (13mo)",
+      "curseforge": "not checked",
+      "dependencies": [],
+      "loader": "neoforge (declared in META-INF/neoforge.mods.toml)"
+    },
+    "playeranimator": {
+      "name": "playerAnimator",
+      "tier": "C",
+      "need": "dependency — required by better-combat, combat-roll, spell-engine",
+      "parents": [
+        "better-combat",
+        "combat-roll",
+        "spell-engine"
+      ],
+      "platforms": "Modrinth, pinned; CurseForge per sub-line. Field 2 gates a choice between candidates — a hard dependency is not one",
+      "alternatives": "none — a hard dependency, not a choice",
+      "side": "both",
+      "verdict": "admitted",
+      "verified": "2026-08-20",
+      "notes": "The animation layer under all three of foundation §10's first-party combat and magic mods.",
+      "settingChecked": "clean",
+      "maintenance": "2025-12-28",
+      "maintenanceMonths": 7,
+      "maintenanceNewestOnTarget": "beta, 2025-12-28 (7mo)",
+      "curseforge": "not checked",
+      "dependencies": [],
+      "loader": "neoforge (declared in META-INF/neoforge.mods.toml)"
+    },
+    "ranged-weapon-api": {
+      "name": "Ranged Weapon API",
+      "tier": "C",
+      "need": "dependency — required by archers, armory-rpg-series, arsenal-rpg-series, jewelry, relics-rpg",
+      "parents": [
+        "archers",
+        "armory-rpg-series",
+        "arsenal-rpg-series",
+        "jewelry",
+        "relics-rpg"
+      ],
+      "platforms": "Modrinth, pinned; CurseForge per sub-line. Field 2 gates a choice between candidates — a hard dependency is not one",
+      "alternatives": "none — a hard dependency, not a choice",
+      "side": "both",
+      "verdict": "admitted",
+      "verified": "2026-08-20",
+      "notes": "",
+      "settingChecked": "clean",
+      "maintenance": "2026-08-19",
+      "maintenanceMonths": 0,
+      "maintenanceNewestOnTarget": "release, 2026-08-19 (0mo)",
+      "curseforge": "not checked",
+      "dependencies": [],
+      "loader": "neoforge (declared in META-INF/neoforge.mods.toml)"
+    },
+    "rhino": {
+      "name": "Rhino",
+      "tier": "C",
+      "need": "dependency — required by kubejs",
+      "parents": [
+        "kubejs"
+      ],
+      "platforms": "Modrinth, pinned; CurseForge per sub-line. Field 2 gates a choice between candidates — a hard dependency is not one",
+      "alternatives": "none — a hard dependency, not a choice",
+      "side": "both",
+      "verdict": "admitted",
+      "verified": "2026-08-20",
+      "notes": "KubeJS's JavaScript engine. Foundation §10 requires KubeJS, so this is required transitively.",
+      "settingChecked": "clean",
+      "maintenance": "2026-06-08",
+      "maintenanceMonths": 2,
+      "maintenanceNewestOnTarget": "beta, 2026-07-19 (1mo)",
+      "curseforge": "not checked",
+      "dependencies": [],
+      "loader": "neoforge (declared in META-INF/neoforge.mods.toml)"
+    },
+    "runes": {
+      "name": "Runes",
+      "tier": "C",
+      "need": "dependency — required by paladins-and-priests, wizards; also named in foundation §10 among Spell Engine's hard dependencies",
+      "parents": [
+        "paladins-and-priests",
+        "wizards"
+      ],
+      "platforms": "Modrinth, pinned; CurseForge per sub-line. Field 2 gates a choice between candidates — a hard dependency is not one",
+      "alternatives": "none — a hard dependency, not a choice",
+      "side": "both",
+      "verdict": "admitted",
+      "verified": "2026-08-20",
+      "notes": "Ships 41 assets/ and 36 data/ files — rune items are content, and the spell-cost design leans on them, so a Tier A pass is warranted beyond this record. Its own required dependency is fabric_api_base, provided only by jar-in-jar copies inside forgified-fabric-api and owo-lib. It additionally bundles bundleapi as a jar-in-jar, which is why the pre-computed graph mis-attributed archers' bundleapi requirement here rather than to the standalone bundle-api jar.",
+      "settingChecked": "clean",
+      "maintenance": "2026-08-12",
+      "maintenanceMonths": 0,
+      "maintenanceNewestOnTarget": "release, 2026-08-12 (0mo)",
+      "curseforge": "not checked",
+      "dependencies": [
+        "fabric_api_base"
+      ],
+      "loader": "neoforge (declared in META-INF/neoforge.mods.toml)"
+    },
+    "simply-tooltips": {
+      "name": "Simply Tooltips",
+      "tier": "C",
+      "need": "dependency — required by simply-swords (declares modId \"simplytooltips\", type required)",
+      "parents": [
+        "simply-swords"
+      ],
+      "platforms": "Modrinth, pinned; CurseForge per sub-line. Field 2 gates a choice between candidates — a hard dependency is not one",
+      "alternatives": "none — a hard dependency, not a choice",
+      "side": "both — corrected from \"client\" on 2026-08-20; see notes",
+      "verdict": "admitted",
+      "verified": "2026-08-20",
+      "notes": "CLAUDE.md trap #7, resolved by inspecting the jar rather than trusting the metadata. mods/simply-tooltips.pw.toml declared side=\"client\" and the audit's side heuristic fired on three data/ paths. Two of the three are directory entries; the real file is data/simplytooltips/tags/item/simply_swords_compat.json, an item tag whose single value is #simplyswords:uniques. Item tags reach a client only through the server's tag-sync packet, so on a dedicated server without this jar the tag is undefined and net.sweenus.simplytooltips.client.tooltip.SimplySwordsCompatTooltipProvider — the only class in the jar that references that tag id — matches nothing. The feature would fail silently, and invisibly to a headless server: trap #7 exactly. Shipping it server-side is safe: simplytooltips.mixins.json declares both of its mixins under \"client\", so none is applied on a dedicated server, and its own dependencies (architectury, fzzy_config) are already side=both in the pack. Corrected to side=\"both\".",
+      "settingChecked": "clean",
+      "maintenance": "2026-03-06",
+      "maintenanceMonths": 5,
+      "maintenanceNewestOnTarget": "release, 2026-03-06 (5mo)",
+      "curseforge": "not checked",
+      "dependencies": [
+        "architectury",
+        "fzzy_config"
+      ],
+      "loader": "neoforge (declared in META-INF/neoforge.mods.toml)"
+    },
+    "spell-power": {
+      "name": "Spell Power Attributes",
+      "tier": "C",
+      "need": "dependency — required by jewelry, spell-engine; also named in foundation §10 among Spell Engine's hard dependencies",
+      "parents": [
+        "jewelry",
+        "spell-engine"
+      ],
+      "platforms": "Modrinth, pinned; CurseForge per sub-line. Field 2 gates a choice between candidates — a hard dependency is not one",
+      "alternatives": "none — a hard dependency, not a choice",
+      "side": "both",
+      "verdict": "admitted",
+      "verified": "2026-08-20",
+      "notes": "Ships 21 assets/ and 34 data/ files. One side of the attribute-stacking hazard the mod-landscape research flags at line 440, where several attribute systems push vanilla ranges at once. That overlap is the overlap-map work in §8.4, not this record's.",
+      "settingChecked": "clean",
+      "maintenance": "2026-08-12",
+      "maintenanceMonths": 0,
+      "maintenanceNewestOnTarget": "release, 2026-08-12 (0mo)",
+      "curseforge": "not checked",
+      "dependencies": [
+        "fabric_api_base"
+      ],
+      "loader": "neoforge (declared in META-INF/neoforge.mods.toml)"
+    },
+    "structure-pool-api": {
+      "name": "Structure Pool API",
+      "tier": "C",
+      "need": "dependency — required by rogues-and-warriors, village-taverns, wizards",
+      "parents": [
+        "rogues-and-warriors",
+        "village-taverns",
+        "wizards"
+      ],
+      "platforms": "Modrinth, pinned; CurseForge per sub-line. Field 2 gates a choice between candidates — a hard dependency is not one",
+      "alternatives": "none — a hard dependency, not a choice",
+      "side": "both",
+      "verdict": "admitted",
+      "verified": "2026-08-20",
+      "notes": "In no spec, but three mods foundation §10 does require declare it — it is how they inject into vanilla village structure pools. Ships no assets/ and no data/.",
+      "settingChecked": "clean",
+      "maintenance": "2025-10-24",
+      "maintenanceMonths": 9,
+      "maintenanceNewestOnTarget": "release, 2025-10-24 (9mo)",
+      "curseforge": "not checked",
+      "dependencies": [],
+      "loader": "neoforge (declared in META-INF/neoforge.mods.toml)"
+    },
+    "attributes": {
+      "name": "Pufferfish's Attributes",
+      "tier": "C",
+      "need": "none — no foundation §10 requirement, and nothing in the pack declares modId \"puffish_attributes\" as a dependency, required or optional",
+      "parents": [],
+      "platforms": "Modrinth (project FCFcFw09, 0.8.2, 2026-01-30 per the mod-landscape research); not pursued further, the mod is being removed",
+      "alternatives": "n/a — cut, so nothing has to replace it. The job it might have done is already contested ground: Spell Power Attributes and the vanilla attribute system both occupy it",
+      "side": "both",
+      "verdict": "cut",
+      "verified": "2026-08-20",
+      "notes": "Removed 2026-08-20 by author decision (`packwiz remove attributes`). Four facts behind it, all verified this session. (1) No §10 requirement names it. (2) Nothing in the pack depends on it — no mods.toml declares puffish_attributes, required or optional. (3) It ships no content: 0 recipes, 0 item models, 0 loot tables in the jar. (4) The mod-landscape research rates it \"Low as scores\" and records its core capability as unverified — whether authors can define brand-new attributes in JSON, the only reason we would want it, could not be confirmed because its docs pages 404'd. It also contributes to the documented attribute-stacking hazard at research line 440, where Apothic Attributes, Pufferfish's Attributes, Spell Power and Origins AttributePowers all push vanilla attribute ranges at once. A mod with no requirement, no dependent, no content and an unverified headline feature has nothing holding it in the pack."
+    },
+    "shield-api": {
+      "name": "Shield API",
+      "tier": "C",
+      "need": "none — a true-orphan library: nothing in the pack declares modId \"shield_api\" as a dependency, required or optional, and no spec or research document mentions it",
+      "parents": [],
+      "platforms": "Modrinth (project y9clIFY4, 2.2.0); not pursued further, the mod is being removed",
+      "alternatives": "n/a — cut, and nothing has to replace it: arsenal-rpg-series and paladins-and-priests each already ship their own shield_api as a jar-in-jar",
+      "side": "both",
+      "verdict": "cut",
+      "verified": "2026-08-20",
+      "notes": "Removed 2026-08-20 (`packwiz remove shield-api`). §8.3's Tier C rule is that no parent means cut, and this is the pack's one library with genuinely no parent: no mods.toml in the pack declares shield_api, it appears in neither the foundation spec nor the mod-landscape research, and it ships no assets/, no data/, 0 recipes and 0 models. The removal is low-risk in a second, independent way: arsenal-rpg-series and paladins-and-priests both bundle shield_api as a nested jar-in-jar, so anything reaching for the id at runtime still finds it. git keeps the file if this turns out to be wrong."
+    },
+    "artifacts": {
+      "name": "Artifacts",
+      "tier": "A",
+      "need": "foundation §10, Items/loot/world: \"Artifacts — Wondrous items, the found half: passive worn trinkets recovered from dungeon chests\". That row was added 2026-08-20 by this audit, together with the §11 divergence row recording the decision",
+      "parents": [],
+      "verdict": "admitted",
+      "verified": "2026-08-20",
+      "notes": "Task 21 scope only. Artifacts was in mods/ with no §10 requirement and nothing declaring it as a dependency — an orphan, which §8.1 cuts unless it earns a spec change. The author chose to keep it, so the spec change was written rather than the admission assumed: a §10 row naming what it serves, and a §11 divergence row dated 2026-08-20 with the rationale. It is content, not a library, so it is filed Tier A despite §8.3's Tier C list naming it; the rest of the protocol — platforms, alternatives sweep, side, setting judgment, implementation review — is Task 23's Tier A pass and is deliberately left unrecorded here rather than guessed. The em dashes in those columns mean nobody has checked yet, which is the truth.",
+      "settingChecked": "clean",
+      "maintenance": "2026-08-19",
+      "maintenanceMonths": 0,
+      "maintenanceNewestOnTarget": "release, 2026-08-19 (0mo)",
+      "curseforge": "not checked",
+      "dependencies": [],
+      "loader": "neoforge (declared in META-INF/neoforge.mods.toml)"
+    }
+  }
 }

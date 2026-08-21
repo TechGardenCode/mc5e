@@ -277,7 +277,8 @@ Better Combat and Combat Roll share an author with Spell Engine and the RPG Seri
 | Apotheosis · Apothic Attributes · AttributeFix | Affixes, rarity tiers, attribute framework — **requires tuning, see below** |
 | **Accessories** | Attunement slots |
 | Simply Swords · Epic Knights | Medieval weapon and armour breadth |
-| Jewelry · Relics · Arsenal · Armory | Wondrous items |
+| Jewelry · Relics · Arsenal · Armory | Wondrous items — the crafted and class-facing half |
+| **Artifacts** | Wondrous items — the *found* half: passive worn trinkets recovered from dungeon chests |
 | Lootr | Per-player dungeon loot |
 | Village Taverns · Gazebos · Structory | Settlements and ambience |
 | Dungeon Difficulty | Location-based CR scaling with matching rewards |
@@ -364,6 +365,7 @@ Deliberate departures from 5e, with rationale. Nothing here is accidental.
 | Short rest = 1 hour | 5 seconds at a campfire | Idle time is unacceptable friction in action combat |
 | Levelling from any XP source | Challenges only; crafting feeds skills | Matches 5e intent and removes exploit surface by construction |
 | Dwarven Resilience: advantage on saves vs poison + resistance to poison damage | Full immunity to the poison status effect (`neoorigins:effect_immunity`) | Vanilla has no damage-type-resistance hook independent of the poison status effect itself, and Origins content packs have no "advantage on a saving throw type" primitive either — `effect_immunity` is the closest native mechanism. Strictly stronger than RAW (immunity vs. a 50% shrug + half damage); flagged here rather than left as a silent upgrade. Found during final review (config/originpacks/mc5e/data/mc5e/origins/powers/dwarf_resilience.json); already explained in that pack's own pack.mcmeta, moved here per this section's own rule. |
+| Wondrous items are chosen by the DM from the DMG tables, and the strongest ones cost an attunement slot | Artifacts' fixed, mod-authored set of worn trinkets, found in dungeon chests, none of them consuming an attunement slot | Admitted **2026-08-20** during the Phase 3 mod audit. Artifacts was already in `mods/` with no §10 requirement behind it and nothing in the pack declaring it as a dependency — an orphan, which §8.1 of the pack-baseline design says is cut unless it earns a spec change. It earns one: §10 covered wondrous items only from the crafted/class-facing side (Jewelry · Relics · Arsenal · Armory), and nothing supplied the *found* side — treasure that makes opening a chest matter, which is most of what the 5e wondrous-item tables are for. The divergences are that the item list is the mod author's rather than the DMG's, and that the items sit outside attunement, so they add power on top of an attuned build instead of competing with it. Accepted for now because the set is small and passive; if it out-scales class features it is a tuning target, not a pillar. The alternative — authoring an equivalent loot layer by hand — is §12 work nobody has budgeted. |
 
 ---
 

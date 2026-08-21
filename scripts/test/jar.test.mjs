@@ -253,14 +253,33 @@ test('every jar in run/mods parses to a non-empty modIds list, or reports no tom
   assert.deepEqual(emptyModIds, [], `jars that parsed to an empty modIds list: ${emptyModIds.join(', ')}`);
 });
 
-test('an incompatible dependency is never recorded as required (puffish_attributes vs puffish_skills)', { skip: !existsSync(RUN_MODS_FOR_TEST) }, () => {
+// The synthetic fixtures above prove the parser can bucket an incompatible
+// dependency; this proves it does so on the real bytes NeoForge mod authors
+// actually ship, which is where the original bug came from. It used to name
+// one jar — puffish_attributes, whose mods.toml declares puffish_skills
+// incompatible — and that jar was cut from the pack by the Phase 3 mod audit,
+// which turned a green suite red for a reason that had nothing to do with the
+// parser. Pinning a parser test to one mod's continued membership of the pack
+// is the wrong coupling, so it now sweeps every jar present. The
+// at-least-one-jar assertion is the integrity check: without it a pack that
+// happened to contain no incompatible declaration would pass this vacuously,
+// which is the "a skipped check reads as a pass" failure this project keeps
+// tripping over.
+test('no jar in run/mods records an incompatible dependency as required', { skip: !existsSync(RUN_MODS_FOR_TEST) }, () => {
   const jars = readdirSync(RUN_MODS_FOR_TEST).filter(f => f.endsWith('.jar'));
-  const puffishJar = jars.find(f => /puffish[_-]?attributes/i.test(f));
-  assert.ok(puffishJar, 'expected a puffish_attributes jar in run/mods');
-  const buf = readFileSync(join(RUN_MODS_FOR_TEST, puffishJar));
-  const parsed = readModsToml(buf);
-  assert.ok(!parsed.requiredDependencies.includes('puffish_skills'),
-    'puffish_skills is an incompatible-range dependency, not a required one');
-  assert.ok(parsed.incompatibleDependencies.includes('puffish_skills'),
-    'expected puffish_skills to show up as an incompatible dependency');
+  const withIncompatible = [];
+  const leaked = [];
+  for (const jar of jars) {
+    const parsed = readModsToml(readFileSync(join(RUN_MODS_FOR_TEST, jar)));
+    if (!parsed?.incompatibleDependencies.length) continue;
+    withIncompatible.push(`${jar} (${parsed.incompatibleDependencies.join(', ')})`);
+    for (const id of parsed.incompatibleDependencies) {
+      if (parsed.requiredDependencies.includes(id)) leaked.push(`${jar}: ${id}`);
+    }
+  }
+  assert.ok(withIncompatible.length > 0,
+    'no jar in run/mods declares an incompatible dependency, so this test proved nothing — ' +
+    'check that run/mods is populated (node scripts/mc.mjs mods) before trusting a pass');
+  assert.deepEqual(leaked, [],
+    `incompatible ids that also landed in requiredDependencies: ${leaked.join('; ')}`);
 });

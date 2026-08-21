@@ -30,7 +30,7 @@ hash = "ebce537013e5b3c8c44cbb2edeceff854cf195a4bf93e827898b8e9c1c8d67c9"
 
 [[files]]
 file = "kubejs/data/mc5e/function/test/init.mcfunction"
-hash = "58804df006ff84a16e88aa2cb68fc85ee48eb915007cfe0cd051d34f6021dffe"
+hash = "f966595657e92634a53787ef873e82d682e142660527d75c9e570039ee321aed"
 
 [[files]]
 file = "kubejs/data/mc5e/function/test/run_all.mcfunction"
@@ -98,11 +98,6 @@ metafile = true
 [[files]]
 file = "mods/artifacts.pw.toml"
 hash = "f0430317c2b486e9266ab8977291cd07bd2436a320666c7262ad8e6357ddab76"
-metafile = true
-
-[[files]]
-file = "mods/attributes.pw.toml"
-hash = "a01b554d5cc6caf3d08e0df1340dd00c9ed1c36b341a9a4da41003ad7385f1b2"
 metafile = true
 
 [[files]]
@@ -291,18 +286,13 @@ hash = "e6bfb33055c9c6e32034c2c2ac03768a8978d3f7200a266b00849ff76b9e6816"
 metafile = true
 
 [[files]]
-file = "mods/shield-api.pw.toml"
-hash = "0062cb1b85ec55d31e0283c5b5d3ac5154cc9dbb9151f3e756165f2311bba71e"
-metafile = true
-
-[[files]]
 file = "mods/simply-swords.pw.toml"
 hash = "283ac5fd6d9f23c4bc4f7b5ff9bae6b2410a2e1c634e0e216c9af0479a9f8483"
 metafile = true
 
 [[files]]
 file = "mods/simply-tooltips.pw.toml"
-hash = "1267bef47782959ce71c26279907e8b56492fa7019aae92c68f1c9742066f258"
+hash = "a57c5f9887fca29fa2c1e6989e8933b8303f61ae21ab95454f769c1926187d41"
 metafile = true
 
 [[files]]
