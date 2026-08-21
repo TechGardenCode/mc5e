@@ -33,6 +33,7 @@ jobs:
             || (echo "::error::index.toml is stale — run 'packwiz refresh' and commit" && exit 1)
 
       - name: Lint Puffish Skills trees for silent stub nodes
+        if: always()
         run: node scripts/mc.mjs lint
 
       # What this pair of steps does and does not check.
@@ -86,10 +87,18 @@ jobs:
           git diff --exit-code docs/mods/register.md docs/mods/register.json \
             || (echo "::error::the mod register is stale — run 'node scripts/mc.mjs audit --write' and commit" && exit 1)
 
+      # Guarded for the same reason as the audit steps, and this one had a cost
+      # nobody chose: while "Verify index is current" was red these two never
+      # ran, so the .mrpack — the export a human later installs into Prism for
+      # the smoke gate — had not been built by CI in weeks, and a broken export
+      # looked exactly like a deferred index failure from outside. If this step
+      # fails now, the failure is newly VISIBLE, not newly caused.
       - name: Export Modrinth pack
+        if: always()
         run: packwiz mr export
 
       - uses: actions/upload-artifact@v4
+        if: always()
         with:
           name: mc5e-mrpack
           path: "*.mrpack"
